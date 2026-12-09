@@ -9,11 +9,8 @@
     <linearGradient id="weight2" x1="164" y1="42" x2="205" y2="150" gradientUnits="userSpaceOnUse">
       <stop stop-color="#9FE4FF"/><stop offset=".5" stop-color="#8E9FF5"/><stop offset="1" stop-color="#6878D9"/>
     </linearGradient>
-    <filter id="shadow" x="18" y="20" width="212" height="166" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
-      <feGaussianBlur stdDeviation="8"/>
-    </filter>
   </defs>
-  <ellipse cx="122" cy="158" rx="83" ry="15" fill="#8278D8" opacity=".22" filter="url(#shadow)"/>
+  <ellipse cx="122" cy="158" rx="83" ry="15" fill="#8278D8" opacity=".16"/>
   <path d="M63 91 176 117 176 133 63 107Z" fill="#7D84D8" opacity=".35"/>
   <path d="M67 81 178 106 178 122 67 97Z" fill="url(#bar)" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2"/>
   <path d="M67 81 178 106 178 113 67 88Z" fill="#FFFFFF" opacity=".65"/>
