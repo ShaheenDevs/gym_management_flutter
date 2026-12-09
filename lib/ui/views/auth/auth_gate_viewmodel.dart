@@ -1,0 +1,89 @@
+import 'package:flutter/material.dart';
+import 'package:gym_management_flutter/app/app.locator.dart';
+import 'package:gym_management_flutter/auth/auth_repository.dart';
+import 'package:gym_management_flutter/auth/auth_session_service.dart';
+import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:stacked/stacked.dart';
+
+class AuthGateViewModel extends BaseViewModel {
+  AuthGateViewModel()
+      : _repository = AuthRepository(locator<AppDatabase>()),
+        _session = locator<AuthSessionService>();
+
+  final AuthRepository _repository;
+  final AuthSessionService _session;
+
+  final formKey = GlobalKey<FormState>();
+  final usernameController = TextEditingController();
+  final displayNameController = TextEditingController();
+  final passwordController = TextEditingController();
+  final confirmPasswordController = TextEditingController();
+
+  bool isSetup = false;
+  bool initialized = false;
+  String? errorMessage;
+
+  Future<void> initialise() async {
+    setBusy(true);
+    try {
+      isSetup = !(await _repository.hasAccounts());
+      initialized = true;
+    } catch (_) {
+      errorMessage = 'Local account storage could not be opened.';
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  Future<bool> submit() async {
+    if (!(formKey.currentState?.validate() ?? false)) return false;
+    setBusy(true);
+    errorMessage = null;
+    try {
+      if (isSetup) {
+        if (passwordController.text != confirmPasswordController.text) {
+          errorMessage = 'Passwords do not match.';
+          return false;
+        }
+        final user = await _repository.createInitialAdmin(
+          username: usernameController.text,
+          displayName: displayNameController.text,
+          password: passwordController.text,
+        );
+        _session.start(user);
+      } else {
+        final user = await _repository.login(
+          username: usernameController.text,
+          password: passwordController.text,
+        );
+        if (user == null) {
+          errorMessage = 'Username or password is incorrect.';
+          return false;
+        }
+        _session.start(user);
+      }
+      return true;
+    } on StateError {
+      errorMessage = 'An admin account already exists. Please sign in.';
+      isSetup = false;
+      return false;
+    } on ArgumentError catch (error) {
+      errorMessage = error.message.toString();
+      return false;
+    } catch (_) {
+      errorMessage = 'Authentication failed. Please try again.';
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  @override
+  void dispose() {
+    usernameController.dispose();
+    displayNameController.dispose();
+    passwordController.dispose();
+    confirmPasswordController.dispose();
+    super.dispose();
+  }
+}
