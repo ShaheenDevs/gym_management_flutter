@@ -197,7 +197,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Repository analysis, architecture, project setup, theme, navigation, database design | [x] Android scaffold, glass UI, six-table Drift schema, member DAO/repository, database tests, and successful Android CI build; user confirmed local mobile run |
-| 2 | Dashboard, gym settings, local authentication, roles and permissions | [~] Dashboard/settings verified; local admin setup/login, salted password hashing, session handling, role permission matrix, sign-out and settings authorization added; CI verification pending |
+| 2 | Dashboard, gym settings, local authentication, roles and permissions | [~] Dashboard/settings and authentication/user-management code pass CI; owner device verification of the new login flow is pending |
 | 3 | Member management and membership plans | [ ] Pending |
 | 4 | Subscriptions, payments, invoices, and receipts | [ ] Pending |
 | 5 | Attendance and QR functionality | [ ] Pending |
@@ -420,4 +420,12 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added first-run administrator setup and local username/password login. Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes; password derivation runs in a background isolate.
 - Added in-memory sign-in session, admin/manager/staff role definitions, a permission matrix, dashboard sign-out, and admin-only gym settings navigation/authorization.
 - Added tests for admin bootstrap, duplicate bootstrap prevention, valid/invalid password login, password length validation, and role permissions. Database schema assertions now target version 2.
-- Current CI run must confirm generated Drift code, static analysis, tests, and Android build before this milestone is marked verified.
+- CI verification for authentication and user management is complete in run 48397829393; owner device verification of first-run setup, login, role restrictions, user creation, and sign-out remains pending.
+
+
+### 2026-12-10 — Phase 2 authentication and user management CI verified
+- Reviewed the latest main commit: 3b08a2f04a99a45a72f9cbb79b5e9bac950d13cd.
+- GitHub Actions run 48397829393 completed successfully. Stacked/Drift code generation, Flutter analysis, all tests, and Android debug APK build passed.
+- Added the admin-only user-management screen and account creation flow for Manager and Staff roles. The only account bootstrap is the first Admin; additional Admin creation is intentionally blocked.
+- Automated tests cover first-admin setup, duplicate bootstrap prevention, valid/invalid login, password validation, role permissions, and restrictions on who may create accounts.
+- Phase 2 remains implemented and CI-verified, but not fully closed until the project owner confirms the new authentication screens and role behavior on a physical Android device.
