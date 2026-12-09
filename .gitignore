@@ -1,0 +1,39 @@
+# Flutter and Dart
+.dart_tool/
+.packages
+.pub/
+.pub-cache/
+build/
+coverage/
+.flutter-plugins
+.flutter-plugins-dependencies
+.flutter-plugins-dependencies
+.metadata
+
+# Generated code
+*.g.dart
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# Android local files
+android/local.properties
+android/key.properties
+**/key.properties
+**/*.keystore
+**/*.jks
+
+# iOS local files
+ios/Flutter/.last_build_id
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+ios/Runner/GeneratedPluginRegistrant.*
+
+# macOS local files
+macos/Flutter/GeneratedPluginRegistrant.swift
+
+# Logs and temporary files
+*.log
+.DS_Store
