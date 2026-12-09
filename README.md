@@ -109,9 +109,9 @@ All features below are currently pending unless explicitly marked otherwise.
 
 ### Technical and Quality Checklist
 
-- [ ] Material 3 responsive UI and light/dark themes.
+- [x] Material 3 responsive UI, lavender/pink/blue palette, glassmorphism surfaces, light/dark themes, and animated 3D-style SVG fitness illustration (CI passed).
 - [ ] Stacked View/ViewModel separation and service locator.
-- [ ] Drift schema, DAOs, migrations, foreign keys, indexes, and transactions.
+- [~] Drift schema, member DAO/repository, foreign keys, and initial query indexes added; migration, DAO, and transaction tests remain pending.
 - [ ] Repository implementations and dependency registration.
 - [ ] Local file storage abstraction.
 - [ ] Input validation and consistent error/loading/empty/success states.
@@ -196,7 +196,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Repository analysis, architecture, project setup, theme, navigation, database design | [~] App foundation and six-table Drift schema added; CI analysis configuration being corrected; Android scaffold and database tests pending |
+| 1 | Repository analysis, architecture, project setup, theme, navigation, database design | [~] App foundation, verified glass UI, six-table Drift schema, member DAO/repository and query indexes added; Android scaffold and database tests pending |
 | 2 | Dashboard, gym settings, local authentication, roles and permissions | [ ] Pending |
 | 3 | Member management and membership plans | [ ] Pending |
 | 4 | Subscriptions, payments, invoices, and receipts | [ ] Pending |
@@ -215,7 +215,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 |---|---|---|---|---|
 | Reference repository analysis | ☒ Inspected | N/A | ☒ Inspected | N/A |
 | New app setup | [~] | N/A | N/A | ☐ |
-| Local database | [~] Initial Drift schema | [~] Six tables defined | N/A | ☐ |
+| Local database | [~] Initial Drift schema and member repository | [~] Six tables, member DAO and indexes | N/A | ☐ |
 | Dashboard and settings | ☐ | ☐ | N/A | ☐ |
 | Members and memberships | ☐ | ☐ | N/A | ☐ |
 | Payments and attendance | ☐ | ☐ | N/A | ☐ |
@@ -247,7 +247,7 @@ flutter run
 The build_runner command generates the Stacked locator/router and Drift database implementation. Generated Drift `.g.dart` files are ignored by Git and must be regenerated after cloning.
 
 ### CI
-GitHub Actions runs dependency resolution, Stacked/Drift code generation, `flutter analyze`, and `flutter test` on pushes and pull requests targeting `main`.
+GitHub Actions runs dependency resolution, Stacked/Drift code generation, `flutter analyze`, `flutter test`, and a debug Android APK build on pushes and pull requests targeting `main`.
 
 ## Testing Strategy
 
@@ -296,11 +296,11 @@ GitHub Actions runs dependency resolution, Stacked/Drift code generation, `flutt
 Financial amounts are stored as integer minor currency units rather than floating-point values. Foreign-key relationships are defined for member, plan, subscription, payment, and attendance records. The first schema version enables SQLite foreign-key enforcement before database access.
 
 ### Current completion status
-- [~] Stacked project annotations and app entry point added; generated locator/router must be produced by build_runner.
-- [~] Material 3 light/dark theme and scrollable startup screen added; latest widget-test rerun is pending.
-- [~] Initial Drift database and six core tables defined; generated database code and migration tests are pending.
+- [~] Stacked project annotations, app entry point, and LocalMemberRepository locator registration added; generated locator/router are produced by build_runner.
+- [x] Material 3 light/dark theme, glassmorphism startup screen, and animated SVG illustration; GitHub Actions analysis and widget tests passed.
+- [~] Initial Drift database and six core tables defined, member DAO/repository and indexes added; generated code is verified in CI, while migration and DAO behavior tests remain pending.
 - [ ] Android runner scaffold and device build verification.
-- [ ] Full database migration strategy, indexes, DAO/repository layer, and transaction tests.
+- [~] Member DAO/repository and initial indexes are implemented; migration strategy, DAO behavior tests, and transaction tests remain.
 - [ ] Dashboard and all business modules remain pending.
 
 ### Testing performed
@@ -355,3 +355,54 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Wrapped both row labels in `Expanded` to allow text to use the available width and wrap naturally.
 - The horizontal fix exposed a second issue: the card's content exceeded the compact viewport vertically by 10 pixels. The card is now wrapped in `SingleChildScrollView` in commit `6372b93e7b4666b7f1f16ed9a1441497b5721066`.
 - CI run `48347883972` confirmed analysis passed but widget test failed on that vertical overflow. A new run triggered by the scroll fix is required before marking the widget foundation verified.
+
+
+### 2026-12-09 — Reference-inspired glass UI
+- Reviewed the supplied visual reference: pastel lavender/pink/blue gradients, translucent rounded panels, soft blur, subtle shadows, and compact status tiles.
+- Applied the palette and glassmorphism treatment to the existing startup screen and app theme. Existing startup information remains present; no business modules or workflows were added, removed, or replaced.
+- Added an SVG dumbbell illustration with a subtle Flutter 3D perspective/floating animation and the `flutter_svg` dependency.
+- Updated the startup widget test to assert that the existing offline/database information remains visible.
+- The previous foundation CI run `48360539861` passed. The new UI/dependency changes require their own CI run before being considered verified.
+
+
+### 2026-12-09 — Glass UI verified; database access foundation started
+- GitHub Actions run `48361960661` completed successfully: dependency installation, Stacked/Drift code generation, analysis, and widget tests all passed for the glass UI milestone.
+- Added member DAO queries for listing, watching, searching, lookup by ID/code, insert, update, and soft-archive.
+- Added `LocalMemberRepository` abstraction and registered its implementation through Stacked dependency injection.
+- Added initial indexes for member name/phone, subscription end date/status, payment date, and attendance check-in date.
+- Database foundation commits: `8615746`, `938bf27`, `db85766`, `0e4a649`.
+- CI for the DAO/repository/index changes is pending. DAO behavior tests, migration tests, and Android runner generation remain required before Phase 1 can be closed.
+
+
+### 2026-12-09 — DAO/repository CI correction
+- The first DAO/repository CI run generated Drift and Stacked files successfully but failed analysis.
+- Root causes: the repository did not import the generated DAO type, and Stacked's generated zero-argument lazy-singleton registration could not construct a repository requiring `AppDatabase`.
+- Corrected the DAO import and moved repository registration to app startup after `setupLocator()`, supplying the registered `AppDatabase` instance.
+- Fix commits: `8139e60`, `d1397a9`, `ae33b78`.
+- Fresh CI verification is required; no claim of passing analysis/tests until the new run completes.
+
+
+### 2026-12-09 — Repository DI verified; member DAO tests added
+- GitHub Actions run `48366518571` passed on the corrected dependency-injection changes (dependency install, code generation, analysis, and widget tests).
+- Added a test-only injectable Drift executor and in-memory SQLite tests for member insert/read, search by name/phone/code, update, soft archive, and reactive list watching.
+- Test files and database constructor are committed: `ca15cbf`, `7316e37`, `726d43a`, `6edfb3e`.
+- Fresh CI runs `48366820769` and preceding commits are processing the new test suite. The new tests are not yet verified.
+- Still pending for Phase 1: foreign-key and migration tests, Android platform scaffold, and Android build verification.
+
+
+### 2026-12-09 — Member DAO test correction
+- First in-memory DAO test run generated code and passed analysis, and three CRUD/search tests passed. The reactive stream test failed because Drift's watcher emitted the current row set on subscription rather than an expected initial empty list followed by an update.
+- Updated the stream test to insert a row first and assert the watcher's initial query emission contains one member.
+- Removed an SVG blur filter unsupported by the Flutter SVG parser; the illustration retains its pastel layered vector shading.
+- Fix commits: `9adcec3`, `a00e84e`.
+- CI runs `48367396532` and `48367400301` are queued; results are pending. Phase 1 remains open.
+
+
+### 2026-12-10 — Database integrity tests and Android build verification
+- Re-read the current repository README and Git tree before continuing the next milestone.
+- Confirmed the Android scaffold is already present in the repository (Android Gradle/Kotlin runner, manifests, resources, and wrapper configuration); corrected earlier stale README statements that said it was missing.
+- Added in-memory SQLite tests for fresh schema creation/version 1, enabled foreign-key enforcement, rejection of orphan subscriptions, and protection against deleting members with dependent subscriptions.
+- Extended GitHub Actions to build a debug Android APK after analysis and tests, so platform compilation is checked on every CI run.
+- Commits: `fd3bf9300637a35f109c896f668df34105ca2260` (database tests), `8462a5290952b2e5ca79ec486937f4c899e1671c` (Android build CI), `fc9cd84f0b3605fab8df0aac3590ac379b230de2` (test assertion correction).
+- Latest changes require a fresh CI run. Do not mark database integrity tests or Android build verified until that run succeeds.
+- Remaining Phase 1 work: review and validate migration strategy beyond fresh schema creation, run all database tests and Android debug build, and finish the remaining setup/architecture checks before Phase 2.
