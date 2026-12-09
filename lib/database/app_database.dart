@@ -1,0 +1,201 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+part 'app_database.g.dart';
+
+class GymSettings extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  TextColumn get gymName =>
+      text().withDefault(const Constant('My Gym'))();
+
+  TextColumn get phone => text().nullable()();
+
+  TextColumn get email => text().nullable()();
+
+  TextColumn get address => text().nullable()();
+
+  TextColumn get currencyCode =>
+      text().withDefault(const Constant('PKR'))();
+
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+
+  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+}
+
+class Members extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  TextColumn get memberCode => text().unique()();
+
+  TextColumn get fullName => text()();
+
+  TextColumn get phone => text()();
+
+  TextColumn get email => text().nullable()();
+
+  TextColumn get address => text().nullable()();
+
+  TextColumn get gender => text().nullable()();
+
+  DateTimeColumn get dateOfBirth => dateTime().nullable()();
+
+  TextColumn get emergencyContactName => text().nullable()();
+
+  TextColumn get emergencyContactPhone => text().nullable()();
+
+  TextColumn get photoPath => text().nullable()();
+
+  TextColumn get status => text().withDefault(const Constant('active'))();
+
+  TextColumn get notes => text().nullable()();
+
+  DateTimeColumn get registrationDate => dateTime()();
+
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+
+  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+}
+
+class MembershipPlans extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  TextColumn get name => text()();
+
+  TextColumn get description => text().nullable()();
+
+  IntColumn get durationDays => integer()();
+
+  IntColumn get priceMinorUnits => integer()();
+
+  TextColumn get currencyCode =>
+      text().withDefault(const Constant('PKR'))();
+
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+
+  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+}
+
+class Subscriptions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  IntColumn get memberId => integer().references(
+        Members,
+        #id,
+        onDelete: KeyAction.restrict,
+      )();
+
+  IntColumn get planId => integer().references(
+        MembershipPlans,
+        #id,
+        onDelete: KeyAction.restrict,
+      )();
+
+  DateTimeColumn get startDate => dateTime()();
+
+  DateTimeColumn get endDate => dateTime()();
+
+  TextColumn get status =>
+      text().withDefault(const Constant('active'))();
+
+  IntColumn get priceMinorUnits => integer()();
+
+  IntColumn get discountMinorUnits =>
+      integer().withDefault(const Constant(0))();
+
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+
+  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+}
+
+class Payments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  IntColumn get memberId => integer().references(
+        Members,
+        #id,
+        onDelete: KeyAction.restrict,
+      )();
+
+  IntColumn get subscriptionId => integer().nullable().references(
+        Subscriptions,
+        #id,
+        onDelete: KeyAction.setNull,
+      )();
+
+  IntColumn get amountMinorUnits => integer()();
+
+  TextColumn get paymentMethod =>
+      text().withDefault(const Constant('cash'))();
+
+  TextColumn get status =>
+      text().withDefault(const Constant('completed'))();
+
+  TextColumn get reference => text().nullable()();
+
+  TextColumn get notes => text().nullable()();
+
+  DateTimeColumn get paidAt => dateTime().clientDefault(DateTime.now)();
+
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+}
+
+class AttendanceRecords extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  IntColumn get memberId => integer().references(
+        Members,
+        #id,
+        onDelete: KeyAction.restrict,
+      )();
+
+  DateTimeColumn get checkInAt => dateTime().clientDefault(DateTime.now)();
+
+  DateTimeColumn get checkOutAt => dateTime().nullable()();
+
+  TextColumn get source => text().withDefault(const Constant('manual'))();
+
+  TextColumn get notes => text().nullable()();
+}
+
+@DriftDatabase(
+  tables: [
+    GymSettings,
+    Members,
+    MembershipPlans,
+    Subscriptions,
+    Payments,
+    AttendanceRecords,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase() : super(_openConnection());
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (Migrator migrator) async {
+          await migrator.createAll();
+        },
+        beforeOpen: (OpeningDetails details) async {
+          await customStatement('PRAGMA foreign_keys = ON');
+        },
+      );
+}
+
+LazyDatabase _openConnection() {
+  return LazyDatabase(() async {
+    final directory = await getApplicationDocumentsDirectory();
+    final file = File(p.join(directory.path, 'gym_management.sqlite'));
+
+    return NativeDatabase.createInBackground(file);
+  });
+}
