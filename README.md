@@ -388,3 +388,11 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Test files and database constructor are committed: `ca15cbf`, `7316e37`, `726d43a`, `6edfb3e`.
 - Fresh CI runs `48366820769` and preceding commits are processing the new test suite. The new tests are not yet verified.
 - Still pending for Phase 1: foreign-key and migration tests, Android platform scaffold, and Android build verification.
+
+
+### 2026-12-09 — Member DAO test correction
+- First in-memory DAO test run generated code and passed analysis, and three CRUD/search tests passed. The reactive stream test failed because Drift's watcher emitted the current row set on subscription rather than an expected initial empty list followed by an update.
+- Updated the stream test to insert a row first and assert the watcher's initial query emission contains one member.
+- Removed an SVG blur filter unsupported by the Flutter SVG parser; the illustration retains its pastel layered vector shading.
+- Fix commits: `9adcec3`, `a00e84e`.
+- CI runs `48367396532` and `48367400301` are queued; results are pending. Phase 1 remains open.
