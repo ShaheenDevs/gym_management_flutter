@@ -197,7 +197,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Repository analysis, architecture, project setup, theme, navigation, database design | [x] Android scaffold, glass UI, six-table Drift schema, member DAO/repository, database tests, and successful Android CI build; user confirmed local mobile run |
-| 2 | Dashboard, gym settings, local authentication, roles and permissions | [~] Dashboard and local gym settings screens/repositories added; authentication and role permissions remain pending; CI verification in progress |
+| 2 | Dashboard, gym settings, local authentication, roles and permissions | [~] Dashboard/settings verified; local admin setup/login, salted password hashing, session handling, role permission matrix, sign-out and settings authorization added; CI verification pending |
 | 3 | Member management and membership plans | [ ] Pending |
 | 4 | Subscriptions, payments, invoices, and receipts | [ ] Pending |
 | 5 | Attendance and QR functionality | [ ] Pending |
@@ -216,7 +216,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | Reference repository analysis | ☒ Inspected | N/A | ☒ Inspected | N/A |
 | New app setup | [~] | N/A | N/A | ☐ |
 | Local database | [x] Drift schema and member repository | [x] Six tables, member DAO, indexes, constraints | N/A | [x] Database/DAO tests and CI passed |
-| Dashboard and settings | [~] Dashboard and settings UI/ViewModels | [~] Offline summary queries and gym settings persistence | N/A | [~] Repository tests added; CI pending |
+| Dashboard and settings | [x] Dashboard and settings UI/ViewModels | [x] Offline summary queries and gym settings persistence | N/A | [x] Repository tests passed in CI |
 | Members and memberships | ☐ | ☐ | N/A | ☐ |
 | Payments and attendance | ☐ | ☐ | N/A | ☐ |
 | Remaining modules | ☐ | ☐ | N/A | ☐ |
@@ -411,3 +411,13 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Android debug APK compilation failed before source compilation because the scaffold used Android Gradle Plugin 9.1.0, below the Flutter 3.50.2 minimum of 9.1.1. The Gradle wrapper was 9.3.1 and Flutter warned that 9.5.0 or newer is recommended.
 - Upgraded Android Gradle Plugin to 9.1.1 and Gradle wrapper to 9.5.0 in commits `67aa1b14a42b45d9bfdd9249ee67edddeb6143b4` and `9cdc09f361b2644496dd645f3029f91c32cd8139`.
 - Fresh CI must confirm the Android toolchain update. Database tests are verified; APK build remains pending.
+
+
+### 2026-12-10 — Phase 2 authentication and role foundation
+- Confirmed Phase 1 Android CI run `48390470867` completed successfully, including the debug APK build; project owner separately confirmed the app runs on a local mobile device.
+- Confirmed Phase 2 dashboard/settings workflow run `48392263088` passed code generation, analysis, tests, and Android debug APK build.
+- Added Drift schema version 2 with a local user_accounts table and an upgrade path from schema version 1.
+- Added first-run administrator setup and local username/password login. Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes; password derivation runs in a background isolate.
+- Added in-memory sign-in session, admin/manager/staff role definitions, a permission matrix, dashboard sign-out, and admin-only gym settings navigation/authorization.
+- Added tests for admin bootstrap, duplicate bootstrap prevention, valid/invalid password login, password length validation, and role permissions. Database schema assertions now target version 2.
+- Current CI run must confirm generated Drift code, static analysis, tests, and Android build before this milestone is marked verified.
