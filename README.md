@@ -406,3 +406,10 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Commits: `fd3bf9300637a35f109c896f668df34105ca2260` (database tests), `8462a5290952b2e5ca79ec486937f4c899e1671c` (Android build CI), `fc9cd84f0b3605fab8df0aac3590ac379b230de2` (test assertion correction).
 - Latest changes require a fresh CI run. Do not mark database integrity tests or Android build verified until that run succeeds.
 - Remaining Phase 1 work: review and validate migration strategy beyond fresh schema creation, run all database tests and Android debug build, and finish the remaining setup/architecture checks before Phase 2.
+
+
+### 2026-12-10 — Android build compatibility correction
+- Latest CI confirmed all nine tests pass, including four database integrity tests and four member DAO tests; Flutter analysis also passed (informational SDK deprecation notices only).
+- Android debug APK compilation failed before source compilation because the scaffold used Android Gradle Plugin 9.1.0, below the Flutter 3.50.2 minimum of 9.1.1. The Gradle wrapper was 9.3.1 and Flutter warned that 9.5.0 or newer is recommended.
+- Upgraded Android Gradle Plugin to 9.1.1 and Gradle wrapper to 9.5.0 in commits `67aa1b14a42b45d9bfdd9249ee67edddeb6143b4` and `9cdc09f361b2644496dd645f3029f91c32cd8139`.
+- Fresh CI must confirm the Android toolchain update. Database tests are verified; APK build remains pending.
