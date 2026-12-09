@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:gym_management_flutter/app/app.locator.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:gym_management_flutter/auth/auth_session_service.dart';
+import 'package:gym_management_flutter/auth/role_permissions.dart';
 import 'package:gym_management_flutter/repositories/gym_settings_repository.dart';
 import 'package:stacked/stacked.dart';
 
@@ -9,6 +11,9 @@ class GymSettingsViewModel extends BaseViewModel {
       : _repository = GymSettingsRepository(locator<AppDatabase>());
 
   final GymSettingsRepository _repository;
+
+  bool get canManageSettings =>
+      locator<AuthSessionService>().can(AppPermission.manageGymSettings);
   final formKey = GlobalKey<FormState>();
   final gymNameController = TextEditingController();
   final phoneController = TextEditingController();
@@ -20,6 +25,10 @@ class GymSettingsViewModel extends BaseViewModel {
   bool saved = false;
 
   Future<void> initialise() async {
+    if (!canManageSettings) {
+      feedbackMessage = 'You do not have permission to manage gym settings.';
+      return;
+    }
     setBusy(true);
     try {
       final settings = await _repository.getSettings();
@@ -36,6 +45,11 @@ class GymSettingsViewModel extends BaseViewModel {
   }
 
   Future<void> save() async {
+    if (!canManageSettings) {
+      feedbackMessage = 'You do not have permission to manage gym settings.';
+      notifyListeners();
+      return;
+    }
     if (!(formKey.currentState?.validate() ?? false)) return;
     setBusy(true);
     saved = false;
