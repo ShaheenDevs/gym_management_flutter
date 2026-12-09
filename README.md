@@ -196,7 +196,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Repository analysis, architecture, project setup, theme, navigation, database design | [~] Reference analysis and initial plan recorded; app setup/database pending |
+| 1 | Repository analysis, architecture, project setup, theme, navigation, database design | [~] App foundation and six-table Drift schema added; CI analysis configuration being corrected; Android scaffold and database tests pending |
 | 2 | Dashboard, gym settings, local authentication, roles and permissions | [ ] Pending |
 | 3 | Member management and membership plans | [ ] Pending |
 | 4 | Subscriptions, payments, invoices, and receipts | [ ] Pending |
@@ -306,7 +306,7 @@ Financial amounts are stored as integer minor currency units rather than floatin
 ### Testing performed
 - Source files and GitHub paths were reviewed after creation.
 - Flutter analysis and tests were not run because Flutter and Dart executables are unavailable in the current editing runtime.
-- A GitHub Actions workflow was added to run code generation, analysis, and tests; its first execution still needs verification.
+- GitHub Actions dependency installation and Stacked/Drift code generation succeeded. The first CI run then failed at `flutter analyze` because Flutter 3.50.2 reports six informational `material.dart` deprecation notices (including generator output); the test step was skipped. The workflow now uses `flutter analyze --no-fatal-infos` so informational notices do not block lint/error checks. A new CI run must verify analysis and tests.
 
 ### GitHub milestone record
 - Repository: https://github.com/ShaheenDevs/gym_management_flutter
@@ -330,9 +330,9 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added Drift schema version 1 with gym_settings, members, membership_plans, subscriptions, payments, and attendance_records.
 - Added a startup widget test and GitHub Actions workflow for code generation, analysis, and tests.
 - Added Flutter/Dart and local-secret exclusions to .gitignore.
-- Tests: not run in this editing runtime because Flutter and Dart are unavailable; CI workflow has been added but its first result is pending.
+- CI result on commit `d40592e630a668e1c2d0ded89eeafb2d25260383`: dependency resolution and code generation succeeded; analysis failed on six informational deprecation notices; tests were skipped. CI configuration was updated afterward; follow-up run pending.
 - Commits: source files were committed to main; latest source commit before this README update is f23ad23a7217ef5715b3a8b0ea6d2ad25b2944bd.
-- Remaining: run code generation and CI; generate Android runner; validate schema/migrations; add DAOs and repositories; finish Phase 1 before starting Phase 2.
+- Remaining: confirm the updated CI passes analysis and widget tests; generate Android runner; validate schema/migrations; add DAOs and repositories; finish Phase 1 before starting Phase 2.
 
 ## Git and Release Policy
 
@@ -340,3 +340,10 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Preserve existing work and avoid force pushes or history rewrites.
 - Never commit secrets, credentials, generated local data, or personal gym/member information.
 - Keep this README synchronized with actual implementation and test status.
+
+
+### 2026-12-09 — CI analysis configuration correction
+- Investigated failed GitHub Actions run `48344925846` and downloaded its job log.
+- Confirmed dependency resolution and Stacked/Drift generation succeeded; analysis stopped on six informational Flutter SDK deprecation notices and the test step was skipped.
+- Updated `.github/workflows/flutter-ci.yml` to run `flutter analyze --no-fatal-infos`, retaining errors and warnings as blockers while not failing solely on informational notices.
+- Follow-up workflow result is pending. Phase 1 remains in progress; Phase 2 has not started.
