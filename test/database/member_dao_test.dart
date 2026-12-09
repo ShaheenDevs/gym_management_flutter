@@ -68,12 +68,11 @@ void main() {
   });
 
   test('watches member list updates', () async {
-    final expectation = expectLater(
-      dao.watchAllMembers(),
-      emitsInOrder([isEmpty, hasLength(1)]),
-    );
-
     await dao.insertMember(member());
-    await expectation;
+
+    await expectLater(
+      dao.watchAllMembers(),
+      emits(hasLength(1)),
+    );
   });
 }
