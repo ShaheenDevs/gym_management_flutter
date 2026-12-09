@@ -380,3 +380,11 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Corrected the DAO import and moved repository registration to app startup after `setupLocator()`, supplying the registered `AppDatabase` instance.
 - Fix commits: `8139e60`, `d1397a9`, `ae33b78`.
 - Fresh CI verification is required; no claim of passing analysis/tests until the new run completes.
+
+
+### 2026-12-09 — Repository DI verified; member DAO tests added
+- GitHub Actions run `48366518571` passed on the corrected dependency-injection changes (dependency install, code generation, analysis, and widget tests).
+- Added a test-only injectable Drift executor and in-memory SQLite tests for member insert/read, search by name/phone/code, update, soft archive, and reactive list watching.
+- Test files and database constructor are committed: `ca15cbf`, `7316e37`, `726d43a`, `6edfb3e`.
+- Fresh CI runs `48366820769` and preceding commits are processing the new test suite. The new tests are not yet verified.
+- Still pending for Phase 1: foreign-key and migration tests, Android platform scaffold, and Android build verification.
