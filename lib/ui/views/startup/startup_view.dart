@@ -23,10 +23,11 @@ class StartupView extends StackedView<StartupViewModel> {
           constraints: const BoxConstraints(maxWidth: 560),
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
+            child: SingleChildScrollView(
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -89,6 +90,7 @@ class StartupView extends StackedView<StartupViewModel> {
                       ],
                     ),
                   ],
+                  ),
                 ),
               ),
             ),
