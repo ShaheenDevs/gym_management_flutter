@@ -247,7 +247,7 @@ flutter run
 The build_runner command generates the Stacked locator/router and Drift database implementation. Generated Drift `.g.dart` files are ignored by Git and must be regenerated after cloning.
 
 ### CI
-GitHub Actions runs dependency resolution, Stacked/Drift code generation, `flutter analyze`, and `flutter test` on pushes and pull requests targeting `main`.
+GitHub Actions runs dependency resolution, Stacked/Drift code generation, `flutter analyze`, `flutter test`, and a debug Android APK build on pushes and pull requests targeting `main`.
 
 ## Testing Strategy
 
@@ -396,3 +396,13 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Removed an SVG blur filter unsupported by the Flutter SVG parser; the illustration retains its pastel layered vector shading.
 - Fix commits: `9adcec3`, `a00e84e`.
 - CI runs `48367396532` and `48367400301` are queued; results are pending. Phase 1 remains open.
+
+
+### 2026-12-10 — Database integrity tests and Android build verification
+- Re-read the current repository README and Git tree before continuing the next milestone.
+- Confirmed the Android scaffold is already present in the repository (Android Gradle/Kotlin runner, manifests, resources, and wrapper configuration); corrected earlier stale README statements that said it was missing.
+- Added in-memory SQLite tests for fresh schema creation/version 1, enabled foreign-key enforcement, rejection of orphan subscriptions, and protection against deleting members with dependent subscriptions.
+- Extended GitHub Actions to build a debug Android APK after analysis and tests, so platform compilation is checked on every CI run.
+- Commits: `fd3bf9300637a35f109c896f668df34105ca2260` (database tests), `8462a5290952b2e5ca79ec486937f4c899e1671c` (Android build CI), `fc9cd84f0b3605fab8df0aac3590ac379b230de2` (test assertion correction).
+- Latest changes require a fresh CI run. Do not mark database integrity tests or Android build verified until that run succeeds.
+- Remaining Phase 1 work: review and validate migration strategy beyond fresh schema creation, run all database tests and Android debug build, and finish the remaining setup/architecture checks before Phase 2.
