@@ -196,8 +196,8 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Repository analysis, architecture, project setup, theme, navigation, database design | [~] App foundation, verified glass UI, six-table Drift schema, member DAO/repository and query indexes added; Android scaffold and database tests pending |
-| 2 | Dashboard, gym settings, local authentication, roles and permissions | [ ] Pending |
+| 1 | Repository analysis, architecture, project setup, theme, navigation, database design | [x] Android scaffold, glass UI, six-table Drift schema, member DAO/repository, database tests, and successful Android CI build; user confirmed local mobile run |
+| 2 | Dashboard, gym settings, local authentication, roles and permissions | [~] Dashboard and local gym settings screens/repositories added; authentication and role permissions remain pending; CI verification in progress |
 | 3 | Member management and membership plans | [ ] Pending |
 | 4 | Subscriptions, payments, invoices, and receipts | [ ] Pending |
 | 5 | Attendance and QR functionality | [ ] Pending |
@@ -215,8 +215,8 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 |---|---|---|---|---|
 | Reference repository analysis | ☒ Inspected | N/A | ☒ Inspected | N/A |
 | New app setup | [~] | N/A | N/A | ☐ |
-| Local database | [~] Initial Drift schema and member repository | [~] Six tables, member DAO and indexes | N/A | ☐ |
-| Dashboard and settings | ☐ | ☐ | N/A | ☐ |
+| Local database | [x] Drift schema and member repository | [x] Six tables, member DAO, indexes, constraints | N/A | [x] Database/DAO tests and CI passed |
+| Dashboard and settings | [~] Dashboard and settings UI/ViewModels | [~] Offline summary queries and gym settings persistence | N/A | [~] Repository tests added; CI pending |
 | Members and memberships | ☐ | ☐ | N/A | ☐ |
 | Payments and attendance | ☐ | ☐ | N/A | ☐ |
 | Remaining modules | ☐ | ☐ | N/A | ☐ |
@@ -233,10 +233,9 @@ No backend APIs are required for the offline-first core. If optional online serv
 - Git.
 
 ### First-time setup
-The repository currently contains the Dart application source but does not yet contain generated Android runner files. From the repository root, run:
+The Android runner scaffold is already committed. From the repository root, run:
 
 ```bash
-flutter create --platforms=android --org com.shaheendevs .
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs
 flutter analyze
@@ -260,13 +259,12 @@ GitHub Actions runs dependency resolution, Stacked/Drift code generation, `flutt
 
 ## Known Issues and Decisions
 
-- Android platform runner files have not yet been generated or committed. The setup command above creates the Android runner locally.
 - Stacked locator/router and Drift generated source files are produced by build_runner and are not committed as source files.
-- Flutter/Dart SDK is not installed in the current GitHub editing runtime, so local analysis and widget tests could not be executed during this milestone. CI is configured but its first run must be checked.
+- Flutter/Dart SDK is not installed in the GitHub editing runtime. GitHub Actions is used for automated analysis, tests, and Android APK builds; the project owner has separately confirmed a successful local mobile run.
 - No backend repository was provided because backend functionality is not required for the offline core.
 - Multiple branches and cloud synchronization are future extensions; conflict-resolution and business rules must be designed before implementation.
 - Premium entitlement enforcement must never disable core offline data access.
-- The initial six-table schema is only the foundation; remaining business entities, constraints, indexes, and migration tests are pending.
+- The initial six-table schema is the current data foundation; remaining business entities and future schema migrations will be added with their respective feature phases.
 
 
 ## Phase 1 Implementation Status — 2026-12-09
@@ -296,12 +294,12 @@ GitHub Actions runs dependency resolution, Stacked/Drift code generation, `flutt
 Financial amounts are stored as integer minor currency units rather than floating-point values. Foreign-key relationships are defined for member, plan, subscription, payment, and attendance records. The first schema version enables SQLite foreign-key enforcement before database access.
 
 ### Current completion status
-- [~] Stacked project annotations, app entry point, and LocalMemberRepository locator registration added; generated locator/router are produced by build_runner.
-- [x] Material 3 light/dark theme, glassmorphism startup screen, and animated SVG illustration; GitHub Actions analysis and widget tests passed.
-- [~] Initial Drift database and six core tables defined, member DAO/repository and indexes added; generated code is verified in CI, while migration and DAO behavior tests remain pending.
-- [ ] Android runner scaffold and device build verification.
-- [~] Member DAO/repository and initial indexes are implemented; migration strategy, DAO behavior tests, and transaction tests remain.
-- [ ] Dashboard and all business modules remain pending.
+- [x] Stacked project annotations, app entry point, generated locator/router, and LocalMemberRepository registration.
+- [x] Material 3 light/dark theme, glassmorphism startup screen, animated SVG illustration, and Android runner scaffold.
+- [x] Initial Drift schema, six core tables, member DAO/repository, foreign-key enforcement, indexes, and database/DAO tests.
+- [x] GitHub Actions Android debug APK build passed; project owner confirmed successful local mobile execution.
+- [~] Phase 2 dashboard and gym settings screens/repositories are added; new repository tests and Android CI verification are in progress.
+- [ ] Local authentication, role-based permissions, and remaining business modules.
 
 ### Testing performed
 - Source files and GitHub paths were reviewed after creation.
