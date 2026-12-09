@@ -372,3 +372,11 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added initial indexes for member name/phone, subscription end date/status, payment date, and attendance check-in date.
 - Database foundation commits: `8615746`, `938bf27`, `db85766`, `0e4a649`.
 - CI for the DAO/repository/index changes is pending. DAO behavior tests, migration tests, and Android runner generation remain required before Phase 1 can be closed.
+
+
+### 2026-12-09 — DAO/repository CI correction
+- The first DAO/repository CI run generated Drift and Stacked files successfully but failed analysis.
+- Root causes: the repository did not import the generated DAO type, and Stacked's generated zero-argument lazy-singleton registration could not construct a repository requiring `AppDatabase`.
+- Corrected the DAO import and moved repository registration to app startup after `setupLocator()`, supplying the registered `AppDatabase` instance.
+- Fix commits: `8139e60`, `d1397a9`, `ae33b78`.
+- Fresh CI verification is required; no claim of passing analysis/tests until the new run completes.
