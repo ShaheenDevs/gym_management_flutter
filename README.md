@@ -109,7 +109,7 @@ All features below are currently pending unless explicitly marked otherwise.
 
 ### Technical and Quality Checklist
 
-- [ ] Material 3 responsive UI and light/dark themes.
+- [~] Material 3 responsive UI, lavender/pink/blue palette, glassmorphism surfaces, light/dark themes, and an animated 3D-style SVG fitness illustration (CI verification pending).
 - [ ] Stacked View/ViewModel separation and service locator.
 - [ ] Drift schema, DAOs, migrations, foreign keys, indexes, and transactions.
 - [ ] Repository implementations and dependency registration.
@@ -355,3 +355,11 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Wrapped both row labels in `Expanded` to allow text to use the available width and wrap naturally.
 - The horizontal fix exposed a second issue: the card's content exceeded the compact viewport vertically by 10 pixels. The card is now wrapped in `SingleChildScrollView` in commit `6372b93e7b4666b7f1f16ed9a1441497b5721066`.
 - CI run `48347883972` confirmed analysis passed but widget test failed on that vertical overflow. A new run triggered by the scroll fix is required before marking the widget foundation verified.
+
+
+### 2026-12-09 — Reference-inspired glass UI
+- Reviewed the supplied visual reference: pastel lavender/pink/blue gradients, translucent rounded panels, soft blur, subtle shadows, and compact status tiles.
+- Applied the palette and glassmorphism treatment to the existing startup screen and app theme. Existing startup information remains present; no business modules or workflows were added, removed, or replaced.
+- Added an SVG dumbbell illustration with a subtle Flutter 3D perspective/floating animation and the `flutter_svg` dependency.
+- Updated the startup widget test to assert that the existing offline/database information remains visible.
+- The previous foundation CI run `48360539861` passed. The new UI/dependency changes require their own CI run before being considered verified.
