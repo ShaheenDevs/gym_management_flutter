@@ -7,6 +7,7 @@ import 'package:stacked/stacked.dart';
 import '../../common/app_theme.dart';
 import '../settings/gym_settings_view.dart';
 import '../auth/auth_gate_view.dart';
+import '../auth/users_view.dart';
 import 'dashboard_viewmodel.dart';
 
 class DashboardView extends StackedView<DashboardViewModel> {
@@ -29,6 +30,19 @@ class DashboardView extends StackedView<DashboardViewModel> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
+          if (locator<AuthSessionService>()
+              .can(AppPermission.manageUsers))
+            IconButton(
+              tooltip: 'Manage users',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const UsersView(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.manage_accounts_rounded),
+            ),
           if (locator<AuthSessionService>()
               .can(AppPermission.manageGymSettings))
             IconButton(
