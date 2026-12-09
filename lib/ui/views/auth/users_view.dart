@@ -5,7 +5,6 @@ import 'package:stacked/stacked.dart';
 
 import '../../common/app_theme.dart';
 import 'users_viewmodel.dart';
-import '../../../auth/role_permissions.dart';
 
 class UsersView extends StackedView<UsersViewModel> {
   const UsersView({super.key});
