@@ -1,4 +1,5 @@
 import '../database/app_database.dart';
+import '../database/daos/member_dao.dart';
 
 abstract interface class MemberRepository {
   Future<List<Member>> getAllMembers();
