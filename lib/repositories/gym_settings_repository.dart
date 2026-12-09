@@ -1,0 +1,40 @@
+import 'package:drift/drift.dart';
+
+import '../database/app_database.dart';
+
+class GymSettingsRepository {
+  GymSettingsRepository(this._database);
+
+  final AppDatabase _database;
+
+  Future<GymSetting?> getSettings() async {
+    return (_database.select(_database.gymSettings)..limit(1))
+        .getSingleOrNull();
+  }
+
+  Future<void> saveSettings({
+    required String gymName,
+    required String phone,
+    required String email,
+    required String address,
+    required String currencyCode,
+  }) async {
+    final existing = await getSettings();
+    final values = GymSettingsCompanion(
+      gymName: Value(gymName.trim()),
+      phone: Value(phone.trim().isEmpty ? null : phone.trim()),
+      email: Value(email.trim().isEmpty ? null : email.trim()),
+      address: Value(address.trim().isEmpty ? null : address.trim()),
+      currencyCode: Value(currencyCode.trim().toUpperCase()),
+      updatedAt: Value(DateTime.now()),
+    );
+
+    if (existing == null) {
+      await _database.into(_database.gymSettings).insert(values);
+    } else {
+      await (_database.update(_database.gymSettings)
+            ..where((table) => table.id.equals(existing.id)))
+          .write(values);
+    }
+  }
+}
