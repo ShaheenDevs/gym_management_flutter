@@ -5,6 +5,8 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'daos/member_dao.dart';
+
 part 'app_database.g.dart';
 
 class GymSettings extends Table {
@@ -27,6 +29,8 @@ class GymSettings extends Table {
   DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
 }
 
+@TableIndex(name: 'members_full_name_idx', columns: {#fullName})
+@TableIndex(name: 'members_phone_idx', columns: {#phone})
 class Members extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -82,6 +86,8 @@ class MembershipPlans extends Table {
   DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
 }
 
+@TableIndex(name: 'subscriptions_end_date_idx', columns: {#endDate})
+@TableIndex(name: 'subscriptions_status_idx', columns: {#status})
 class Subscriptions extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -114,6 +120,7 @@ class Subscriptions extends Table {
   DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
 }
 
+@TableIndex(name: 'payments_paid_at_idx', columns: {#paidAt})
 class Payments extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -146,6 +153,7 @@ class Payments extends Table {
   DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
 }
 
+@TableIndex(name: 'attendance_check_in_idx', columns: {#checkInAt})
 class AttendanceRecords extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -165,6 +173,7 @@ class AttendanceRecords extends Table {
 }
 
 @DriftDatabase(
+  daos: [MemberDao],
   tables: [
     GymSettings,
     Members,
