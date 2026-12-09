@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_management_flutter/ui/views/startup/startup_view.dart';
 
 void main() {
-  testWidgets('startup screen explains offline application foundation',
+  testWidgets('startup screen keeps offline foundation content',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -13,6 +13,9 @@ void main() {
 
     expect(find.text('Gym Management System'), findsOneWidget);
     expect(find.text('Your gym, managed offline.'), findsOneWidget);
-    expect(find.text('Local database: SQLite / Drift'), findsOneWidget);
+    expect(find.text('Local database'), findsOneWidget);
+    expect(find.text('SQLite / Drift'), findsOneWidget);
+    expect(find.text('Core functionality'), findsOneWidget);
+    expect(find.text('Offline-first'), findsOneWidget);
   });
 }
