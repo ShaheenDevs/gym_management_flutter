@@ -36,6 +36,36 @@ void main() {
     expect(version.read<int>('user_version'), 2);
   });
 
+  test('upgrades a version 1 database and preserves existing data', () async {
+    await database.close();
+
+    final legacyExecutor = NativeDatabase.memory(
+      setup: (sqlite) {
+        sqlite.execute(
+          'CREATE TABLE members (id INTEGER PRIMARY KEY, member_code TEXT NOT NULL)',
+        );
+        sqlite.execute(
+          "INSERT INTO members (id, member_code) VALUES (1, 'GYM-LEGACY-001')",
+        );
+        sqlite.execute('PRAGMA user_version = 1');
+      },
+    );
+    database = AppDatabase.forTesting(legacyExecutor);
+
+    final version = await database.customSelect('PRAGMA user_version').getSingle();
+    expect(version.read<int>('user_version'), 2);
+
+    final legacyMember = await database.customSelect(
+      'SELECT member_code FROM members WHERE id = 1',
+    ).getSingle();
+    expect(legacyMember.read<String>('member_code'), 'GYM-LEGACY-001');
+
+    final accountTable = await database.customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'user_accounts'",
+    ).getSingleOrNull();
+    expect(accountTable, isNotNull);
+  });
+
   test('enables SQLite foreign-key enforcement', () async {
     final result = await database.customSelect('PRAGMA foreign_keys').getSingle();
     expect(result.read<int>('foreign_keys'), 1);
