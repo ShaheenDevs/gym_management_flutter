@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="200" viewBox="0 0 240 200" fill="none">
+  <defs>
+    <linearGradient id="bar" x1="54" y1="55" x2="184" y2="148" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/><stop offset=".42" stop-color="#DDE2FF"/><stop offset="1" stop-color="#A8B5F8"/>
+    </linearGradient>
+    <linearGradient id="weight" x1="48" y1="45" x2="92" y2="145" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFB7DE"/><stop offset=".48" stop-color="#D98BEF"/><stop offset="1" stop-color="#8C7CEB"/>
+    </linearGradient>
+    <linearGradient id="weight2" x1="164" y1="42" x2="205" y2="150" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9FE4FF"/><stop offset=".5" stop-color="#8E9FF5"/><stop offset="1" stop-color="#6878D9"/>
+    </linearGradient>
+    <filter id="shadow" x="18" y="20" width="212" height="166" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+  <ellipse cx="122" cy="158" rx="83" ry="15" fill="#8278D8" opacity=".22" filter="url(#shadow)"/>
+  <path d="M63 91 176 117 176 133 63 107Z" fill="#7D84D8" opacity=".35"/>
+  <path d="M67 81 178 106 178 122 67 97Z" fill="url(#bar)" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2"/>
+  <path d="M67 81 178 106 178 113 67 88Z" fill="#FFFFFF" opacity=".65"/>
+  <path d="M47 56 76 63 76 139 47 132Z" fill="url(#weight)" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="2"/>
+  <path d="M47 56 58 47 87 54 76 63Z" fill="#FFD8EE"/>
+  <path d="M76 63 87 54 87 130 76 139Z" fill="#A36FE0"/>
+  <path d="M35 67 47 56 47 132 35 143Z" fill="#B97DEB"/>
+  <path d="M176 106 188 97 188 166 176 175Z" fill="#6979D8"/>
+  <path d="M188 97 207 91 207 159 188 166Z" fill="url(#weight2)" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="2"/>
+  <path d="M176 106 188 97 207 91 195 101Z" fill="#C5F2FF"/>
+  <path d="M195 101 207 91 207 159 195 168Z" fill="#6E81D9"/>
+  <path d="M56 73 67 76M56 119 67 122M191 112 201 109M191 151 201 148" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+  <circle cx="119" cy="48" r="5" fill="#FFFFFF" opacity=".9"/>
+  <circle cx="137" cy="34" r="3" fill="#FFFFFF" opacity=".65"/>
+  <path d="m148 55 5-9 5 9-5 9-5-9Z" fill="#FFFFFF" opacity=".8"/>
+</svg>
