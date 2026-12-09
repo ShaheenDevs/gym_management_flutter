@@ -43,9 +43,9 @@ Observed conventions:
 - The gym application's core does not require this backend. If a backend is approved later, follow this reference stack and do not use Firebase/Supabase as the primary backend.
 
 ### New repository baseline
-- The new repository was confirmed to exist and be empty at project start.
-- No application files, dependencies, or existing user implementation were present to preserve.
-- This README is the initial project record. No application code has been implemented yet.
+- The repository was empty at initial inspection; the README was the only file.
+- A first Flutter source foundation has now been added, including Material 3 themes, a Stacked startup view, Stacked app annotations, Drift schema, test scaffold, and CI workflow.
+- Android platform runner files and generated Stacked/Drift outputs are not committed yet. Code generation is required before analysis or execution.
 
 ## Architecture and Engineering Decisions
 
@@ -214,8 +214,8 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | Feature / Milestone | Flutter | Database | Backend | Testing |
 |---|---|---|---|---|
 | Reference repository analysis | ☒ Inspected | N/A | ☒ Inspected | N/A |
-| New app setup | ☐ | ☐ | N/A | ☐ |
-| Local database | ☐ | ☐ | N/A | ☐ |
+| New app setup | [~] | N/A | N/A | ☐ |
+| Local database | [~] Initial Drift schema | [~] Six tables defined | N/A | ☐ |
 | Dashboard and settings | ☐ | ☐ | N/A | ☐ |
 | Members and memberships | ☐ | ☐ | N/A | ☐ |
 | Payments and attendance | ☐ | ☐ | N/A | ☐ |
@@ -227,11 +227,27 @@ No backend APIs are required for the offline-first core. If optional online serv
 
 ## Installation and Setup
 
-Setup instructions will be added after the Flutter scaffold and dependencies are committed. Expected prerequisites:
-- Flutter SDK compatible with the selected project constraints.
-- Dart SDK bundled with Flutter.
+### Prerequisites
+- Flutter stable SDK with Dart 3.4 or newer.
 - Android SDK and an Android device/emulator.
-- Code generation through the project's build_runner workflow for Stacked and Drift.
+- Git.
+
+### First-time setup
+The repository currently contains the Dart application source but does not yet contain generated Android runner files. From the repository root, run:
+
+```bash
+flutter create --platforms=android --org com.shaheendevs .
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter analyze
+flutter test
+flutter run
+```
+
+The build_runner command generates the Stacked locator/router and Drift database implementation. Generated Drift `.g.dart` files are ignored by Git and must be regenerated after cloning.
+
+### CI
+GitHub Actions runs dependency resolution, Stacked/Drift code generation, `flutter analyze`, and `flutter test` on pushes and pull requests targeting `main`.
 
 ## Testing Strategy
 
@@ -244,21 +260,79 @@ Setup instructions will be added after the Flutter scaffold and dependencies are
 
 ## Known Issues and Decisions
 
-- No app code exists in the new repository at the initial baseline.
-- No backend repository was provided because backend functionality is not required for the core.
+- Android platform runner files have not yet been generated or committed. The setup command above creates the Android runner locally.
+- Stacked locator/router and Drift generated source files are produced by build_runner and are not committed as source files.
+- Flutter/Dart SDK is not installed in the current GitHub editing runtime, so local analysis and widget tests could not be executed during this milestone. CI is configured but its first run must be checked.
+- No backend repository was provided because backend functionality is not required for the offline core.
 - Multiple branches and cloud synchronization are future extensions; conflict-resolution and business rules must be designed before implementation.
 - Premium entitlement enforcement must never disable core offline data access.
-- Final table definitions and retention rules require detailed schema design in Phase 1.
+- The initial six-table schema is only the foundation; remaining business entities, constraints, indexes, and migration tests are pending.
+
+
+## Phase 1 Implementation Status — 2026-12-09
+
+### Files added
+- `pubspec.yaml`: Flutter, Stacked, Drift, SQLite, path, and path-provider dependencies.
+- `analysis_options.yaml`: Dart lint configuration.
+- `lib/main.dart`: application entry point, locator initialization, Stacked router, and theme wiring.
+- `lib/app/app.dart`: Stacked route and dependency annotations.
+- `lib/ui/common/app_theme.dart`: Material 3 light and dark themes.
+- `lib/ui/views/startup/startup_view.dart` and `startup_viewmodel.dart`: initial responsive foundation screen and ViewModel.
+- `lib/database/app_database.dart`: Drift database connection, foreign-key activation, initial schema, and schema version 1.
+- `test/widget_test.dart`: startup-screen widget test scaffold.
+- `.github/workflows/flutter-ci.yml`: Flutter dependency, code-generation, analysis, and test workflow.
+- `.gitignore`: Flutter/Dart build output, generated Drift source, local platform settings, and secrets/keystore exclusions.
+
+### Initial Drift tables
+| Table | Purpose |
+|---|---|
+| gym_settings | Local gym identity, contact details, address, and currency |
+| members | Member identity, contact details, emergency contact, profile path, status, and registration date |
+| membership_plans | Plan duration, price in minor currency units, description, and active state |
+| subscriptions | Member-to-plan assignment, validity dates, status, and price/discount snapshot |
+| payments | Member payment, optional subscription link, method, status, reference, and paid date |
+| attendance_records | Member check-in/check-out and attendance source |
+
+Financial amounts are stored as integer minor currency units rather than floating-point values. Foreign-key relationships are defined for member, plan, subscription, payment, and attendance records. The first schema version enables SQLite foreign-key enforcement before database access.
+
+### Current completion status
+- [~] Stacked project annotations and app entry point added; generated locator/router must be produced by build_runner.
+- [~] Material 3 light/dark theme and initial responsive startup screen added; widget test is written but not executed here.
+- [~] Initial Drift database and six core tables defined; generated database code and migration tests are pending.
+- [ ] Android runner scaffold and device build verification.
+- [ ] Full database migration strategy, indexes, DAO/repository layer, and transaction tests.
+- [ ] Dashboard and all business modules remain pending.
+
+### Testing performed
+- Source files and GitHub paths were reviewed after creation.
+- Flutter analysis and tests were not run because Flutter and Dart executables are unavailable in the current editing runtime.
+- A GitHub Actions workflow was added to run code generation, analysis, and tests; its first execution still needs verification.
+
+### GitHub milestone record
+- Repository: https://github.com/ShaheenDevs/gym_management_flutter
+- Branch: `main`
+- Initial project plan commit: `57598b3447674cea65500e4c6aaed52aea534de2`
+- Latest foundation source commit: `f23ad23a7217ef5715b3a8b0ea6d2ad25b2944bd`
+- README update for this milestone follows this source commit.
+- Files were committed directly to the authorized `main` branch; no force push or history rewrite was used.
 
 ## Development History
 
 ### 2026-12-09 — Initial project analysis and plan
-- Inspected the permanent Flutter reference repository's package configuration, entry point, app locator/router, and top-level lib organization.
+- Inspected the permanent Flutter reference repository's package configuration, entry point, app locator/router, main app annotation, sample Stacked view/ViewModel, service, and top-level lib organization.
 - Inspected the permanent Node.js reference repository's package configuration, server entry point, routes, controllers, Sequelize model loader, user model, and migrations directory.
-- Confirmed the new gym Flutter repository exists and is empty.
-- Added this initial README as the project development record.
-- Tests: not run; no Flutter source code or project scaffold exists yet.
-- Remaining: Phase 1 app scaffold, theme/navigation foundation, Drift database design and setup.
+- Confirmed the new gym Flutter repository initially contained no application files.
+- Added the initial README and complete feature roadmap.
+- Tests: not applicable; application source had not yet been created.
+
+### 2026-12-09 — Phase 1 foundation source added
+- Added Flutter package configuration, lint rules, Stacked app annotations, entry point, Material 3 light/dark themes, and the startup view/ViewModel.
+- Added Drift schema version 1 with gym_settings, members, membership_plans, subscriptions, payments, and attendance_records.
+- Added a startup widget test and GitHub Actions workflow for code generation, analysis, and tests.
+- Added Flutter/Dart and local-secret exclusions to .gitignore.
+- Tests: not run in this editing runtime because Flutter and Dart are unavailable; CI workflow has been added but its first result is pending.
+- Commits: source files were committed to main; latest source commit before this README update is f23ad23a7217ef5715b3a8b0ea6d2ad25b2944bd.
+- Remaining: run code generation and CI; generate Android runner; validate schema/migrations; add DAOs and repositories; finish Phase 1 before starting Phase 2.
 
 ## Git and Release Policy
 
