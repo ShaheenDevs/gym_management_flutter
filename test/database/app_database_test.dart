@@ -13,7 +13,7 @@ void main() {
     await database.close();
   });
 
-  test('creates the complete version 1 schema on a fresh database', () async {
+  test('creates the complete version 2 schema on a fresh database', () async {
     final rows = await database.customSelect(
       "SELECT name FROM sqlite_master WHERE type = 'table'",
     ).get();
@@ -22,6 +22,7 @@ void main() {
     expect(
       tableNames,
       containsAll({
+        'user_accounts',
         'gym_settings',
         'members',
         'membership_plans',
@@ -32,7 +33,7 @@ void main() {
     );
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 1);
+    expect(version.read<int>('user_version'), 2);
   });
 
   test('enables SQLite foreign-key enforcement', () async {
