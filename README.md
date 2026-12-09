@@ -109,9 +109,9 @@ All features below are currently pending unless explicitly marked otherwise.
 
 ### Technical and Quality Checklist
 
-- [~] Material 3 responsive UI, lavender/pink/blue palette, glassmorphism surfaces, light/dark themes, and an animated 3D-style SVG fitness illustration (CI verification pending).
+- [x] Material 3 responsive UI, lavender/pink/blue palette, glassmorphism surfaces, light/dark themes, and animated 3D-style SVG fitness illustration (CI passed).
 - [ ] Stacked View/ViewModel separation and service locator.
-- [ ] Drift schema, DAOs, migrations, foreign keys, indexes, and transactions.
+- [~] Drift schema, member DAO/repository, foreign keys, and initial query indexes added; migration, DAO, and transaction tests remain pending.
 - [ ] Repository implementations and dependency registration.
 - [ ] Local file storage abstraction.
 - [ ] Input validation and consistent error/loading/empty/success states.
@@ -196,7 +196,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Repository analysis, architecture, project setup, theme, navigation, database design | [~] App foundation and six-table Drift schema added; CI analysis configuration being corrected; Android scaffold and database tests pending |
+| 1 | Repository analysis, architecture, project setup, theme, navigation, database design | [~] App foundation, verified glass UI, six-table Drift schema, member DAO/repository and query indexes added; Android scaffold and database tests pending |
 | 2 | Dashboard, gym settings, local authentication, roles and permissions | [ ] Pending |
 | 3 | Member management and membership plans | [ ] Pending |
 | 4 | Subscriptions, payments, invoices, and receipts | [ ] Pending |
@@ -215,7 +215,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 |---|---|---|---|---|
 | Reference repository analysis | ☒ Inspected | N/A | ☒ Inspected | N/A |
 | New app setup | [~] | N/A | N/A | ☐ |
-| Local database | [~] Initial Drift schema | [~] Six tables defined | N/A | ☐ |
+| Local database | [~] Initial Drift schema and member repository | [~] Six tables, member DAO and indexes | N/A | ☐ |
 | Dashboard and settings | ☐ | ☐ | N/A | ☐ |
 | Members and memberships | ☐ | ☐ | N/A | ☐ |
 | Payments and attendance | ☐ | ☐ | N/A | ☐ |
@@ -296,11 +296,11 @@ GitHub Actions runs dependency resolution, Stacked/Drift code generation, `flutt
 Financial amounts are stored as integer minor currency units rather than floating-point values. Foreign-key relationships are defined for member, plan, subscription, payment, and attendance records. The first schema version enables SQLite foreign-key enforcement before database access.
 
 ### Current completion status
-- [~] Stacked project annotations and app entry point added; generated locator/router must be produced by build_runner.
-- [~] Material 3 light/dark theme and scrollable startup screen added; latest widget-test rerun is pending.
-- [~] Initial Drift database and six core tables defined; generated database code and migration tests are pending.
+- [~] Stacked project annotations, app entry point, and LocalMemberRepository locator registration added; generated locator/router are produced by build_runner.
+- [x] Material 3 light/dark theme, glassmorphism startup screen, and animated SVG illustration; GitHub Actions analysis and widget tests passed.
+- [~] Initial Drift database and six core tables defined, member DAO/repository and indexes added; generated code is verified in CI, while migration and DAO behavior tests remain pending.
 - [ ] Android runner scaffold and device build verification.
-- [ ] Full database migration strategy, indexes, DAO/repository layer, and transaction tests.
+- [~] Member DAO/repository and initial indexes are implemented; migration strategy, DAO behavior tests, and transaction tests remain.
 - [ ] Dashboard and all business modules remain pending.
 
 ### Testing performed
@@ -363,3 +363,12 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added an SVG dumbbell illustration with a subtle Flutter 3D perspective/floating animation and the `flutter_svg` dependency.
 - Updated the startup widget test to assert that the existing offline/database information remains visible.
 - The previous foundation CI run `48360539861` passed. The new UI/dependency changes require their own CI run before being considered verified.
+
+
+### 2026-12-09 — Glass UI verified; database access foundation started
+- GitHub Actions run `48361960661` completed successfully: dependency installation, Stacked/Drift code generation, analysis, and widget tests all passed for the glass UI milestone.
+- Added member DAO queries for listing, watching, searching, lookup by ID/code, insert, update, and soft-archive.
+- Added `LocalMemberRepository` abstraction and registered its implementation through Stacked dependency injection.
+- Added initial indexes for member name/phone, subscription end date/status, payment date, and attendance check-in date.
+- Database foundation commits: `8615746`, `938bf27`, `db85766`, `0e4a649`.
+- CI for the DAO/repository/index changes is pending. DAO behavior tests, migration tests, and Android runner generation remain required before Phase 1 can be closed.
