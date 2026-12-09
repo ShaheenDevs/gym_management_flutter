@@ -11,6 +11,26 @@ import 'daos/member_dao.dart';
 
 part 'app_database.g.dart';
 
+class UserAccounts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  TextColumn get username => text().unique()();
+
+  TextColumn get displayName => text()();
+
+  TextColumn get passwordHash => text()();
+
+  TextColumn get passwordSalt => text()();
+
+  TextColumn get role => text().withDefault(const Constant('staff'))();
+
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+
+  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+}
+
 class GymSettings extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -177,6 +197,7 @@ class AttendanceRecords extends Table {
 @DriftDatabase(
   daos: [MemberDao],
   tables: [
+    UserAccounts,
     GymSettings,
     Members,
     MembershipPlans,
@@ -192,12 +213,17 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (Migrator migrator) async {
           await migrator.createAll();
+        },
+        onUpgrade: (Migrator migrator, int from, int to) async {
+          if (from < 2) {
+            await migrator.createTable(userAccounts);
+          }
         },
         beforeOpen: (OpeningDetails details) async {
           await customStatement('PRAGMA foreign_keys = ON');
