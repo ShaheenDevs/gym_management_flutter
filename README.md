@@ -297,7 +297,7 @@ Financial amounts are stored as integer minor currency units rather than floatin
 
 ### Current completion status
 - [~] Stacked project annotations and app entry point added; generated locator/router must be produced by build_runner.
-- [~] Material 3 light/dark theme and initial responsive startup screen added; widget test is written but not executed here.
+- [~] Material 3 light/dark theme and scrollable startup screen added; latest widget-test rerun is pending.
 - [~] Initial Drift database and six core tables defined; generated database code and migration tests are pending.
 - [ ] Android runner scaffold and device build verification.
 - [ ] Full database migration strategy, indexes, DAO/repository layer, and transaction tests.
@@ -306,7 +306,7 @@ Financial amounts are stored as integer minor currency units rather than floatin
 ### Testing performed
 - Source files and GitHub paths were reviewed after creation.
 - Flutter analysis and tests were not run because Flutter and Dart executables are unavailable in the current editing runtime.
-- GitHub Actions dependency installation, Stacked/Drift code generation, and `flutter analyze --no-fatal-infos` succeeded. The startup widget test then exposed two horizontal `RenderFlex` overflows in the information rows. Both row labels are now wrapped in `Expanded`; the follow-up CI run must confirm the fix.
+- GitHub Actions dependency installation, Stacked/Drift code generation, and `flutter analyze --no-fatal-infos` succeeded. The startup widget test exposed horizontal text-row overflow; those labels were made flexible. The next CI run then exposed a vertical overflow on the compact test viewport, so the startup card was made scrollable. The latest layout fix is committed; CI must confirm it.
 
 ### GitHub milestone record
 - Repository: https://github.com/ShaheenDevs/gym_management_flutter
@@ -353,4 +353,5 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - GitHub Actions confirmed the adjusted analyzer command passes and generated Stacked/Drift files successfully.
 - The startup widget test detected two horizontal `RenderFlex` overflows in the database/offline information rows at the test viewport width.
 - Wrapped both row labels in `Expanded` to allow text to use the available width and wrap naturally.
-- A new CI run triggered by this correction is required before marking the widget foundation verified.
+- The horizontal fix exposed a second issue: the card's content exceeded the compact viewport vertically by 10 pixels. The card is now wrapped in `SingleChildScrollView` in commit `6372b93e7b4666b7f1f16ed9a1441497b5721066`.
+- CI run `48347883972` confirmed analysis passed but widget test failed on that vertical overflow. A new run triggered by the scroll fix is required before marking the widget foundation verified.
