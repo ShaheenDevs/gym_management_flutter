@@ -7,12 +7,13 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
+import 'package:flutter/foundation.dart' as _i4;
 import 'package:flutter/material.dart' as _i3;
 import 'package:flutter/material.dart';
 import 'package:gym_management_flutter/ui/views/startup/startup_view.dart'
     as _i2;
 import 'package:stacked/stacked.dart' as _i1;
-import 'package:stacked_services/stacked_services.dart' as _i4;
+import 'package:stacked_services/stacked_services.dart' as _i5;
 
 class Routes {
   static const startupView = '/';
@@ -50,7 +51,7 @@ class StackedRouter extends _i1.RouterBase {
 class StartupViewArguments {
   const StartupViewArguments({this.key});
 
-  final _i3.Key? key;
+  final _i4.Key? key;
 
   @override
   String toString() {
@@ -69,9 +70,9 @@ class StartupViewArguments {
   }
 }
 
-extension NavigatorStateExtension on _i4.NavigationService {
+extension NavigatorStateExtension on _i5.NavigationService {
   Future<dynamic> navigateToStartupView({
-    _i3.Key? key,
+    _i4.Key? key,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
@@ -87,7 +88,7 @@ extension NavigatorStateExtension on _i4.NavigationService {
   }
 
   Future<dynamic> replaceWithStartupView({
-    _i3.Key? key,
+    _i4.Key? key,
     int? routerId,
     bool preventDuplicates = true,
     Map<String, String>? parameters,
