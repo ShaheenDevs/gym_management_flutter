@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:gym_management_flutter/database/daos/member_dao.dart';
 
 void main() {
   late AppDatabase database;
@@ -67,13 +68,12 @@ void main() {
   });
 
   test('watches member list updates', () async {
-    final emissions = dao.watchAllMembers();
+    final expectation = expectLater(
+      dao.watchAllMembers(),
+      emitsInOrder([isEmpty, hasLength(1)]),
+    );
 
     await dao.insertMember(member());
-
-    expect(
-      await emissions.first,
-      hasLength(1),
-    );
+    await expectation;
   });
 }
