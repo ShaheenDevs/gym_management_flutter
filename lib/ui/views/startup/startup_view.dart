@@ -63,9 +63,11 @@ class StartupView extends StackedView<StartupViewModel> {
                           color: theme.colorScheme.primary,
                         ),
                         const SizedBox(width: 10),
-                        Text(
-                          'Local database: SQLite / Drift',
-                          style: theme.textTheme.bodyMedium,
+                        Expanded(
+                          child: Text(
+                            'Local database: SQLite / Drift',
+                            style: theme.textTheme.bodyMedium,
+                          ),
                         ),
                       ],
                     ),
@@ -78,9 +80,11 @@ class StartupView extends StackedView<StartupViewModel> {
                           color: theme.colorScheme.primary,
                         ),
                         const SizedBox(width: 10),
-                        Text(
-                          'Core functionality: offline-first',
-                          style: theme.textTheme.bodyMedium,
+                        Expanded(
+                          child: Text(
+                            'Core functionality: offline-first',
+                            style: theme.textTheme.bodyMedium,
+                          ),
                         ),
                       ],
                     ),
