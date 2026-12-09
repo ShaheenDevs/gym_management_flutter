@@ -5,7 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:stacked/stacked.dart';
 
 import '../../common/app_theme.dart';
-import '../dashboard/dashboard_view.dart';
+import '../auth/auth_gate_view.dart';
 import 'startup_viewmodel.dart';
 
 class StartupView extends StackedView<StartupViewModel> {
@@ -129,12 +129,12 @@ class StartupView extends StackedView<StartupViewModel> {
                             onPressed: () {
                               Navigator.of(context).push(
                                 MaterialPageRoute<void>(
-                                  builder: (_) => const DashboardView(),
+                                  builder: (_) => const AuthGateView(),
                                 ),
                               );
                             },
                             icon: const Icon(Icons.dashboard_rounded),
-                            label: const Text('Open Gym Dashboard'),
+                            label: const Text('Continue to sign in'),
                           ),
                         ),
                       ],
