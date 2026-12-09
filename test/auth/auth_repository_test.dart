@@ -71,6 +71,76 @@ void main() {
     expect(invalid, isNull);
   });
 
+  test('administrator can create manager and staff accounts', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+
+    await repository.createAccount(
+      actor: admin,
+      username: 'manager1',
+      displayName: 'Gym Manager',
+      password: 'ManagerPass123',
+      role: UserRole.manager,
+    );
+    await repository.createAccount(
+      actor: admin,
+      username: 'staff1',
+      displayName: 'Front Desk',
+      password: 'StaffPass123',
+      role: UserRole.staff,
+    );
+
+    final accounts = await repository.listAccounts();
+    expect(accounts, hasLength(3));
+    expect(accounts.map((account) => account.role), contains(UserRole.manager));
+    expect(accounts.map((account) => account.role), contains(UserRole.staff));
+    expect(accounts.every((account) => account.username != 'StrongPass123'),
+        isTrue);
+  });
+
+  test('non-admin cannot create users or create another admin', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+    await repository.createAccount(
+      actor: admin,
+      username: 'staff1',
+      displayName: 'Front Desk',
+      password: 'StaffPass123',
+      role: UserRole.staff,
+    );
+    final staff = await repository.login(
+      username: 'staff1',
+      password: 'StaffPass123',
+    );
+
+    await expectLater(
+      repository.createAccount(
+        actor: staff!,
+        username: 'staff2',
+        displayName: 'Another Staff',
+        password: 'StaffPass123',
+        role: UserRole.staff,
+      ),
+      throwsA(isA<StateError>()),
+    );
+    await expectLater(
+      repository.createAccount(
+        actor: admin,
+        username: 'admin2',
+        displayName: 'Another Admin',
+        password: 'AdminPass123',
+        role: UserRole.admin,
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
   test('requires a password with at least eight characters', () async {
     await expectLater(
       repository.createInitialAdmin(
