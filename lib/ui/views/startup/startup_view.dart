@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:stacked/stacked.dart';
 
 import '../../common/app_theme.dart';
+import '../dashboard/dashboard_view.dart';
 import 'startup_viewmodel.dart';
 
 class StartupView extends StackedView<StartupViewModel> {
@@ -120,6 +121,21 @@ class StartupView extends StackedView<StartupViewModel> {
                           subtitle: 'Offline-first',
                           accent: AppTheme.pink,
                           isDark: isDark,
+                        ),
+                        const SizedBox(height: 22),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const DashboardView(),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.dashboard_rounded),
+                            label: const Text('Open Gym Dashboard'),
+                          ),
                         ),
                       ],
                     ),
