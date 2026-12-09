@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:stacked/stacked.dart';
 
 import '../../common/app_theme.dart';
+import '../settings/gym_settings_view.dart';
 import 'dashboard_viewmodel.dart';
 
 class DashboardView extends StackedView<DashboardViewModel> {
@@ -24,6 +25,17 @@ class DashboardView extends StackedView<DashboardViewModel> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Gym settings',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const GymSettingsView(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.settings_rounded),
+          ),
           IconButton(
             tooltip: 'Refresh dashboard',
             onPressed: viewModel.isBusy ? null : viewModel.initialise,
