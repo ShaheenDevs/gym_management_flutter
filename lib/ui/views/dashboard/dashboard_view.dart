@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:gym_management_flutter/app/app.locator.dart';
+import 'package:gym_management_flutter/auth/auth_session_service.dart';
+import 'package:gym_management_flutter/auth/role_permissions.dart';
 import 'package:stacked/stacked.dart';
 
 import '../../common/app_theme.dart';
 import '../settings/gym_settings_view.dart';
+import '../auth/auth_gate_view.dart';
 import 'dashboard_viewmodel.dart';
 
 class DashboardView extends StackedView<DashboardViewModel> {
@@ -25,21 +29,36 @@ class DashboardView extends StackedView<DashboardViewModel> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
-          IconButton(
-            tooltip: 'Gym settings',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const GymSettingsView(),
-                ),
-              );
-            },
-            icon: const Icon(Icons.settings_rounded),
-          ),
+          if (locator<AuthSessionService>()
+              .can(AppPermission.manageGymSettings))
+            IconButton(
+              tooltip: 'Gym settings',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const GymSettingsView(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.settings_rounded),
+            ),
           IconButton(
             tooltip: 'Refresh dashboard',
             onPressed: viewModel.isBusy ? null : viewModel.initialise,
             icon: const Icon(Icons.refresh_rounded),
+          ),
+          IconButton(
+            tooltip: 'Sign out',
+            onPressed: () {
+              locator<AuthSessionService>().end();
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute<void>(
+                  builder: (_) => const AuthGateView(),
+                ),
+                (route) => false,
+              );
+            },
+            icon: const Icon(Icons.logout_rounded),
           ),
           const SizedBox(width: 8),
         ],
