@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show Variable;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
@@ -32,21 +31,16 @@ void main() {
       }),
     );
 
-    final version = await database.customSelect(
-      'PRAGMA user_version',
-    ).getSingle();
+    final version = await database.customSelect('PRAGMA user_version').getSingle();
     expect(version.read<int>('user_version'), 1);
   });
 
   test('enables SQLite foreign-key enforcement', () async {
-    final result = await database.customSelect(
-      'PRAGMA foreign_keys',
-    ).getSingle();
-
+    final result = await database.customSelect('PRAGMA foreign_keys').getSingle();
     expect(result.read<int>('foreign_keys'), 1);
   });
 
-  test('rejects a subscription with a missing member or plan', () async {
+  test('rejects a subscription with a missing member', () async {
     final planId = await database.into(database.membershipPlans).insert(
           MembershipPlansCompanion.insert(
             name: 'Monthly',
@@ -69,7 +63,7 @@ void main() {
     );
   });
 
-  test('keeps member records protected while dependent records exist', () async {
+  test('prevents deleting a member that has a subscription', () async {
     final memberId = await database.into(database.members).insert(
           MembersCompanion.insert(
             memberCode: 'GYM-FK-001',
@@ -97,9 +91,9 @@ void main() {
         );
 
     await expectLater(
-      database.delete(database.members).delete(
-            database.members..where((table) => table.id.equals(memberId)),
-          ),
+      (database.delete(database.members)
+            ..where((table) => table.id.equals(memberId)))
+          .go(),
       throwsA(anything),
     );
   });
