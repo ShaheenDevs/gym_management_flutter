@@ -10,6 +10,22 @@ import '../database/app_database.dart';
 import 'auth_session_service.dart';
 import 'role_permissions.dart';
 
+class ManagedAccount {
+  const ManagedAccount({
+    required this.id,
+    required this.username,
+    required this.displayName,
+    required this.role,
+    required this.isActive,
+  });
+
+  final int id;
+  final String username;
+  final String displayName;
+  final UserRole role;
+  final bool isActive;
+}
+
 class AuthRepository {
   AuthRepository(this._database);
 
@@ -51,6 +67,51 @@ class AuthRepository {
       displayName: displayName.trim(),
       role: UserRole.admin,
     );
+  }
+
+  Future<List<ManagedAccount>> listAccounts() async {
+    final rows = await (_database.select(_database.userAccounts)
+          ..orderBy([(row) => OrderingTerm.asc(row.username)]))
+        .get();
+    return rows
+        .map(
+          (row) => ManagedAccount(
+            id: row.id,
+            username: row.username,
+            displayName: row.displayName,
+            role: RolePermissions.parse(row.role),
+            isActive: row.isActive,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  Future<void> createAccount({
+    required AuthenticatedUser actor,
+    required String username,
+    required String displayName,
+    required String password,
+    required UserRole role,
+  }) async {
+    if (actor.role != UserRole.admin) {
+      throw StateError('Only an administrator can create user accounts.');
+    }
+    if (role == UserRole.admin) {
+      throw ArgumentError('Additional administrator accounts are disabled.');
+    }
+    _validateCredentials(username, displayName, password);
+    final normalizedUsername = username.trim().toLowerCase();
+    final salt = _createSalt();
+    final hash = await Isolate.run(() => _derivePasswordHash(password, salt));
+    await _database.into(_database.userAccounts).insert(
+          UserAccountsCompanion.insert(
+            username: normalizedUsername,
+            displayName: displayName.trim(),
+            passwordHash: hash,
+            passwordSalt: salt,
+            role: Value(role.name),
+          ),
+        );
   }
 
   Future<AuthenticatedUser?> login({
