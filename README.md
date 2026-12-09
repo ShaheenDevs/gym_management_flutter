@@ -306,7 +306,7 @@ Financial amounts are stored as integer minor currency units rather than floatin
 ### Testing performed
 - Source files and GitHub paths were reviewed after creation.
 - Flutter analysis and tests were not run because Flutter and Dart executables are unavailable in the current editing runtime.
-- GitHub Actions dependency installation and Stacked/Drift code generation succeeded. The first CI run then failed at `flutter analyze` because Flutter 3.50.2 reports six informational `material.dart` deprecation notices (including generator output); the test step was skipped. The workflow now uses `flutter analyze --no-fatal-infos` so informational notices do not block lint/error checks. A new CI run must verify analysis and tests.
+- GitHub Actions dependency installation, Stacked/Drift code generation, and `flutter analyze --no-fatal-infos` succeeded. The startup widget test then exposed two horizontal `RenderFlex` overflows in the information rows. Both row labels are now wrapped in `Expanded`; the follow-up CI run must confirm the fix.
 
 ### GitHub milestone record
 - Repository: https://github.com/ShaheenDevs/gym_management_flutter
@@ -330,7 +330,7 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added Drift schema version 1 with gym_settings, members, membership_plans, subscriptions, payments, and attendance_records.
 - Added a startup widget test and GitHub Actions workflow for code generation, analysis, and tests.
 - Added Flutter/Dart and local-secret exclusions to .gitignore.
-- CI result on commit `d40592e630a668e1c2d0ded89eeafb2d25260383`: dependency resolution and code generation succeeded; analysis failed on six informational deprecation notices; tests were skipped. CI configuration was updated afterward; follow-up run pending.
+- CI run `48347393689` (commit `5130533948cd281b300d6ea82e248e4e89ff2e2d`): dependency resolution and code generation succeeded; analysis passed with six informational Flutter deprecation notices; widget test failed due to two horizontal row overflows. Startup layout has been corrected; follow-up run pending.
 - Commits: source files were committed to main; latest source commit before this README update is f23ad23a7217ef5715b3a8b0ea6d2ad25b2944bd.
 - Remaining: confirm the updated CI passes analysis and widget tests; generate Android runner; validate schema/migrations; add DAOs and repositories; finish Phase 1 before starting Phase 2.
 
@@ -347,3 +347,10 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Confirmed dependency resolution and Stacked/Drift generation succeeded; analysis stopped on six informational Flutter SDK deprecation notices and the test step was skipped.
 - Updated `.github/workflows/flutter-ci.yml` to run `flutter analyze --no-fatal-infos`, retaining errors and warnings as blockers while not failing solely on informational notices.
 - Follow-up workflow result is pending. Phase 1 remains in progress; Phase 2 has not started.
+
+
+### 2026-12-09 — Startup widget overflow correction
+- GitHub Actions confirmed the adjusted analyzer command passes and generated Stacked/Drift files successfully.
+- The startup widget test detected two horizontal `RenderFlex` overflows in the database/offline information rows at the test viewport width.
+- Wrapped both row labels in `Expanded` to allow text to use the available width and wrap naturally.
+- A new CI run triggered by this correction is required before marking the widget foundation verified.
