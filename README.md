@@ -75,8 +75,8 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [ ] Dashboard: member totals, active/expired/expiring members, attendance, income, outstanding payments, expenses, profit, registrations, transactions, charts, and quick actions.
 - [~] Member management: offline member list, search by name/phone/code, registration, profile editing, emergency contacts, notes, archive, Active/Archived/All filters, and profile activity history (subscriptions, payments, attendance) are implemented; photos and PDF export remain pending verification.
 - [~] Membership plan definitions: create/edit, duration and price validation, activate/deactivate, and local persistence are implemented; discounts and subscription lifecycle operations are scheduled for Phase 4.
-- [~] Subscriptions: member-plan assignments, status lifecycle, date calculation, and invoice creation are implemented; renewal history, expiry automation, and alerts remain pending.
-- [~] Payments: partial/full collection, cash/card/bank/online methods, balances, discount snapshots, and local receipt numbers are implemented; refunds, installments, collection reports, and printable receipt templates remain pending.
+- [~] Subscriptions: member-plan assignments, status lifecycle, date calculation, invoice creation, and linked renewal history are implemented; automated expiry and alerts remain pending CI/owner verification.
+- [~] Payments: partial/full collection, cash/card/bank/online methods, discount snapshots, printable invoice/receipt PDFs, partial/full refunds, and refund-aware invoice balances are implemented; collection reporting and final verification remain pending.
 - [ ] Attendance: manual/member-ID/QR check-in, check-out, duplicate prevention, history, filters, and reports.
 - [ ] Trainers: profiles, specialization, schedules, assigned members, attendance, salary/commission, and payment history.
 - [ ] Workout plans: exercise library, sets/reps/weights/duration/rest, weekly schedules, assignments, and progress history.
@@ -89,7 +89,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [ ] Equipment: purchase/warranty details, condition, availability, maintenance history, and maintenance costs.
 - [ ] Notifications: offline local reminders for expirations, dues, birthdays, renewals, low stock, and custom reminders.
 - [ ] Reports: member, membership, attendance, payment, income, expense, profit/loss, trainer, staff, inventory, and date-range reports.
-- [ ] Documents: invoices, numbered receipts, PDF export, printing, and sharing.
+- [~] Documents: numbered invoices/receipts, PDF generation, and print workflows are implemented; sharing and owner-device verification remain pending.
 - [ ] Gym settings: business details, logo, currency, date/time formats, receipt settings, theme, and notification preferences.
 - [ ] Roles and security: admin, manager, receptionist, trainer, permissions, local PIN/password, session lock, and activity logs.
 - [ ] Backup and restore: local full backup, validation, restore, history, scheduled backups, and optional encryption.
@@ -111,7 +111,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 
 - [x] Material 3 responsive UI, lavender/pink/blue palette, glassmorphism surfaces, light/dark themes, and animated 3D-style SVG fitness illustration (CI passed).
 - [ ] Stacked View/ViewModel separation and service locator.
-- [~] Drift schema v3, v1-to-v3 migration, foreign keys, member/plan/subscription/payment DAOs and repositories, invoice records, and receipt identifiers are implemented; Phase 4 CI verification is in progress.
+- [~] Drift schema v5, v1-to-v5 migrations, foreign keys, indexed member/plan/subscription/payment/refund queries, invoices, receipts, refund records, and linked subscription renewals are implemented; latest CI verification is pending.
 - [ ] Repository implementations and dependency registration.
 - [ ] Local file storage abstraction.
 - [ ] Input validation and consistent error/loading/empty/success states.
@@ -199,7 +199,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | 1 | Repository analysis, architecture, project setup, theme, navigation, database design | [x] Android scaffold, glass UI, six-table Drift schema, member DAO/repository, database tests, and successful Android CI build; user confirmed local mobile run |
 | 2 | Dashboard, gym settings, local authentication, roles and permissions | [x] CI passed and owner confirmed login, account creation, sign-out, and role restrictions on Android |
 | 3 | Member management and membership plans | [x] Member CRUD/archive, search/status filters, profile history, plan CRUD/activation, CI, and owner Android verification confirmed |
-| 4 | Subscriptions, payments, invoices, and receipts | [~] Subscription assignment, invoice creation, partial/full payment recording, balance calculation, and receipt numbers added; CI and Android acceptance pending |
+| 4 | Subscriptions, payments, invoices, and receipts | [~] Invoice/receipt PDFs, refund management, refund-aware balances, linked subscription renewals, and migration tests added; collection summary, CI and Android acceptance pending |
 | 5 | Attendance and QR functionality | [ ] Pending |
 | 6 | Trainers, staff, salaries, and scheduling | [ ] Pending |
 | 7 | Workout plans, diet plans, and fitness progress | [ ] Pending |
@@ -218,7 +218,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | Local database | [x] Drift schema and member repository | [x] Six tables, member DAO, indexes, constraints | N/A | [x] Database/DAO tests and CI passed |
 | Dashboard and settings | [x] Dashboard and settings UI/ViewModels | [x] Offline summary queries and gym settings persistence | N/A | [x] Repository tests passed in CI |
 | Members and memberships | [x] Member CRUD, status filters, profile/history UI, and plan management UI/ViewModels | [x] Member/history and membership-plan DAO/repositories | N/A | [x] CI passed and owner Android verification confirmed |
-| Subscriptions and payments | [~] Finance screen for subscription, invoice, balance, and receipt review | [~] Schema v3, subscription/payment DAOs, repositories, invoice/receipt workflow | N/A | [~] Repository tests added; CI in progress |
+| Subscriptions and payments | [~] Finance screen for subscriptions, invoices, printable PDFs, refunds, and renewal history | [~] Schema v5, invoice/payment/refund DAOs and repositories, transactional refunds, linked renewals | N/A | [~] PDF/refund/renewal tests added; latest CI pending |
 | Attendance | ☐ | ☐ | N/A | ☐ |
 | Remaining modules | ☐ | ☐ | N/A | ☐ |
 
@@ -265,7 +265,7 @@ GitHub Actions runs dependency resolution, Stacked/Drift code generation, `flutt
 - No backend repository was provided because backend functionality is not required for the offline core.
 - Multiple branches and cloud synchronization are future extensions; conflict-resolution and business rules must be designed before implementation.
 - Premium entitlement enforcement must never disable core offline data access.
-- The current local schema contains seven tables (including local user accounts); additional business entities and schema migrations will be added with their respective feature phases.
+- The current local schema contains nine tables, including local user accounts, invoices, and refunds; additional business entities and schema migrations will be added with their respective feature phases.
 
 
 ## Phase 1 Implementation Status — 2026-12-09
@@ -481,3 +481,16 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Phase 4 implementation commits currently include: ddd0d1a, f32e2a7, 7ae0f59, da57384, 53d4e7c, 30af17c, 12742b6, b23667c, 865738b, 12a7ada, 91f47f9, and 1bdb405.
 - CI is running against the latest changes. Do not mark Phase 4 verified until code generation, analysis, all tests, and Android debug APK build pass, followed by owner-device acceptance.
 - Remaining Phase 4 work includes invoice/receipt printable templates, refund handling, renewal history/flows, and financial collection reports. These must be implemented and tested before closing the phase.
+
+
+### 2026-12-10 — Phase 4 printable documents, refunds, and renewals
+- Added PDF generation and print workflows for invoices and payment receipts using the gym's saved name and currency, member details, invoice totals, balances, and payment history.
+- Added Drift schema v4 with a refunds table and a v3-to-v4 migration. Refund records retain the payment link, amount, reason, and processing timestamp.
+- Added transactional partial/full refund handling, validation against the unrefunded payment amount, refund history, and invoice status recalculation. Invoice paid totals now subtract recorded refunds so a later collection cannot overcharge the member.
+- Added refund controls and refund-history UI to the Finance screen, with automated tests for partial refunds, full refunds, excess-refund rejection, and required reason.
+- Added Drift schema v5 with a nullable self-reference from a renewal subscription to the subscription it renews, plus the v4-to-v5 migration.
+- Added renewal creation that schedules the next period at the prior subscription's end date when that date is still in the future, or starts from today when the previous period has ended. New renewal records retain their source subscription and create a new invoice.
+- Added automated coverage for renewal linkage and invoice creation. Updated database migration tests to assert schema v5.
+- Commits for these changes include: `ff26e8c`, `dfc2aa1`, `35cf4eb`, `65517b4`, `3ea51bf`, `8106146`, `cac7e26`, `c2e3f11`, `35e3ae1`, `34e5683`, `67041d6`, `fcbf899`, `e221358`, `de87fe9`, `929e651`, `0eb5373`, `127858a`, `2c4a73a`, `0fb14ab`, `7478028`, `e7328e7`, and `f93b672`.
+- CI runs have been triggered for the new commits but are not yet confirmed successful. Generated Drift code, analysis, automated tests, and Android APK build must all pass before owner-device verification.
+- Remaining Phase 4 work: collection-period reporting, any fixes identified by CI, and physical Android verification of invoice/receipt printing, refunds, and renewal workflows. Phase 5 remains blocked until Phase 4 is accepted.
