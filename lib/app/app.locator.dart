@@ -10,6 +10,7 @@
 import 'package:stacked_services/src/navigation/navigation_service.dart';
 import 'package:stacked_shared/stacked_shared.dart';
 
+import '../auth/auth_session_service.dart';
 import '../database/app_database.dart';
 
 final locator = StackedLocator.instance;
@@ -23,4 +24,5 @@ Future<void> setupLocator(
 // Register dependencies
   locator.registerLazySingleton(() => NavigationService());
   locator.registerLazySingleton(() => AppDatabase());
+  locator.registerLazySingleton(() => AuthSessionService());
 }
