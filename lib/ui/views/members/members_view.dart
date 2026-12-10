@@ -274,6 +274,8 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
   late final TextEditingController _emergencyName;
   late final TextEditingController _emergencyPhone;
   late final TextEditingController _notes;
+  String? _gender;
+  DateTime? _dateOfBirth;
   bool _saving = false;
 
   @override
@@ -287,6 +289,8 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     _emergencyName = TextEditingController(text: member?.emergencyContactName ?? '');
     _emergencyPhone = TextEditingController(text: member?.emergencyContactPhone ?? '');
     _notes = TextEditingController(text: member?.notes ?? '');
+    _gender = member?.gender;
+    _dateOfBirth = member?.dateOfBirth;
   }
 
   @override
@@ -317,6 +321,41 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
                 _field(_phone, 'Phone number', required: true),
                 _field(_email, 'Email', keyboard: TextInputType.emailAddress),
                 _field(_address, 'Address'),
+                DropdownButtonFormField<String>(
+                  initialValue: _gender,
+                  decoration: const InputDecoration(labelText: 'Gender'),
+                  items: const [
+                    DropdownMenuItem(value: 'female', child: Text('Female')),
+                    DropdownMenuItem(value: 'male', child: Text('Male')),
+                    DropdownMenuItem(value: 'other', child: Text('Other')),
+                    DropdownMenuItem(value: 'prefer_not_to_say', child: Text('Prefer not to say')),
+                  ],
+                  onChanged: (value) => setState(() => _gender = value),
+                ),
+                const SizedBox(height: 12),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Date of birth'),
+                  subtitle: Text(_dateOfBirth == null
+                      ? 'Not set'
+                      : '${_dateOfBirth!.day.toString().padLeft(2, '0')}/${_dateOfBirth!.month.toString().padLeft(2, '0')}/${_dateOfBirth!.year}'),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Choose date of birth',
+                        onPressed: _chooseDateOfBirth,
+                        icon: const Icon(Icons.calendar_month_rounded),
+                      ),
+                      if (_dateOfBirth != null)
+                        IconButton(
+                          tooltip: 'Clear date of birth',
+                          onPressed: () => setState(() => _dateOfBirth = null),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                    ],
+                  ),
+                ),
                 _field(_emergencyName, 'Emergency contact name'),
                 _field(_emergencyPhone, 'Emergency contact phone'),
                 _field(_notes, 'Notes', maxLines: 3),
@@ -367,6 +406,17 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     );
   }
 
+  Future<void> _chooseDateOfBirth() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _dateOfBirth ?? DateTime(now.year - 18, now.month, now.day),
+      firstDate: DateTime(1900),
+      lastDate: now,
+    );
+    if (picked != null) setState(() => _dateOfBirth = picked);
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
@@ -378,6 +428,8 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
           phone: _phone.text,
           email: _email.text,
           address: _address.text,
+          gender: _gender,
+          dateOfBirth: _dateOfBirth,
           emergencyContactName: _emergencyName.text,
           emergencyContactPhone: _emergencyPhone.text,
           notes: _notes.text,
