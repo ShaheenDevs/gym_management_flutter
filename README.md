@@ -83,9 +83,9 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [~] Diet plans: create plans, add day-based breakfast/lunch/dinner/snack meals with calorie values, set daily calorie targets, and assign plans to active members; macros and detailed nutrition data remain pending.
 - [~] Fitness progress: record dated weight/body-fat/waist measurements with notes and view chronological member history; charts and exportable reports remain pending.
 - [~] Staff: employee profiles, schedules, salary payments, and payment history are implemented; staff attendance, advances, role-specific permissions, and performance reports remain pending.
-- [~] Expenses: categories, dated expense entries, date-filterable history and operating summary are implemented in the offline repository; polished screens, recurring expenses, attachments and export remain pending.
-- [~] Income and profit: dated income entries for membership, personal training, product sales and other income, with income-minus-expense net summary; integration with invoice collections, outstanding receivables and full P&L reporting remain pending.
-- [ ] Inventory: products, categories, purchase/selling prices, stock adjustments, sales, low-stock alerts, and profitability.
+- [~] Expenses: expense categories, dated entries, payment methods, vendor notes, monthly history and operating summary are implemented with an Expenses screen; recurring expenses, attachments and export remain pending.
+- [~] Income and profit: dated income entries for personal training, product sales and other income, monthly income-minus-expense summary and a dedicated Income screen are implemented; subscription collections stay in the Payments ledger to avoid double counting, while full P&L and receivables integration remain pending.
+- [~] Inventory: item catalog, units, opening stock, reorder levels, unit cost/selling price, stock-in/out adjustments, movement history and low-stock warnings are implemented; barcode workflows, stock valuation reports and richer sales integration remain pending.
 - [ ] Equipment: purchase/warranty details, condition, availability, maintenance history, and maintenance costs.
 - [ ] Notifications: offline local reminders for expirations, dues, birthdays, renewals, low stock, and custom reminders.
 - [ ] Reports: member, membership, attendance, payment, income, expense, profit/loss, trainer, staff, inventory, and date-range reports.
@@ -223,7 +223,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | Attendance | [~] Manual check-in/out screen and ViewModel | [~] Reuses existing attendance_records table; DAO added | N/A | ☐ CI/device verification pending |
 | Staff and trainer operations | [~] Staff profiles, schedules, salary payments | [x] Staff schema v6 | N/A | [x] CI analysis/tests passed; owner device check pending |
 | Workout, diet, fitness progress | [~] Plans, exercise/meal editors, member assignment and progress history UI | [x] Drift schema v7 and v6→v7 migration | N/A | [x] Fitness repository tests and CI analysis/tests passed; owner device check pending |
-| Business ledger and inventory | [~] Repository workflows; screens pending | [~] Drift schema v8 migration adds expense categories, expenses, income entries, inventory items and stock movements | N/A | [~] Repository tests added; CI pending |
+| Business ledger and inventory | [~] Expense, income and inventory screens; monthly summary and low-stock warnings | [x] Drift schema v8 migration, BusinessDao and BusinessRepository | N/A | [~] Repository tests added; CI verification in progress |
 | Remaining modules | ☐ | ☐ | N/A | ☐ |
 
 ## API Documentation
@@ -566,4 +566,4 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added BusinessDao and BusinessRepository for dated expense/income ledgers, category setup, date-filtered records, net operating result (income less expenses), inventory item management, and stock movement history.
 - Stock changes are transactional, logged as movements, and reject any operation that would make stock negative. Financial values use integer minor currency units.
 - Added finance and inventory permissions for Admin and Manager roles.
-- Added repository tests for date-scoped income/expense totals, amount validation, stock movement history, and negative-stock protection; CI verification is in progress. Business UI, invoice/receivable integration, low-stock alerts and detailed valuation reports remain pending.
+- Added repository tests for date-scoped income/expense totals, amount validation, stock movement history, and negative-stock protection.\n- Added Expenses, Income and Inventory tabs with category creation, expense/income forms, item setup, stock adjustments, monthly net summary and low-stock warnings; Dashboard navigation is permission-gated for Admin/Manager.\n- Membership subscription payments are deliberately kept in the existing Payments ledger; the new income screen labels membership entries as manual-only to avoid automatic double counting.\n- Latest CI caught and fixed the missing DAO import and a stale schema-version assertion; final CI verification is pending. Invoice/receivable integration, recurring expenses, advanced P&L, barcode support and stock valuation reports remain pending.
