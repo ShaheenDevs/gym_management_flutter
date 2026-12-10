@@ -38,6 +38,9 @@ class FinanceView extends StackedView<FinanceViewModel> {
                   _heading(context, 'COLLECTION SUMMARY'),
                   _collectionSummary(vm),
                   const SizedBox(height: 18),
+                  _heading(context, 'DATE-RANGE COLLECTION REPORT'),
+                  _CollectionReport(vm: vm),
+                  const SizedBox(height: 18),
                   _heading(context, 'SUBSCRIPTIONS'),
                   if (vm.subscriptions.isEmpty) const _EmptyPanel('No subscriptions created yet.'),
                   ...vm.subscriptions.map((s) => Card(
@@ -421,6 +424,105 @@ Widget _summaryLine(String label, String value, {bool strong = false}) =>
         ],
       ),
     );
+
+
+class _CollectionReport extends StatefulWidget {
+  const _CollectionReport({required this.vm});
+  final FinanceViewModel vm;
+
+  @override
+  State<_CollectionReport> createState() => _CollectionReportState();
+}
+
+class _CollectionReportState extends State<_CollectionReport> {
+  late DateTimeRange _range;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _range = DateTimeRange(
+      start: DateTime(now.year, now.month, 1),
+      end: DateTime(now.year, now.month + 1, 0),
+    );
+  }
+
+  Future<void> _chooseRange() async {
+    final selected = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      initialDateRange: _range,
+    );
+    if (selected != null) setState(() => _range = selected);
+  }
+
+  bool _within(DateTime date) {
+    final day = DateTime(date.year, date.month, date.day);
+    return !day.isBefore(DateTime(_range.start.year, _range.start.month, _range.start.day)) &&
+        !day.isAfter(DateTime(_range.end.year, _range.end.month, _range.end.day));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final payments = widget.vm.payments.where((p) =>
+        p.status == 'completed' && _within(p.paidAt)).toList();
+    final refunds = widget.vm.refunds.where((r) => _within(r.processedAt)).toList();
+    final gross = payments.fold<int>(0, (sum, p) => sum + p.amountMinorUnits);
+    final refunded = refunds.fold<int>(0, (sum, r) => sum + r.amountMinorUnits);
+    final methods = <String, int>{};
+    for (final payment in payments) {
+      methods.update(
+        payment.paymentMethod,
+        (amount) => amount + payment.amountMinorUnits,
+        ifAbsent: () => payment.amountMinorUnits,
+      );
+    }
+    final orderedMethods = methods.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+    return Card(
+      color: Colors.white.withValues(alpha: .78),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(_date(_range.start) + ' – ' + _date(_range.end),
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                TextButton.icon(
+                  onPressed: _chooseRange,
+                  icon: const Icon(Icons.date_range_rounded),
+                  label: const Text('Choose dates'),
+                ),
+              ],
+            ),
+            const Divider(),
+            _summaryLine('Gross collections', _money(gross)),
+            _summaryLine('Refunds processed', _money(refunded)),
+            _summaryLine('Net collections', _money(gross - refunded), strong: true),
+            if (orderedMethods.isNotEmpty) ...[
+              const Divider(),
+              const Text('COLLECTION BY PAYMENT METHOD',
+                  style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .6)),
+              const SizedBox(height: 6),
+              ...orderedMethods.map((entry) =>
+                  _summaryLine(entry.key.replaceAll('_', ' ').toUpperCase(), _money(entry.value))),
+            ],
+            if (payments.isEmpty && refunds.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text('No collections or refunds in this date range.'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 String _money(int minor) => 'PKR ' + (minor / 100).toStringAsFixed(2);
 String _date(DateTime value) => value.day.toString().padLeft(2, '0') + '/' + value.month.toString().padLeft(2, '0') + '/' + value.year.toString();
