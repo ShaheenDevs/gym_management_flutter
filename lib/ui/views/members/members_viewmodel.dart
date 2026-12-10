@@ -1,18 +1,31 @@
+import 'package:drift/drift.dart';
 import 'package:gym_management_flutter/app/app.locator.dart';
+import 'package:gym_management_flutter/auth/auth_session_service.dart';
+import 'package:gym_management_flutter/auth/role_permissions.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:gym_management_flutter/repositories/member_repository.dart';
 import 'package:stacked/stacked.dart';
 
 class MembersViewModel extends BaseViewModel {
-  MembersViewModel() : _repository = locator<LocalMemberRepository>();
+  MembersViewModel()
+      : _repository = locator<LocalMemberRepository>(),
+        _session = locator<AuthSessionService>();
 
   final LocalMemberRepository _repository;
+  final AuthSessionService _session;
+
+  bool get canManage => _session.can(AppPermission.manageMembers);
 
   List<Member> members = [];
   String searchQuery = '';
   String? errorMessage;
 
   Future<void> initialise() async {
+    if (!canManage) {
+      errorMessage = 'You do not have permission to manage members.';
+      notifyListeners();
+      return;
+    }
     setBusy(true);
     errorMessage = null;
     try {
