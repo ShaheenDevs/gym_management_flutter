@@ -5,6 +5,7 @@ import 'package:gym_management_flutter/auth/role_permissions.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:gym_management_flutter/repositories/member_repository.dart';
 import 'package:stacked/stacked.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../common/app_theme.dart';
 import 'members_viewmodel.dart';
@@ -240,6 +241,24 @@ class MembersView extends StackedView<MembersViewModel> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              Center(
+                                child: Column(
+                                  children: [
+                                    QrImageView(
+                                      data: member.memberCode,
+                                      version: QrVersions.auto,
+                                      size: 180,
+                                      backgroundColor: Colors.white,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      member.memberCode,
+                                      style: const TextStyle(fontWeight: FontWeight.w800),
+                                    ),
+                                    const SizedBox(height: 12),
+                                  ],
+                                ),
+                              ),
                               Text('Member code: ${member.memberCode}'),
                               Text('Status: ${member.status.toUpperCase()}'),
                               Text('Phone: ${member.phone}'),
