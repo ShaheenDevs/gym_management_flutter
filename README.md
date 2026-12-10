@@ -86,8 +86,8 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [~] Expenses: expense categories, dated entries, payment methods, vendor notes, monthly history and operating summary are implemented with an Expenses screen; recurring expenses, attachments and export remain pending.
 - [~] Income and profit: dated income entries for personal training, product sales and other income, monthly income-minus-expense summary and a dedicated Income screen are implemented; subscription collections stay in the Payments ledger to avoid double counting, while full P&L and receivables integration remain pending.
 - [~] Inventory: item catalog, units, opening stock, reorder levels, unit cost/selling price, stock-in/out adjustments, movement history and low-stock warnings are implemented; barcode workflows, stock valuation reports and richer sales integration remain pending.
-- [ ] Equipment: purchase/warranty details, condition, availability, maintenance history, and maintenance costs.
-- [ ] Notifications: offline local reminders for expirations, dues, birthdays, renewals, low stock, and custom reminders.
+- [~] Equipment: equipment catalog with category, brand/model/serial, purchase date/cost, warranty end date, condition, availability/status, location, notes, maintenance history, technician, next-due dates, and maintenance costs; QR/barcode asset tagging remains pending.
+- [~] Notifications: offline in-app reminders are generated for membership expiry, unpaid invoice due dates, member birthdays, low stock, and equipment maintenance; custom reminders can be created, marked read, and dismissed. Scheduled Android OS notifications, renewals and notification preferences remain pending.
 - [ ] Reports: member, membership, attendance, payment, income, expense, profit/loss, trainer, staff, inventory, and date-range reports.
 - [~] Documents: numbered invoices/receipts, PDF generation, and print workflows are implemented; sharing and owner-device verification remain pending.
 - [ ] Gym settings: business details, logo, currency, date/time formats, receipt settings, theme, and notification preferences.
@@ -111,7 +111,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 
 - [x] Material 3 responsive UI, lavender/pink/blue palette, glassmorphism surfaces, light/dark themes, and animated 3D-style SVG fitness illustration (CI passed).
 - [ ] Stacked View/ViewModel separation and service locator.
-- [~] Drift schema v5, v1-to-v5 migrations, foreign keys, indexed member/plan/subscription/payment/refund queries, invoices, receipts, refund records, and linked subscription renewals are implemented; latest CI verification is pending.
+- [~] Drift schema v11, v1-to-v11 migrations, foreign keys, indexed member/plan/subscription/payment/refund queries, invoices, receipts, refund records, linked subscription renewals, inventory, equipment, maintenance and local notifications are implemented; latest CI verification is pending.
 - [ ] Repository implementations and dependency registration.
 - [ ] Local file storage abstraction.
 - [ ] Input validation and consistent error/loading/empty/success states.
@@ -203,9 +203,9 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | 5 | Attendance and QR functionality | [~] Manual member-code check-in/out and duplicate prevention implemented; QR scanning, filters, reports, CI and owner verification pending |
 | 6 | Trainers, staff, salaries, and scheduling | [~] Staff profiles, schedules, salary payments implemented; owner-device acceptance and trainer-specific workflows pending |
 | 7 | Workout plans, diet plans, and fitness progress | [~] Core plans, member assignments, and measurement history implemented; CI analysis/tests passed, owner-device acceptance and advanced nutrition/progress reports pending |
-| 8 | Expenses, income, profit calculations, and inventory | [~] Offline data layer, schema v8, date-filtered ledgers, net operating summary and stock movements implemented; UI and CI verification in progress |
+| 8 | Expenses, income, profit calculations, and inventory | [~] Offline ledgers, recurring expenses, weighted-average inventory cost, sale COGS, operating-result reports and stock history implemented; latest CI passed, owner-device acceptance pending |
 | 8 | Expenses, income, profit calculations, and inventory | [ ] Pending |
-| 9 | Equipment management and notifications | [ ] Pending |
+| 9 | Equipment management and notifications | [~] Equipment catalog, warranty/purchase records, maintenance costs/history, offline in-app reminders and automated due-event generation implemented; latest CI and owner-device acceptance pending; Android OS notification scheduling remains pending |
 | 10 | Reports, PDF generation, Excel export, and printing | [ ] Pending |
 | 11 | Backup, restore, security, and premium features | [ ] Pending |
 | 12 | Complete testing, performance optimization, bug fixing, and production release | [ ] Pending |
