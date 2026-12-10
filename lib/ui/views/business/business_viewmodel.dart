@@ -18,6 +18,7 @@ class BusinessViewModel extends BaseViewModel {
   late final BusinessRepository _repository;
 
   List<ExpenseCategory> categories = [];
+  List<RecurringExpenseTemplate> recurringTemplates = [];
   List<Expense> expenses = [];
   List<IncomeEntry> incomeEntries = [];
   List<InventoryItem> inventoryItems = [];
@@ -78,18 +79,22 @@ class BusinessViewModel extends BaseViewModel {
           _repository.getIncome(from: from, to: to),
           _repository.getSummary(from: from, to: to),
           _repository.getExpenseBreakdown(from: from, to: to),
+          _repository.processDueRecurringExpenses(),
+          _repository.getRecurringExpenseTemplates(),
         ]);
         categories = results[0] as List<ExpenseCategory>;
         expenses = results[1] as List<Expense>;
         incomeEntries = results[2] as List<IncomeEntry>;
         summary = results[3] as BusinessSummary;
         expenseBreakdown = results[4] as List<ExpenseCategoryTotal>;
+        recurringTemplates = await _repository.getRecurringExpenseTemplates();
       } else {
         categories = [];
         expenses = [];
         incomeEntries = [];
         summary = null;
         expenseBreakdown = [];
+        recurringTemplates = [];
       }
       if (canManageInventory) {
         final results = await Future.wait([
@@ -113,6 +118,37 @@ class BusinessViewModel extends BaseViewModel {
     _requireFinancePermission();
     await _repository.addExpenseCategory(name);
     successMessage = 'Expense category created.';
+    await initialise();
+  }
+
+  Future<void> addRecurringExpense({
+    required String title,
+    required int amountMinorUnits,
+    required String frequency,
+    required DateTime nextDueAt,
+    int? categoryId,
+    required String paymentMethod,
+    String? vendor,
+    String? notes,
+  }) async {
+    _requireFinancePermission();
+    await _repository.addRecurringExpenseTemplate(RecurringExpenseTemplatesCompanion.insert(
+      title: title.trim(),
+      amountMinorUnits: amountMinorUnits,
+      frequency: frequency,
+      nextDueAt: nextDueAt,
+      categoryId: Value.absentIfNull(categoryId),
+      paymentMethod: Value(paymentMethod),
+      vendor: Value.absentIfNull(vendor?.trim().isEmpty == true ? null : vendor?.trim()),
+      notes: Value.absentIfNull(notes?.trim().isEmpty == true ? null : notes?.trim()),
+    ));
+    successMessage = 'Recurring expense schedule created.';
+    await initialise();
+  }
+
+  Future<void> setRecurringExpenseActive(int id, bool active) async {
+    _requireFinancePermission();
+    await _repository.setRecurringExpenseActive(id, active);
     await initialise();
   }
 
@@ -196,6 +232,7 @@ class BusinessViewModel extends BaseViewModel {
     required int quantityChange,
     required String movementType,
     String? notes,
+    int? purchaseCostTotalMinorUnits,
   }) async {
     _requireInventoryPermission();
     await _repository.adjustStock(
@@ -203,6 +240,7 @@ class BusinessViewModel extends BaseViewModel {
       quantityChange: quantityChange,
       movementType: movementType,
       notes: notes,
+      purchaseCostTotalMinorUnits: purchaseCostTotalMinorUnits,
     );
     successMessage = 'Stock movement saved.';
     await initialise();
