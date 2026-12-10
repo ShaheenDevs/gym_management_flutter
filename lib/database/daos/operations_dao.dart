@@ -311,7 +311,7 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
 
       final warrantiesDue = await (select(gymEquipment)
             ..where((row) =>
-                row.status.isNotValue('retired') &
+                row.status.equals('retired').not() &
                 row.warrantyEndDate.isNotNull() &
                 row.warrantyEndDate.isBiggerOrEqualValue(windowStart) &
                 row.warrantyEndDate.isSmallerOrEqualValue(horizon)))
