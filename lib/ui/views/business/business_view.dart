@@ -110,6 +110,31 @@ class BusinessView extends StackedView<BusinessViewModel> {
                       style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB65F76))),
                 ),
               )),
+        const SizedBox(height: 18),
+        _SectionHeading(
+          title: 'Recurring expenses',
+          action: FilledButton.icon(
+            onPressed: vm.canManageFinance ? () => _addRecurringExpense(context, vm) : null,
+            icon: const Icon(Icons.repeat_rounded),
+            label: const Text('Add schedule'),
+          ),
+        ),
+        if (vm.recurringTemplates.isEmpty)
+          const _EmptyBusinessState('No recurring expense schedules configured.')
+        else
+          ...vm.recurringTemplates.map((template) => Card(
+            child: ListTile(
+              leading: const Icon(Icons.event_repeat_rounded),
+              title: Text(template.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text('${_money(template.amountMinorUnits)} • ${template.frequency} • Next: ${_date(template.nextDueAt)}'),
+              trailing: Switch(
+                value: template.isActive,
+                onChanged: vm.canManageFinance
+                    ? (active) => _run(context, () => vm.setRecurringExpenseActive(template.id, active))
+                    : null,
+              ),
+            ),
+          )),
       ],
     );
   }
@@ -255,6 +280,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
                   _reportLine('Other income', _money(summary?.otherIncomeMinorUnits ?? 0)),
                   const Divider(height: 20),
                   _reportLine('Net income after refunds', _money(summary?.incomeMinorUnits ?? 0), strong: true),
+                  _reportLine('Inventory cost of goods sold', '- ${_money(summary?.costOfGoodsSoldMinorUnits ?? 0)}'),
                   _reportLine('Operating expenses', '- ${_money(summary?.expenseMinorUnits ?? 0)}'),
                   const Divider(height: 20),
                   _reportLine('Net operating cash result', _money(summary?.netMinorUnits ?? 0), strong: true),
@@ -357,6 +383,57 @@ class BusinessView extends StackedView<BusinessViewModel> {
     );
     if (result != null && result.trim().isNotEmpty) {
       await _run(context, () => vm.addCategory(result));
+    }
+  }
+
+  Future<void> _addRecurringExpense(BuildContext context, BusinessViewModel vm) async {
+    final title = TextEditingController();
+    final amount = TextEditingController();
+    String frequency = 'monthly';
+    DateTime dueAt = vm.defaultEntryDate;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
+        title: const Text('Create recurring expense'),
+        content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: title, decoration: const InputDecoration(labelText: 'Expense title')),
+          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount (PKR)')),
+          DropdownButtonFormField<String>(
+            initialValue: frequency,
+            decoration: const InputDecoration(labelText: 'Repeat'),
+            items: const [
+              DropdownMenuItem(value: 'weekly', child: Text('Weekly')),
+              DropdownMenuItem(value: 'monthly', child: Text('Monthly')),
+              DropdownMenuItem(value: 'quarterly', child: Text('Quarterly')),
+              DropdownMenuItem(value: 'yearly', child: Text('Yearly')),
+            ],
+            onChanged: (value) => setState(() => frequency = value ?? 'monthly'),
+          ),
+          Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+            onPressed: () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: dueAt, firstDate: DateTime(2000), lastDate: DateTime(2100));
+              if (picked != null) setState(() => dueAt = picked);
+            },
+            icon: const Icon(Icons.calendar_month_rounded),
+            label: Text('First due: ${_date(dueAt)}'),
+          )),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save schedule')),
+        ],
+      )),
+    );
+    if (saved == true) {
+      final parsed = _minor(amount.text);
+      if (title.text.trim().isEmpty || parsed == null || parsed <= 0) {
+        _message(context, 'Enter a title and a valid positive amount.');
+        return;
+      }
+      await _run(context, () => vm.addRecurringExpense(
+        title: title.text, amountMinorUnits: parsed, frequency: frequency,
+        nextDueAt: dueAt, paymentMethod: 'cash',
+      ));
     }
   }
 
@@ -521,6 +598,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
 
   Future<void> _adjustStock(BuildContext context, BusinessViewModel vm, int itemId) async {
     final quantity = TextEditingController(text: '1');
+    final purchaseCost = TextEditingController();
     final notes = TextEditingController();
     String type = 'purchase';
     final saved = await showDialog<bool>(
@@ -540,6 +618,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
             onChanged: (value) => setState(() => type = value ?? 'purchase'),
           ),
           TextField(controller: quantity, keyboardType: const TextInputType.numberWithOptions(signed: true), decoration: const InputDecoration(labelText: 'Quantity change (use negative for stock out)')),
+          if (type == 'purchase') TextField(controller: purchaseCost, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Total purchase cost (PKR, optional)')),
           TextField(controller: notes, decoration: const InputDecoration(labelText: 'Notes (optional)')),
         ])),
         actions: [
@@ -557,8 +636,14 @@ class BusinessView extends StackedView<BusinessViewModel> {
         _message(context, 'Use a positive quantity for purchases and a negative quantity for sales/damaged stock.');
         return;
       }
+      final purchaseTotal = purchaseCost.text.trim().isEmpty ? null : _minor(purchaseCost.text);
+      if (type == 'purchase' && purchaseCost.text.trim().isNotEmpty && (purchaseTotal == null || purchaseTotal <= 0)) {
+        _message(context, 'Enter a valid positive total purchase cost.');
+        return;
+      }
       await _run(context, () => vm.adjustStock(
         itemId: itemId, quantityChange: change, movementType: type, notes: notes.text,
+        purchaseCostTotalMinorUnits: purchaseTotal,
       ));
     }
   }
