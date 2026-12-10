@@ -461,3 +461,11 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Commits: `8795cc0`, `7001454`, `c03edc6`, `fe74f44`, `ebc722f`, `f2c9185`, `6057ad1`.
 - Verification: GitHub Actions runs for the new commits are queued/running. Analysis, test suite, and Android APK build are not yet confirmed for this milestone.
 - Physical Android verification remains required for member filters/profile history and the earlier Phase 2 authentication/role flows.
+
+
+### 2026-12-10 — Phase 3 member history fixes and CI verification
+- Corrected a missing import for the `MemberHistory` model in the Members screen.
+- Corrected a nullable assertion matcher in the member DAO tests.
+- GitHub Actions run `48488899452` completed successfully on commit `dab2b7b`: dependency installation, Stacked/Drift code generation, Flutter analysis, all tests, and Android debug APK build passed.
+- The member profile history, Active/Archived/All filters, and membership-plan validation test changes are now covered by a passing CI run.
+- Phase 3 is not yet closed: physical Android verification of authentication/roles, member registration/edit/archive/filter/history, and membership-plan create/edit/activate/deactivate remains required. Review and complete any remaining Phase 3 workflows before beginning subscription/payment implementation.
