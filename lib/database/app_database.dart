@@ -195,6 +195,7 @@ class Payments extends Table {
   DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
 }
 
+@TableIndex(name: 'refunds_payment_idx', columns: {#paymentId})
 class Refunds extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get paymentId => integer().references(Payments, #id, onDelete: KeyAction.restrict)();
