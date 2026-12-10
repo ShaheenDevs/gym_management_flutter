@@ -71,6 +71,66 @@ class AttendanceView extends StackedView<AttendanceViewModel> {
               ),
             ),
           ),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Attendance date filter'),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: viewModel.isBusy ? null : () async {
+                            final date = await showDatePicker(
+                              context: context,
+                              initialDate: viewModel.fromDate ?? DateTime.now(),
+                              firstDate: DateTime(2000),
+                              lastDate: DateTime.now(),
+                            );
+                            if (date != null) {
+                              await viewModel.setDateRange(from: date, to: viewModel.toDate);
+                            }
+                          },
+                          child: Text(viewModel.fromDate == null
+                              ? 'From'
+                              : '${viewModel.fromDate!.day}/${viewModel.fromDate!.month}/${viewModel.fromDate!.year}'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: viewModel.isBusy ? null : () async {
+                            final date = await showDatePicker(
+                              context: context,
+                              initialDate: viewModel.toDate ?? DateTime.now(),
+                              firstDate: viewModel.fromDate ?? DateTime(2000),
+                              lastDate: DateTime.now(),
+                            );
+                            if (date != null) {
+                              await viewModel.setDateRange(from: viewModel.fromDate, to: date);
+                            }
+                          },
+                          child: Text(viewModel.toDate == null
+                              ? 'To'
+                              : '${viewModel.toDate!.day}/${viewModel.toDate!.month}/${viewModel.toDate!.year}'),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Clear date filters',
+                        onPressed: viewModel.isBusy || (viewModel.fromDate == null && viewModel.toDate == null)
+                            ? null
+                            : () => viewModel.setDateRange(),
+                        icon: const Icon(Icons.filter_alt_off_rounded),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
           if (viewModel.successMessage != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
