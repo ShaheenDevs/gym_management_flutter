@@ -152,28 +152,63 @@ class StaffView extends StackedView<StaffViewModel> {
   }
 
   Widget _salary(StaffViewModel vm) {
-    if (vm.salaryPayments.isEmpty) return const _EmptyState('No salary payments recorded yet.');
+    final totalPaid = vm.salaryPayments.fold<int>(
+      0, (total, payment) => total + payment.amountMinorUnits,
+    );
+    final monthlyPayroll = vm.staff
+        .where((person) => person.status == 'active')
+        .fold<int>(0, (total, person) => total + person.monthlySalaryMinorUnits);
     return RefreshIndicator(
       onRefresh: vm.initialise,
-      child: ListView.builder(
+      child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-        itemCount: vm.salaryPayments.length,
-        itemBuilder: (context, index) {
-          final payment = vm.salaryPayments[index];
-          final matches = vm.staff.where((item) => item.id == payment.staffId);
-          final personName = matches.isEmpty ? 'Staff #' + payment.staffId.toString() : matches.first.fullName;
-          return Card(
-            child: ListTile(
-              leading: const CircleAvatar(child: Icon(Icons.account_balance_wallet_rounded)),
-              title: Text(personName),
-              subtitle: Text('Period: ' + _date(payment.periodStart) + ' – ' + _date(payment.periodEnd) +
-                  '\nPaid: ' + _date(payment.paidAt) + ' • ' + payment.paymentMethod),
-              isThreeLine: true,
-              trailing: Text('PKR ' + (payment.amountMinorUnits / 100).toStringAsFixed(2),
-                  style: const TextStyle(fontWeight: FontWeight.w800)),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Salary overview', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(child: _SalaryMetric(
+                    label: 'Total paid',
+                    value: 'PKR ' + (totalPaid / 100).toStringAsFixed(2),
+                    icon: Icons.payments_rounded,
+                  )),
+                  const SizedBox(width: 12),
+                  Expanded(child: _SalaryMetric(
+                    label: 'Active monthly payroll',
+                    value: 'PKR ' + (monthlyPayroll / 100).toStringAsFixed(2),
+                    icon: Icons.account_balance_wallet_rounded,
+                  )),
+                ]),
+                const SizedBox(height: 10),
+                Text('Recorded payments: ' + vm.salaryPayments.length.toString()),
+              ]),
             ),
-          );
-        },
+          ),
+          if (vm.salaryPayments.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 28),
+              child: _EmptyState('No salary payments recorded yet.'),
+            )
+          else
+            ...vm.salaryPayments.map((payment) {
+              final matches = vm.staff.where((item) => item.id == payment.staffId);
+              final personName = matches.isEmpty ? 'Staff #' + payment.staffId.toString() : matches.first.fullName;
+              return Card(
+                child: ListTile(
+                  leading: const CircleAvatar(child: Icon(Icons.account_balance_wallet_rounded)),
+                  title: Text(personName),
+                  subtitle: Text('Period: ' + _date(payment.periodStart) + ' – ' + _date(payment.periodEnd) +
+                      '\nPaid: ' + _date(payment.paidAt) + ' • ' + payment.paymentMethod),
+                  isThreeLine: true,
+                  trailing: Text('PKR ' + (payment.amountMinorUnits / 100).toStringAsFixed(2),
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              );
+            }),
+        ],
       ),
     );
   }
@@ -415,6 +450,29 @@ class StaffView extends StackedView<StaffViewModel> {
     viewModel.initialise();
     super.onViewModelReady(viewModel);
   }
+}
+
+class _SalaryMetric extends StatelessWidget {
+  const _SalaryMetric({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, color: Theme.of(context).colorScheme.primary),
+      const SizedBox(height: 6),
+      Text(value, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+      Text(label, style: Theme.of(context).textTheme.bodySmall),
+    ],
+  );
 }
 
 class _EmptyState extends StatelessWidget {
