@@ -4,7 +4,7 @@ import '../app_database.dart';
 
 part 'payment_dao.g.dart';
 
-@DriftAccessor(tables: [Payments, Invoices, Members, Subscriptions])
+@DriftAccessor(tables: [Payments, Invoices, Members, Subscriptions, Refunds])
 class PaymentDao extends DatabaseAccessor<AppDatabase>
     with _$PaymentDaoMixin {
   PaymentDao(super.db);
@@ -40,6 +40,25 @@ class PaymentDao extends DatabaseAccessor<AppDatabase>
       (update(invoices)..where((t) => t.id.equals(id))).write(
         InvoicesCompanion(status: Value(status)),
       );
+
+
+  Future<int> insertRefund(RefundsCompanion value) =>
+      into(refunds).insert(value);
+
+  Future<List<Refund>> getRefundsForPayment(int paymentId) =>
+      (select(refunds)..where((t) => t.paymentId.equals(paymentId))
+        ..orderBy([(t) => OrderingTerm.desc(t.processedAt)])).get();
+
+  Future<List<Refund>> getAllRefunds() =>
+      (select(refunds)..orderBy([(t) => OrderingTerm.desc(t.processedAt)])).get();
+
+  Future<int> getPaymentRefundedTotal(int paymentId) async {
+    final total = refunds.amountMinorUnits.sum();
+    final query = selectOnly(refunds)
+      ..addColumns([total])
+      ..where(refunds.paymentId.equals(paymentId));
+    return (await query.getSingle()).read(total) ?? 0;
+  }
 
   Future<int> getInvoicePaidTotal(int invoiceId) async {
     final total = payments.amountMinorUnits.sum();
