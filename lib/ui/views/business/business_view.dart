@@ -246,7 +246,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
                             leading: Icon(movement.quantityChange > 0 ? Icons.add_circle_outline : Icons.remove_circle_outline,
                               color: movement.quantityChange > 0 ? const Color(0xFF398A68) : const Color(0xFFB65F76)),
                             title: Text('${movement.movementType.replaceAll('_', ' ')} • ${movement.quantityChange > 0 ? '+' : ''}${movement.quantityChange} ${item.unit}'),
-                            subtitle: Text('${_date(movement.occurredAt)}${movement.notes == null ? '' : ' • ${movement.notes}'}'),
+                            subtitle: Text('${_date(movement.occurredAt)}${movement.costOfGoodsSoldMinorUnits == null ? '' : ' • COGS: ${_money(movement.costOfGoodsSoldMinorUnits!)}'}${movement.notes == null ? '' : ' • ${movement.notes}'}'),
                           )).toList(),
                         );
                       },
@@ -286,7 +286,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
                   _reportLine('Net operating cash result', _money(summary?.netMinorUnits ?? 0), strong: true),
                   const SizedBox(height: 8),
                   const Text(
-                    'Cash-basis summary of recorded collections, refunds, other income and expenses. It is not an accrual-based accounting profit statement.',
+                    'Cash-basis summary of collections, refunds, other income, recorded sale COGS and operating expenses. COGS is based on the weighted-average stock cost at sale time; this is not an accrual-based accounting statement.',
                     style: TextStyle(fontSize: 11, color: AppTheme.mutedInk),
                   ),
                 ],
