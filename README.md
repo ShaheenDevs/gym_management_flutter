@@ -527,7 +527,7 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Started Phase 6 while the owner continues Phase 5 attendance testing in parallel.
 - Added Drift schema v6 with staff/trainer profiles, shift schedules, and salary payment history; included the v5-to-v6 migration without changing existing member, finance, or attendance records.
 - Added StaffDao and StaffRepository for profile listing, status changes, shift scheduling, and salary-payment history.
-- Added validation for non-negative monthly salary, active staff assignment to shifts, shift end after start, positive salary payments, and valid salary periods.
+- Added validation for non-negative monthly salary, active staff assignment to shifts, shift end after start, overlapping-shift prevention, positive salary payments, and valid salary periods.
 - Added a permission-gated Trainers & Staff dashboard entry using the existing manageStaff permission.
 - Added a three-tab Trainers & Staff workspace for profiles, shift schedules, and salary payments, including profile create/edit/activate/deactivate, schedule creation, and salary payment recording.
 - Added database schema/migration assertions and repository tests for staff filters, inactive-staff schedule rejection, shift-time validation, and salary-payment validation.
