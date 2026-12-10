@@ -520,4 +520,15 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added attendance date filters, summary metrics (visits, currently inside, checked out), and automated coverage for date-range history filtering.
 - Corrected date-filter semantics so selecting only an end date can retrieve historical records rather than silently limiting the query to today.
 - CI has passed Flutter analysis and tests for the QR/date-filter UI commit; the Android debug build is still running. The newest date-filter regression-test and summary commits are awaiting their own CI results.
-- Phase 5 remains in progress until the latest CI run, Android APK build, and owner-device QR/manual attendance testing are confirmed.
+- Phase 5 physical verification is continuing with the owner. Per owner instruction, Android APK build status is not a development blocker; Flutter analysis/tests and real-device workflow feedback remain the relevant checks.
+
+
+### 2026-12-10 — Phase 6 trainers, staff, payroll, and scheduling started
+- Started Phase 6 while the owner continues Phase 5 attendance testing in parallel.
+- Added Drift schema v6 with staff/trainer profiles, shift schedules, and salary payment history; included the v5-to-v6 migration without changing existing member, finance, or attendance records.
+- Added StaffDao and StaffRepository for profile listing, status changes, shift scheduling, and salary-payment history.
+- Added validation for non-negative monthly salary, active staff assignment to shifts, shift end after start, positive salary payments, and valid salary periods.
+- Added a permission-gated Trainers & Staff dashboard entry using the existing manageStaff permission.
+- Added a three-tab Trainers & Staff workspace for profiles, shift schedules, and salary payments, including profile create/edit/activate/deactivate, schedule creation, and salary payment recording.
+- Added database schema/migration assertions and repository tests for staff filters, inactive-staff schedule rejection, shift-time validation, and salary-payment validation.
+- Android APK build is intentionally not a blocker per owner instruction. Phase 6 is in progress pending Flutter code generation, analysis, automated tests, and follow-up workflow improvements.
