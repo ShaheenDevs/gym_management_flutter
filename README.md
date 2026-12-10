@@ -568,7 +568,7 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added finance and inventory permissions for Admin and Manager roles.
 - Added repository tests for date-scoped income/expense totals, amount validation, stock movement history, and negative-stock protection.
 - Added Expenses, Income and Inventory tabs with category creation, expense/income forms, item setup, stock adjustments, monthly net summary and low-stock warnings; Dashboard navigation is permission-gated for Admin/Manager.
-- Added historical month navigation for financial ledgers and summaries, with exclusive next-month date boundaries and regression coverage.
+- Added historical month navigation for financial ledgers and summaries, with exclusive next-month date boundaries and regression coverage. Expense and income forms now allow explicit transaction dates and default to the selected reporting month.
 - Added stock movement history to each inventory item.
 - Membership subscription payments are deliberately kept in the existing Payments ledger; the new income screen labels membership entries as manual-only to avoid automatic double counting.
-- CI analysis found a missing generated-model import and follow-on type errors; the import and monthly date-boundary implementation have now been corrected. Final CI verification is pending. Invoice/receivable integration, recurring expenses, advanced P&L, barcode support and stock valuation reports remain pending.
+- CI analysis found a missing generated-model import and follow-on type errors; the import and monthly date-boundary implementation have now been corrected. A repository test also exposed validation reading an omitted income type instead of allowing the database default; validation now checks the type only when explicitly supplied. Final CI verification is pending. Invoice/receivable integration, recurring expenses, advanced P&L, barcode support and stock valuation reports remain pending.
