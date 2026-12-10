@@ -582,3 +582,11 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Inventory purchases can record the total batch cost. The item's unit cost is recalculated using a weighted average of remaining stock and the new purchase.
 - Inventory sale movements snapshot cost of goods sold using the unit cost at the time of sale. Monthly cash reporting subtracts recorded COGS separately from operating expenses.
 - COGS reflects inventory movements explicitly recorded as sales; damaged stock and general adjustments are not included as sales COGS.
+
+
+### Phase 9 — equipment, maintenance, and scheduled reminders (dependency validation)
+- Equipment profiles and maintenance work orders are managed locally; equipment availability follows active maintenance work orders, including concurrent-job transitions.
+- In-app reminders cover membership expiry, overdue invoices, birthdays, low stock, equipment maintenance, warranty expiry, and custom reminders.
+- Android phone alerts use `flutter_local_notifications 19.5.0`, device-local timezone handling, and reboot restoration. The app requests notification permission when the owner selects **Enable phone alerts**.
+- Dependency constraints use the stable `flutter_local_notifications_windows 3.1.0` backend with `timezone 0.10.1`; the Windows backend is pinned to the stable release to keep its XML range compatible with the PDF dependency.
+- Latest dependency adjustment is commit `43d3aeb72b58fd731924e204f87a022ab8c11db6`. CI verification is pending; Android device acceptance (scheduled alert, reboot recovery, and cancellation after dismiss/read) is also pending.
