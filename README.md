@@ -78,10 +78,10 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [~] Subscriptions: member-plan assignments, status lifecycle, date calculation, invoice creation, and linked renewal history are implemented; automated expiry and alerts remain pending CI/owner verification.
 - [~] Payments: partial/full collection, cash/card/bank/online methods, discount snapshots, printable invoice/receipt PDFs, partial/full refunds, refund-aware invoice balances, and a monthly collection/outstanding summary and selectable date-range collections/refunds/net report grouped by payment method are implemented; final verification remains pending.
 - [~] Attendance: manual member-code check-in, check-out, duplicate-open-session prevention, archived-member rejection, and today's attendance list are implemented; QR scanning, history filters, and reports remain pending.
-- [ ] Trainers: profiles, specialization, schedules, assigned members, attendance, salary/commission, and payment history.
-- [ ] Workout plans: exercise library, sets/reps/weights/duration/rest, weekly schedules, assignments, and progress history.
-- [ ] Diet plans: meal schedules, food/nutrition details, calorie and macro targets, member assignments, and progress.
-- [ ] Fitness progress: weight, body measurements, and historical progress reports.
+- [~] Staff and trainer foundation: staff profiles, schedules, salary payments and history are implemented; trainer specialization, trainer-member assignments, attendance, and commission workflows remain pending.
+- [~] Workout plans: create plans, add ordered weekly exercises with sets/reps/rest, assign plans to active members; editing/deleting plans, weights/duration, and richer workout logs remain pending.
+- [~] Diet plans: create plans, add day-based breakfast/lunch/dinner/snack meals with calorie values, set daily calorie targets, and assign plans to active members; macros and detailed nutrition data remain pending.
+- [~] Fitness progress: record dated weight/body-fat/waist measurements with notes and view chronological member history; charts and exportable reports remain pending.
 - [ ] Staff: employee profiles, roles, attendance, salaries, advances, payments, and performance reports.
 - [ ] Expenses: categories, common expense types, entries, history, and reports.
 - [ ] Income and profit: membership, personal training, product sales, other income, expense totals, outstanding amounts, and profit/loss summaries.
@@ -201,8 +201,8 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | 3 | Member management and membership plans | [x] Member CRUD/archive, search/status filters, profile history, plan CRUD/activation, CI, and owner Android verification confirmed |
 | 4 | Subscriptions, payments, invoices, and receipts | [x] Invoice/receipt PDFs, refund management, refund-aware balances, linked renewals, financial reports, CI passed, and owner Android testing confirmed |
 | 5 | Attendance and QR functionality | [~] Manual member-code check-in/out and duplicate prevention implemented; QR scanning, filters, reports, CI and owner verification pending |
-| 6 | Trainers, staff, salaries, and scheduling | [ ] Pending |
-| 7 | Workout plans, diet plans, and fitness progress | [ ] Pending |
+| 6 | Trainers, staff, salaries, and scheduling | [~] Staff profiles, schedules, salary payments implemented; owner-device acceptance and trainer-specific workflows pending |
+| 7 | Workout plans, diet plans, and fitness progress | [~] Core plans, member assignments, and measurement history implemented; CI analysis/tests passed, owner-device acceptance and advanced nutrition/progress reports pending |
 | 8 | Expenses, income, profit calculations, and inventory | [ ] Pending |
 | 9 | Equipment management and notifications | [ ] Pending |
 | 10 | Reports, PDF generation, Excel export, and printing | [ ] Pending |
@@ -220,6 +220,8 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | Members and memberships | [x] Member CRUD, status filters, profile/history UI, and plan management UI/ViewModels | [x] Member/history and membership-plan DAO/repositories | N/A | [x] CI passed and owner Android verification confirmed |
 | Subscriptions and payments | [~] Finance screen for subscriptions, invoices, printable PDFs, refunds, and renewal history | [~] Schema v5, invoice/payment/refund DAOs and repositories, transactional refunds, linked renewals | N/A | [~] PDF/refund/renewal tests added; latest CI pending |
 | Attendance | [~] Manual check-in/out screen and ViewModel | [~] Reuses existing attendance_records table; DAO added | N/A | ☐ CI/device verification pending |
+| Staff and trainer operations | [~] Staff profiles, schedules, salary payments | [x] Staff schema v6 | N/A | [x] CI analysis/tests passed; owner device check pending |
+| Workout, diet, fitness progress | [~] Plans, exercise/meal editors, member assignment and progress history UI | [x] Drift schema v7 and v6→v7 migration | N/A | [x] Fitness repository tests and CI analysis/tests passed; owner device check pending |
 | Remaining modules | ☐ | ☐ | N/A | ☐ |
 
 ## API Documentation
@@ -265,7 +267,7 @@ GitHub Actions runs dependency resolution, Stacked/Drift code generation, `flutt
 - No backend repository was provided because backend functionality is not required for the offline core.
 - Multiple branches and cloud synchronization are future extensions; conflict-resolution and business rules must be designed before implementation.
 - Premium entitlement enforcement must never disable core offline data access.
-- The current local schema contains nine tables, including local user accounts, invoices, and refunds; additional business entities and schema migrations will be added with their respective feature phases.
+- The local Drift schema is currently version 7 and includes member, finance, attendance, staff, workout, diet, fitness assignment, and progress entities. Additional business entities and schema migrations will be added with their respective feature phases.
 
 
 ## Phase 1 Implementation Status — 2026-12-09
@@ -546,3 +548,12 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added automated repository tests for workout exercise ordering/validation, diet meal persistence, member plan assignment, and progress history/measurement validation.
 - Added a permission-gated Fitness workspace for Admin and Manager roles. Dashboard navigation opens Workout, Diet, and Progress tabs; users can create plans, add exercises/meals, assign workout/diet plans to active members, and record member weight/body-fat/waist measurements.
 - CI caught an optional rest-duration companion value being read when absent; corrected validation to respect Drift's default value. Final CI verification for the complete Phase 7 UI and data layer is pending.
+
+
+### 2026-12-10 — Phase 7 core implementation and CI verification
+- Added workout and diet plan management with day-based exercise/meal ordering, member assignments, and dated fitness measurement history.
+- Added FitnessDao, FitnessRepository, FitnessView, and FitnessViewModel; workspace is permission-gated and uses the existing Stacked/Drift architecture.
+- Added Drift schema v7 with a v6-to-v7 migration for workout plans, exercises, diet plans, meals, member assignments, and fitness progress records.
+- Added repository tests covering exercise ordering/validation, diet meals, member assignment, and chronological progress history/measurement validation.
+- GitHub Actions run [48587542902](https://github.com/ShaheenDevs/gym_management_flutter/actions/runs/48587542902): code generation, Flutter analysis, and automated tests completed successfully. Android APK build is intentionally ignored as a blocker per owner instruction.
+- Owner-device acceptance remains pending. Advanced macros, detailed workout logs/charts, and exportable progress reports remain pending.
