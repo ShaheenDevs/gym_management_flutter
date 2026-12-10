@@ -9,6 +9,8 @@ import 'package:path_provider/path_provider.dart';
 
 import 'daos/member_dao.dart';
 import 'daos/membership_plan_dao.dart';
+import 'daos/subscription_dao.dart';
+import 'daos/payment_dao.dart';
 
 part 'app_database.g.dart';
 
@@ -144,6 +146,19 @@ class Subscriptions extends Table {
 }
 
 @TableIndex(name: 'payments_paid_at_idx', columns: {#paidAt})
+class Invoices extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get invoiceNumber => text().unique()();
+  IntColumn get memberId => integer().references(Members, #id, onDelete: KeyAction.restrict)();
+  IntColumn get subscriptionId => integer().references(Subscriptions, #id, onDelete: KeyAction.restrict)();
+  IntColumn get amountMinorUnits => integer()();
+  IntColumn get discountMinorUnits => integer().withDefault(const Constant(0))();
+  TextColumn get status => text().withDefault(const Constant('unpaid'))();
+  DateTimeColumn get issuedAt => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get dueAt => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+}
+
 class Payments extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -152,6 +167,14 @@ class Payments extends Table {
         #id,
         onDelete: KeyAction.restrict,
       )();
+
+  IntColumn get invoiceId => integer().nullable().references(
+        Invoices,
+        #id,
+        onDelete: KeyAction.setNull,
+      )();
+
+  TextColumn get receiptNumber => text().nullable()();
 
   IntColumn get subscriptionId => integer().nullable().references(
         Subscriptions,
@@ -196,13 +219,14 @@ class AttendanceRecords extends Table {
 }
 
 @DriftDatabase(
-  daos: [MemberDao, MembershipPlanDao],
+  daos: [MemberDao, MembershipPlanDao, SubscriptionDao, PaymentDao],
   tables: [
     UserAccounts,
     GymSettings,
     Members,
     MembershipPlans,
     Subscriptions,
+    Invoices,
     Payments,
     AttendanceRecords,
   ],
@@ -214,7 +238,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -224,6 +248,11 @@ class AppDatabase extends _$AppDatabase {
         onUpgrade: (Migrator migrator, int from, int to) async {
           if (from < 2) {
             await migrator.createTable(userAccounts);
+          }
+          if (from < 3) {
+            await migrator.createTable(invoices);
+            await migrator.addColumn(payments, payments.invoiceId);
+            await migrator.addColumn(payments, payments.receiptNumber);
           }
         },
         beforeOpen: (OpeningDetails details) async {
