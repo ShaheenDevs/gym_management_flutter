@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:stacked/stacked.dart';
 
-import '../../common/app_theme.dart';
 import 'fitness_viewmodel.dart';
 
 class FitnessView extends StackedView<FitnessViewModel> {
