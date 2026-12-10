@@ -296,7 +296,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
                           ClipRRect(
                             borderRadius: BorderRadius.circular(20),
                             child: LinearProgressIndicator(
-                              value: share.clamp(0.0, 1.0),
+                              value: share.clamp(0.0, 1.0).toDouble(),
                               minHeight: 7,
                               backgroundColor: const Color(0xFFE9E7F1),
                             ),
