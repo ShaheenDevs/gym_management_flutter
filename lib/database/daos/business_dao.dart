@@ -45,7 +45,7 @@ class BusinessDao extends DatabaseAccessor<AppDatabase>
     const types = {'membership', 'personal_training', 'product_sale', 'other'};
     if (income.title.value.trim().isEmpty ||
         income.amountMinorUnits.value <= 0 ||
-        !types.contains(income.incomeType.value)) {
+        (income.incomeType.present && !types.contains(income.incomeType.value))) {
       throw StateError('Income title, type and positive amount are required.');
     }
     return into(incomeEntries).insert(income);
