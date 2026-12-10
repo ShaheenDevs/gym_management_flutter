@@ -6,6 +6,8 @@ import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:gym_management_flutter/repositories/member_repository.dart';
 import 'package:stacked/stacked.dart';
 
+enum MemberStatusFilter { active, archived, all }
+
 class MembersViewModel extends BaseViewModel {
   MembersViewModel()
       : _repository = locator<LocalMemberRepository>(),
@@ -13,12 +15,18 @@ class MembersViewModel extends BaseViewModel {
 
   final LocalMemberRepository _repository;
   final AuthSessionService _session;
-
   bool get canManage => _session.can(AppPermission.manageMembers);
 
   List<Member> members = [];
   String searchQuery = '';
+  MemberStatusFilter statusFilter = MemberStatusFilter.active;
   String? errorMessage;
+
+  String? get _statusValue => switch (statusFilter) {
+        MemberStatusFilter.active => 'active',
+        MemberStatusFilter.archived => 'archived',
+        MemberStatusFilter.all => null,
+      };
 
   Future<void> initialise() async {
     if (!canManage) {
@@ -29,7 +37,7 @@ class MembersViewModel extends BaseViewModel {
     setBusy(true);
     errorMessage = null;
     try {
-      members = await _repository.searchMembers(searchQuery);
+      members = await _repository.searchMembers(searchQuery, status: _statusValue);
     } catch (_) {
       errorMessage = 'Members could not be loaded. Please try again.';
     } finally {
@@ -37,16 +45,17 @@ class MembersViewModel extends BaseViewModel {
     }
   }
 
+  Future<void> setStatusFilter(MemberStatusFilter value) async {
+    statusFilter = value;
+    await initialise();
+  }
+
   Future<void> search(String value) async {
     searchQuery = value;
-    try {
-      members = await _repository.searchMembers(value);
-      errorMessage = null;
-    } catch (_) {
-      errorMessage = 'Search failed. Please try again.';
-    }
-    notifyListeners();
+    await initialise();
   }
+
+  Future<MemberHistory> getMemberHistory(int id) => _repository.getMemberHistory(id);
 
   Future<void> addMember({
     required String fullName,
@@ -61,35 +70,20 @@ class MembersViewModel extends BaseViewModel {
   }) async {
     if (!canManage) throw StateError('Member management is not permitted.');
     final now = DateTime.now();
-    final code = 'GYM-${now.microsecondsSinceEpoch}';
     await _repository.addMember(
       MembersCompanion.insert(
-        memberCode: code,
+        memberCode: 'GYM-${now.microsecondsSinceEpoch}',
         fullName: fullName.trim(),
         phone: phone.trim(),
-        email: email == null || email.trim().isEmpty
-            ? const Value.absent()
-            : Value(email.trim()),
-        address: address == null || address.trim().isEmpty
-            ? const Value.absent()
-            : Value(address.trim()),
-        gender: gender == null || gender.isEmpty
-            ? const Value.absent()
-            : Value(gender),
-        dateOfBirth: dateOfBirth == null
-            ? const Value.absent()
-            : Value(dateOfBirth),
-        emergencyContactName:
-            emergencyContactName == null || emergencyContactName.trim().isEmpty
-                ? const Value.absent()
-                : Value(emergencyContactName.trim()),
-        emergencyContactPhone:
-            emergencyContactPhone == null || emergencyContactPhone.trim().isEmpty
-                ? const Value.absent()
-                : Value(emergencyContactPhone.trim()),
-        notes: notes == null || notes.trim().isEmpty
-            ? const Value.absent()
-            : Value(notes.trim()),
+        email: email == null || email.trim().isEmpty ? const Value.absent() : Value(email.trim()),
+        address: address == null || address.trim().isEmpty ? const Value.absent() : Value(address.trim()),
+        gender: gender == null || gender.isEmpty ? const Value.absent() : Value(gender),
+        dateOfBirth: dateOfBirth == null ? const Value.absent() : Value(dateOfBirth),
+        emergencyContactName: emergencyContactName == null || emergencyContactName.trim().isEmpty
+            ? const Value.absent() : Value(emergencyContactName.trim()),
+        emergencyContactPhone: emergencyContactPhone == null || emergencyContactPhone.trim().isEmpty
+            ? const Value.absent() : Value(emergencyContactPhone.trim()),
+        notes: notes == null || notes.trim().isEmpty ? const Value.absent() : Value(notes.trim()),
         registrationDate: now,
       ),
     );
@@ -117,16 +111,8 @@ class MembersViewModel extends BaseViewModel {
         address: Value(address == null || address.trim().isEmpty ? null : address.trim()),
         gender: Value(gender == null || gender.isEmpty ? null : gender),
         dateOfBirth: Value(dateOfBirth),
-        emergencyContactName: Value(
-          emergencyContactName == null || emergencyContactName.trim().isEmpty
-              ? null
-              : emergencyContactName.trim(),
-        ),
-        emergencyContactPhone: Value(
-          emergencyContactPhone == null || emergencyContactPhone.trim().isEmpty
-              ? null
-              : emergencyContactPhone.trim(),
-        ),
+        emergencyContactName: Value(emergencyContactName == null || emergencyContactName.trim().isEmpty ? null : emergencyContactName.trim()),
+        emergencyContactPhone: Value(emergencyContactPhone == null || emergencyContactPhone.trim().isEmpty ? null : emergencyContactPhone.trim()),
         notes: Value(notes == null || notes.trim().isEmpty ? null : notes.trim()),
         updatedAt: DateTime.now(),
       ),
