@@ -32,6 +32,9 @@ class StaffRepository {
   Future<int> updateSchedule(StaffSchedule schedule) =>
       _dao.updateSchedule(schedule);
 
+  Future<int> setScheduleStatus(int id, String status) =>
+      _dao.setScheduleStatus(id, status);
+
   Future<List<StaffSalaryPayment>> getSalaryPayments({
     int? staffId,
     DateTime? from,
