@@ -83,6 +83,77 @@ void main() {
     );
   });
 
+  test('schedule date filtering includes shifts overlapping the range', () async {
+    final staffId = await addStaff();
+    await repository.addSchedule(StaffSchedulesCompanion.insert(
+      staffId: staffId,
+      title: 'Early shift crossing into range',
+      startAt: DateTime(2026, 4, 1, 7),
+      endAt: DateTime(2026, 4, 1, 11),
+    ));
+    await repository.addSchedule(StaffSchedulesCompanion.insert(
+      staffId: staffId,
+      title: 'Outside range',
+      startAt: DateTime(2026, 4, 1, 12),
+      endAt: DateTime(2026, 4, 1, 13),
+    ));
+
+    final filtered = await repository.getSchedules(
+      from: DateTime(2026, 4, 1, 9),
+      to: DateTime(2026, 4, 1, 10),
+    );
+    expect(filtered, hasLength(1));
+    expect(filtered.single.title, 'Early shift crossing into range');
+  });
+
+  test('salary period filtering includes payments overlapping the range', () async {
+    final staffId = await addStaff();
+    await repository.addSalaryPayment(StaffSalaryPaymentsCompanion.insert(
+      staffId: staffId,
+      periodStart: DateTime(2026, 3, 1),
+      periodEnd: DateTime(2026, 3, 31),
+      amountMinorUnits: 4500000,
+    ));
+    await repository.addSalaryPayment(StaffSalaryPaymentsCompanion.insert(
+      staffId: staffId,
+      periodStart: DateTime(2026, 4, 1),
+      periodEnd: DateTime(2026, 4, 30),
+      amountMinorUnits: 4500000,
+    ));
+
+    final filtered = await repository.getSalaryPayments(
+      from: DateTime(2026, 3, 15),
+      to: DateTime(2026, 3, 20),
+    );
+    expect(filtered, hasLength(1));
+    expect(filtered.single.periodStart, DateTime(2026, 3, 1));
+  });
+
+  test('schedule update rejects conflicts with another scheduled shift', () async {
+    final staffId = await addStaff();
+    await repository.addSchedule(StaffSchedulesCompanion.insert(
+      staffId: staffId,
+      title: 'First shift',
+      startAt: DateTime(2026, 4, 1, 8),
+      endAt: DateTime(2026, 4, 1, 12),
+    ));
+    await repository.addSchedule(StaffSchedulesCompanion.insert(
+      staffId: staffId,
+      title: 'Second shift',
+      startAt: DateTime(2026, 4, 1, 13),
+      endAt: DateTime(2026, 4, 1, 16),
+    ));
+    final shifts = await repository.getSchedules(staffId: staffId);
+
+    await expectLater(
+      repository.updateSchedule(shifts.last.copyWith(
+        startAt: DateTime(2026, 4, 1, 11),
+        endAt: DateTime(2026, 4, 1, 14),
+      )),
+      throwsA(isA<StateError>()),
+    );
+  });
+
   test('rejects scheduling inactive staff', () async {
     final staffId = await addStaff();
     await repository.setStaffStatus(staffId, 'inactive');
