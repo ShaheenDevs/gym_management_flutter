@@ -92,6 +92,36 @@ void main() {
     expect(equipment.status, 'active');
   });
 
+  test('reverting maintenance to scheduled restores equipment only when no other job is active', () async {
+    final equipmentId = await repository.addEquipment(
+      GymEquipmentCompanion.insert(name: 'Elliptical'),
+    );
+    final firstId = await repository.addMaintenance(
+      EquipmentMaintenanceCompanion.insert(
+        equipmentId: equipmentId,
+        maintenanceType: 'Inspection',
+        description: 'First inspection',
+        performedAt: DateTime(2026, 3, 1),
+        status: const Value('in_progress'),
+      ),
+    );
+    final secondId = await repository.addMaintenance(
+      EquipmentMaintenanceCompanion.insert(
+        equipmentId: equipmentId,
+        maintenanceType: 'Repair',
+        description: 'Second repair',
+        performedAt: DateTime(2026, 3, 2),
+        status: const Value('in_progress'),
+      ),
+    );
+
+    await repository.setMaintenanceStatus(firstId, 'scheduled');
+    expect((await repository.getEquipment()).single.status, 'maintenance');
+
+    await repository.setMaintenanceStatus(secondId, 'completed');
+    expect((await repository.getEquipment()).single.status, 'active');
+  });
+
   test('generates deduplicated membership, invoice, birthday, stock and maintenance reminders', () async {
     final memberId = await database.into(database.members).insert(
       MembersCompanion.insert(
