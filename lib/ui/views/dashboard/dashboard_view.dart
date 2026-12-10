@@ -14,6 +14,7 @@ import '../finance/finance_view.dart';
 import '../attendance/attendance_view.dart';
 import '../staff/staff_view.dart';
 import '../fitness/fitness_view.dart';
+import '../business/business_view.dart';
 import 'dashboard_viewmodel.dart';
 
 class DashboardView extends StackedView<DashboardViewModel> {
@@ -111,6 +112,19 @@ class DashboardView extends StackedView<DashboardViewModel> {
                 );
               },
               icon: const Icon(Icons.fitness_center_rounded),
+            ),
+          if (locator<AuthSessionService>().can(AppPermission.manageBusinessFinance) ||
+              locator<AuthSessionService>().can(AppPermission.manageInventory))
+            IconButton(
+              tooltip: 'Business finance & inventory',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const BusinessView(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.inventory_2_rounded),
             ),
           if (locator<AuthSessionService>()
               .can(AppPermission.markAttendance))
