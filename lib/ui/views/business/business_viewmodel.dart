@@ -27,6 +27,12 @@ class BusinessViewModel extends BaseViewModel {
   DateTime selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
 
   String get monthLabel => _monthNames[selectedMonth.month - 1] + ' ${selectedMonth.year}';
+  DateTime get defaultEntryDate {
+    final now = DateTime.now();
+    final lastDay = DateTime(selectedMonth.year, selectedMonth.month + 1, 0).day;
+    final day = now.day > lastDay ? lastDay : now.day;
+    return DateTime(selectedMonth.year, selectedMonth.month, day);
+  }
   bool get canAdvanceMonth {
     final now = DateTime.now();
     return selectedMonth.year < now.year ||
@@ -96,6 +102,7 @@ class BusinessViewModel extends BaseViewModel {
     required String paymentMethod,
     String? vendor,
     String? notes,
+    DateTime? spentAt,
   }) async {
     _requireFinancePermission();
     await _repository.addExpense(ExpensesCompanion.insert(
@@ -109,6 +116,7 @@ class BusinessViewModel extends BaseViewModel {
       notes: notes == null || notes.trim().isEmpty
           ? const Value.absent()
           : Value(notes.trim()),
+      spentAt: spentAt == null ? const Value.absent() : Value(spentAt),
     ));
     successMessage = 'Expense saved.';
     await initialise();
@@ -121,6 +129,7 @@ class BusinessViewModel extends BaseViewModel {
     required String paymentMethod,
     String? reference,
     String? notes,
+    DateTime? receivedAt,
   }) async {
     _requireFinancePermission();
     await _repository.addIncome(IncomeEntriesCompanion.insert(
@@ -134,6 +143,7 @@ class BusinessViewModel extends BaseViewModel {
       notes: notes == null || notes.trim().isEmpty
           ? const Value.absent()
           : Value(notes.trim()),
+      receivedAt: receivedAt == null ? const Value.absent() : Value(receivedAt),
     ));
     successMessage = 'Income saved.';
     await initialise();
