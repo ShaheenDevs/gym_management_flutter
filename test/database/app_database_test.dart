@@ -71,7 +71,7 @@ void main() {
     database = AppDatabase.forTesting(legacyExecutor);
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 7);
+    expect(version.read<int>('user_version'), 8);
 
     final legacyMember = await database.customSelect(
       'SELECT member_code FROM members WHERE id = 1',
