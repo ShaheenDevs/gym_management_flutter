@@ -1,5 +1,6 @@
 import '../database/app_database.dart';
 import '../database/daos/business_dao.dart';
+import '../database/daos/payment_dao.dart';
 
 class BusinessSummary {
   const BusinessSummary({
