@@ -77,6 +77,18 @@ class FinanceViewModel extends BaseViewModel {
     await initialise();
   }
 
+  Future<void> renewSubscription({
+    required int subscriptionId,
+    int discountMinorUnits = 0,
+  }) async {
+    if (!canManage) throw StateError('Payment management is not permitted.');
+    await _subscriptions.renew(
+      subscriptionId: subscriptionId,
+      discountMinorUnits: discountMinorUnits,
+    );
+    await initialise();
+  }
+
   Future<void> recordPayment({
     required int invoiceId,
     required int amountMinorUnits,
