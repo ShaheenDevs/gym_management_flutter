@@ -246,7 +246,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
                             leading: Icon(movement.quantityChange > 0 ? Icons.add_circle_outline : Icons.remove_circle_outline,
                               color: movement.quantityChange > 0 ? const Color(0xFF398A68) : const Color(0xFFB65F76)),
                             title: Text('${movement.movementType.replaceAll('_', ' ')} • ${movement.quantityChange > 0 ? '+' : ''}${movement.quantityChange} ${item.unit}'),
-                            subtitle: Text('${_date(movement.occurredAt)}${movement.costOfGoodsSoldMinorUnits == null ? '' : ' • COGS: ${_money(movement.costOfGoodsSoldMinorUnits!)}'}${movement.notes == null ? '' : ' • ${movement.notes}'}'),
+                            subtitle: Text('${_date(movement.occurredAt)}${movement.costOfGoodsSoldMinorUnits == null ? '' : ' • COGS: ${_money(movement.costOfGoodsSoldMinorUnits!)}'}${movement.purchaseCostTotalMinorUnits == null ? '' : ' • Purchase: ${_money(movement.purchaseCostTotalMinorUnits!)}'}${movement.notes == null ? '' : ' • ${movement.notes}'}'),
                           )).toList(),
                         );
                       },

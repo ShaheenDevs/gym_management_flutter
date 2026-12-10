@@ -190,6 +190,7 @@ class BusinessDao extends DatabaseAccessor<AppDatabase>
         quantityChange: quantityChange,
         movementType: movementType,
         costOfGoodsSoldMinorUnits: Value.absentIfNull(cogs),
+        purchaseCostTotalMinorUnits: Value.absentIfNull(movementType == 'purchase' ? purchaseCostTotalMinorUnits : null),
         notes: notes == null || notes.trim().isEmpty
             ? const Value.absent()
             : Value(notes.trim()),

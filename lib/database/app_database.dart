@@ -412,6 +412,7 @@ class InventoryMovements extends Table {
   TextColumn get movementType => text()();
   TextColumn get notes => text().nullable()();
   IntColumn get costOfGoodsSoldMinorUnits => integer().nullable()();
+  IntColumn get purchaseCostTotalMinorUnits => integer().nullable()();
   DateTimeColumn get occurredAt => dateTime().clientDefault(DateTime.now)();
 }
 
@@ -498,6 +499,7 @@ class AppDatabase extends _$AppDatabase {
             await migrator.createTable(recurringExpenseTemplates);
             await migrator.addColumn(expenses, expenses.recurringTemplateId);
             await migrator.addColumn(inventoryMovements, inventoryMovements.costOfGoodsSoldMinorUnits);
+            await migrator.addColumn(inventoryMovements, inventoryMovements.purchaseCostTotalMinorUnits);
           }
         },
         beforeOpen: (OpeningDetails details) async {
