@@ -19,6 +19,8 @@ class AttendanceViewModel extends BaseViewModel {
   String? successMessage;
   String memberCode = '';
   List<AttendanceRecord> records = [];
+  DateTime? fromDate;
+  DateTime? toDate;
 
   bool get canMarkAttendance => _session.can(AppPermission.markAttendance);
 
@@ -31,14 +33,24 @@ class AttendanceViewModel extends BaseViewModel {
     setBusy(true);
     errorMessage = null;
     try {
+      final today = DateTime.now();
       records = await _repository.getHistory(
-        from: DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day),
+        from: fromDate ?? DateTime(today.year, today.month, today.day),
+        to: toDate == null
+            ? null
+            : DateTime(toDate!.year, toDate!.month, toDate!.day, 23, 59, 59, 999),
       );
     } catch (_) {
       errorMessage = 'Attendance could not be loaded. Please retry.';
     } finally {
       setBusy(false);
     }
+  }
+
+  Future<void> setDateRange({DateTime? from, DateTime? to}) async {
+    fromDate = from;
+    toDate = to;
+    await initialise();
   }
 
   Future<void> checkInByCode(String code) async {
