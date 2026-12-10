@@ -1,0 +1,81 @@
+import 'package:gym_management_flutter/app/app.locator.dart';
+import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:gym_management_flutter/repositories/member_repository.dart';
+import 'package:stacked/stacked.dart';
+
+class MembersViewModel extends BaseViewModel {
+  MembersViewModel() : _repository = locator<LocalMemberRepository>();
+
+  final LocalMemberRepository _repository;
+
+  List<Member> members = [];
+  String searchQuery = '';
+  String? errorMessage;
+
+  Future<void> initialise() async {
+    setBusy(true);
+    errorMessage = null;
+    try {
+      members = await _repository.searchMembers(searchQuery);
+    } catch (_) {
+      errorMessage = 'Members could not be loaded. Please try again.';
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  Future<void> search(String value) async {
+    searchQuery = value;
+    try {
+      members = await _repository.searchMembers(value);
+      errorMessage = null;
+    } catch (_) {
+      errorMessage = 'Search failed. Please try again.';
+    }
+    notifyListeners();
+  }
+
+  Future<void> addMember({
+    required String fullName,
+    required String phone,
+    String? email,
+    String? address,
+    String? emergencyContactName,
+    String? emergencyContactPhone,
+    String? notes,
+  }) async {
+    final now = DateTime.now();
+    final code = 'GYM-${now.microsecondsSinceEpoch}';
+    await _repository.addMember(
+      MembersCompanion.insert(
+        memberCode: code,
+        fullName: fullName.trim(),
+        phone: phone.trim(),
+        email: email == null || email.trim().isEmpty
+            ? const Value.absent()
+            : Value(email.trim()),
+        address: address == null || address.trim().isEmpty
+            ? const Value.absent()
+            : Value(address.trim()),
+        emergencyContactName:
+            emergencyContactName == null || emergencyContactName.trim().isEmpty
+                ? const Value.absent()
+                : Value(emergencyContactName.trim()),
+        emergencyContactPhone:
+            emergencyContactPhone == null || emergencyContactPhone.trim().isEmpty
+                ? const Value.absent()
+                : Value(emergencyContactPhone.trim()),
+        notes: notes == null || notes.trim().isEmpty
+            ? const Value.absent()
+            : Value(notes.trim()),
+        registrationDate: now,
+      ),
+    );
+    await initialise();
+  }
+
+  Future<void> archiveMember(int id) async {
+    await _repository.archiveMember(id);
+    await initialise();
+  }
+}
