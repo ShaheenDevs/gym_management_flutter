@@ -36,8 +36,14 @@ class StaffViewModel extends BaseViewModel {
     errorMessage = null;
     try {
       staff = await _repository.getStaff();
-      schedules = await _repository.getSchedules();
-      salaryPayments = await _repository.getSalaryPayments();
+      schedules = await _repository.getSchedules(
+        from: scheduleFrom,
+        to: scheduleTo == null ? null : DateTime(scheduleTo!.year, scheduleTo!.month, scheduleTo!.day, 23, 59, 59, 999),
+      );
+      salaryPayments = await _repository.getSalaryPayments(
+        from: salaryFrom,
+        to: salaryTo == null ? null : DateTime(salaryTo!.year, salaryTo!.month, salaryTo!.day, 23, 59, 59, 999),
+      );
     } catch (_) {
       errorMessage = 'Staff data could not be loaded. Please retry.';
     } finally {
