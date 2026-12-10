@@ -488,12 +488,13 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 8) {
             await migrator.createTable(expenseCategories);
+            await migrator.createTable(recurringExpenseTemplates);
             await migrator.createTable(expenses);
             await migrator.createTable(incomeEntries);
             await migrator.createTable(inventoryItems);
             await migrator.createTable(inventoryMovements);
           }
-          if (from < 9) {
+          if (from >= 8 && from < 9) {
             await migrator.createTable(recurringExpenseTemplates);
             await migrator.addColumn(expenses, expenses.recurringTemplateId);
             await migrator.addColumn(inventoryMovements, inventoryMovements.costOfGoodsSoldMinorUnits);
