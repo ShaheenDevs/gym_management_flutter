@@ -102,6 +102,8 @@ class MembersViewModel extends BaseViewModel {
     required String phone,
     String? email,
     String? address,
+    String? gender,
+    DateTime? dateOfBirth,
     String? emergencyContactName,
     String? emergencyContactPhone,
     String? notes,
