@@ -9,6 +9,7 @@ import 'daos/subscription_dao.dart';
 import 'daos/payment_dao.dart';
 import 'daos/attendance_dao.dart';
 import 'daos/staff_dao.dart';
+import 'daos/fitness_dao.dart';
 
 part 'app_database.g.dart';
 
@@ -232,6 +233,74 @@ class AttendanceRecords extends Table {
 }
 
 
+@TableIndex(name: 'workout_exercises_plan_day_idx', columns: {#workoutPlanId, #dayNumber})
+class WorkoutPlans extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get description => text().nullable()();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+}
+
+class WorkoutExercises extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get workoutPlanId => integer().references(WorkoutPlans, #id, onDelete: KeyAction.cascade)();
+  IntColumn get dayNumber => integer()();
+  TextColumn get exerciseName => text()();
+  IntColumn get sets => integer()();
+  IntColumn get reps => integer()();
+  IntColumn get restSeconds => integer().withDefault(const Constant(60))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  TextColumn get notes => text().nullable()();
+}
+
+class DietPlans extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get description => text().nullable()();
+  IntColumn get dailyCalorieTarget => integer().nullable()();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+}
+
+class DietMeals extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get dietPlanId => integer().references(DietPlans, #id, onDelete: KeyAction.cascade)();
+  IntColumn get dayNumber => integer()();
+  TextColumn get mealType => text()();
+  TextColumn get mealName => text()();
+  TextColumn get description => text().nullable()();
+  IntColumn get calories => integer().nullable()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
+class MemberFitnessPlans extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get memberId => integer().references(Members, #id, onDelete: KeyAction.restrict)();
+  IntColumn get workoutPlanId => integer().nullable().references(WorkoutPlans, #id, onDelete: KeyAction.setNull)();
+  IntColumn get dietPlanId => integer().nullable().references(DietPlans, #id, onDelete: KeyAction.setNull)();
+  DateTimeColumn get startDate => dateTime()();
+  DateTimeColumn get endDate => dateTime().nullable()();
+  TextColumn get status => text().withDefault(const Constant('active'))();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+}
+
+class FitnessProgressRecords extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get memberId => integer().references(Members, #id, onDelete: KeyAction.restrict)();
+  DateTimeColumn get recordedAt => dateTime().clientDefault(DateTime.now)();
+  RealColumn get weightKg => real().nullable()();
+  RealColumn get bodyFatPercent => real().nullable()();
+  RealColumn get chestCm => real().nullable()();
+  RealColumn get waistCm => real().nullable()();
+  RealColumn get hipsCm => real().nullable()();
+  RealColumn get armsCm => real().nullable()();
+  RealColumn get thighsCm => real().nullable()();
+  TextColumn get notes => text().nullable()();
+}
+
 class StaffProfiles extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get fullName => text()();
@@ -274,7 +343,7 @@ class StaffSalaryPayments extends Table {
 }
 
 @DriftDatabase(
-  daos: [MemberDao, MembershipPlanDao, SubscriptionDao, PaymentDao, AttendanceDao, StaffDao],
+  daos: [MemberDao, MembershipPlanDao, SubscriptionDao, PaymentDao, AttendanceDao, StaffDao, FitnessDao],
   tables: [
     UserAccounts,
     GymSettings,
@@ -288,6 +357,12 @@ class StaffSalaryPayments extends Table {
     StaffProfiles,
     StaffSchedules,
     StaffSalaryPayments,
+    WorkoutPlans,
+    WorkoutExercises,
+    DietPlans,
+    DietMeals,
+    MemberFitnessPlans,
+    FitnessProgressRecords,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -297,7 +372,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -323,6 +398,14 @@ class AppDatabase extends _$AppDatabase {
             await migrator.createTable(staffProfiles);
             await migrator.createTable(staffSchedules);
             await migrator.createTable(staffSalaryPayments);
+          }
+          if (from < 7) {
+            await migrator.createTable(workoutPlans);
+            await migrator.createTable(workoutExercises);
+            await migrator.createTable(dietPlans);
+            await migrator.createTable(dietMeals);
+            await migrator.createTable(memberFitnessPlans);
+            await migrator.createTable(fitnessProgressRecords);
           }
         },
         beforeOpen: (OpeningDetails details) async {
