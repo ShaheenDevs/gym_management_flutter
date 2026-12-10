@@ -185,10 +185,10 @@ class BusinessView extends StackedView<BusinessViewModel> {
                   subtitle: Text('Stock: ${item.quantity} ${item.unit} • Reorder at: ${item.reorderLevel}'),
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                       child: Row(
                         children: [
-                          Expanded(child: Text('Cost: ${_money(item.costPerUnitMinorUnits)} each\nSale: ${_money(item.sellingPriceMinorUnits)} each')),
+                          Expanded(child: Text('Cost: ${_money(item.costPerUnitMinorUnits)} each\\nSale: ${_money(item.sellingPriceMinorUnits)} each')),
                           OutlinedButton.icon(
                             onPressed: vm.canManageInventory ? () => _adjustStock(context, vm, item.id) : null,
                             icon: const Icon(Icons.swap_vert_rounded),
@@ -197,7 +197,32 @@ class BusinessView extends StackedView<BusinessViewModel> {
                         ],
                       ),
                     ),
-                  ],
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 4, 16, 4),
+                      child: Align(alignment: Alignment.centerLeft, child: Text('STOCK MOVEMENT HISTORY', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppTheme.mutedInk))),
+                    ),
+                    FutureBuilder<List<InventoryMovement>>(
+                      future: vm.initialiseMovements(item.id),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator());
+                        }
+                        final movements = snapshot.data ?? [];
+                        if (movements.isEmpty) {
+                          return const ListTile(dense: true, title: Text('No stock movements recorded yet.'));
+                        }
+                        return Column(
+                          children: movements.take(8).map((movement) => ListTile(
+                            dense: true,
+                            leading: Icon(movement.quantityChange > 0 ? Icons.add_circle_outline : Icons.remove_circle_outline,
+                              color: movement.quantityChange > 0 ? const Color(0xFF398A68) : const Color(0xFFB65F76)),
+                            title: Text('${movement.movementType.replaceAll('_', ' ')} • ${movement.quantityChange > 0 ? '+' : ''}${movement.quantityChange} ${item.unit}'),
+                            subtitle: Text('${_date(movement.occurredAt)}${movement.notes == null ? '' : ' • ${movement.notes}'}'),
+                          )).toList(),
+                        );
+                      },
+                    ),
+                  ],,
                 ),
               )),
       ],
