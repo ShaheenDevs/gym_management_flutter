@@ -343,6 +343,21 @@ class StaffSalaryPayments extends Table {
   DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
 }
 
+class RecurringExpenseTemplates extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get categoryId => integer().nullable().references(ExpenseCategories, #id, onDelete: KeyAction.setNull)();
+  IntColumn get recurringTemplateId => integer().nullable().references(RecurringExpenseTemplates, #id, onDelete: KeyAction.setNull)();
+  TextColumn get title => text()();
+  IntColumn get amountMinorUnits => integer()();
+  TextColumn get paymentMethod => text().withDefault(const Constant('cash'))();
+  TextColumn get vendor => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  TextColumn get frequency => text()();
+  DateTimeColumn get nextDueAt => dateTime()();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+}
+
 class ExpenseCategories extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text().unique()();
@@ -395,6 +410,7 @@ class InventoryMovements extends Table {
   IntColumn get quantityChange => integer()();
   TextColumn get movementType => text()();
   TextColumn get notes => text().nullable()();
+  IntColumn get costOfGoodsSoldMinorUnits => integer().nullable()();
   DateTimeColumn get occurredAt => dateTime().clientDefault(DateTime.now)();
 }
 
@@ -420,6 +436,7 @@ class InventoryMovements extends Table {
     MemberFitnessPlans,
     FitnessProgressRecords,
     ExpenseCategories,
+    RecurringExpenseTemplates,
     Expenses,
     IncomeEntries,
     InventoryItems,
@@ -433,7 +450,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -474,6 +491,11 @@ class AppDatabase extends _$AppDatabase {
             await migrator.createTable(incomeEntries);
             await migrator.createTable(inventoryItems);
             await migrator.createTable(inventoryMovements);
+          }
+          if (from < 9) {
+            await migrator.createTable(recurringExpenseTemplates);
+            await migrator.addColumn(expenses, expenses.recurringTemplateId);
+            await migrator.addColumn(inventoryMovements, inventoryMovements.costOfGoodsSoldMinorUnits);
           }
         },
         beforeOpen: (OpeningDetails details) async {
