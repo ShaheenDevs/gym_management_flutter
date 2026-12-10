@@ -127,7 +127,7 @@ class MembersView extends StackedView<MembersViewModel> {
                                         ),
                                       ),
                                       subtitle: Text(
-                                        '${member.memberCode} • ${member.phone}\n${member.status.toUpperCase()}',
+                                        '${member.memberCode} • ${member.phone}\n${member.gender ?? 'Gender not set'} • ${member.dateOfBirth == null ? 'DOB not set' : '${member.dateOfBirth!.day}/${member.dateOfBirth!.month}/${member.dateOfBirth!.year}'}\n${member.status.toUpperCase()}',
                                       ),
                                       isThreeLine: true,
                                       trailing: PopupMenuButton<String>(
