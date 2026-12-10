@@ -45,7 +45,7 @@ Observed conventions:
 ### New repository baseline
 - The repository was empty at initial inspection; the README was the only file.
 - A first Flutter source foundation has now been added, including Material 3 themes, a Stacked startup view, Stacked app annotations, Drift schema, test scaffold, and CI workflow.
-- Android platform runner files and generated Stacked/Drift outputs are not committed yet. Code generation is required before analysis or execution.
+- The Android platform runner is committed. Generated Stacked/Drift outputs are produced by `build_runner` during setup and CI.
 
 ## Architecture and Engineering Decisions
 
@@ -68,13 +68,13 @@ Status legend:
 - ☐ Pending
 - [!] Blocked or requires a decision
 
-All features below are currently pending unless explicitly marked otherwise.
+Statuses below reflect the current implementation; items marked [~] still require full automated and/or owner-device acceptance.
 
 ### Core Features and UI
 
 - [ ] Dashboard: member totals, active/expired/expiring members, attendance, income, outstanding payments, expenses, profit, registrations, transactions, charts, and quick actions.
-- [ ] Member management: profiles, photos, contacts, emergency contacts, medical/fitness notes, status, search/filter, history, and PDF export.
-- [ ] Membership plans: unlimited plan definitions, fixed/custom durations, pricing, discounts, start/end dates, renewal, extension, pause/resume, cancellation, transfer, and history.
+- [~] Member management: offline member list, search by name/phone/code, registration, profile editing, emergency contacts, notes, and archive are implemented; photos, advanced filters/history, and PDF export remain pending.
+- [~] Membership plan definitions: create/edit, duration and price validation, activate/deactivate, and local persistence are implemented; discounts and subscription lifecycle operations are scheduled for Phase 4.
 - [ ] Subscriptions: member-plan assignments, status lifecycle, expiration calculation, renewal history, and alerts.
 - [ ] Payments: full/partial payments, installments, payment methods, balances, refunds, discounts, receipts, and collection reports.
 - [ ] Attendance: manual/member-ID/QR check-in, check-out, duplicate prevention, history, filters, and reports.
@@ -111,7 +111,7 @@ All features below are currently pending unless explicitly marked otherwise.
 
 - [x] Material 3 responsive UI, lavender/pink/blue palette, glassmorphism surfaces, light/dark themes, and animated 3D-style SVG fitness illustration (CI passed).
 - [ ] Stacked View/ViewModel separation and service locator.
-- [~] Drift schema, member DAO/repository, foreign keys, and initial query indexes added; migration, DAO, and transaction tests remain pending.
+- [~] Drift schema v2, v1-to-v2 migration, foreign keys, member DAO/repository, membership-plan DAO/repository, and query indexes are implemented; Phase 3 CI verification is pending.
 - [ ] Repository implementations and dependency registration.
 - [ ] Local file storage abstraction.
 - [ ] Input validation and consistent error/loading/empty/success states.
@@ -197,8 +197,8 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Repository analysis, architecture, project setup, theme, navigation, database design | [x] Android scaffold, glass UI, six-table Drift schema, member DAO/repository, database tests, and successful Android CI build; user confirmed local mobile run |
-| 2 | Dashboard, gym settings, local authentication, roles and permissions | [~] Dashboard/settings and authentication/user-management code pass CI; owner device verification of the new login flow is pending |
-| 3 | Member management and membership plans | [ ] Pending |
+| 2 | Dashboard, gym settings, local authentication, roles and permissions | [~] CI including Android APK passed on retry; owner device verification of login, user creation, and role restrictions is pending |
+| 3 | Member management and membership plans | [~] Member list/search/create/edit/archive and plan create/edit/activate/deactivate are implemented; CI and device verification pending |
 | 4 | Subscriptions, payments, invoices, and receipts | [ ] Pending |
 | 5 | Attendance and QR functionality | [ ] Pending |
 | 6 | Trainers, staff, salaries, and scheduling | [ ] Pending |
@@ -217,7 +217,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | New app setup | [~] | N/A | N/A | ☐ |
 | Local database | [x] Drift schema and member repository | [x] Six tables, member DAO, indexes, constraints | N/A | [x] Database/DAO tests and CI passed |
 | Dashboard and settings | [x] Dashboard and settings UI/ViewModels | [x] Offline summary queries and gym settings persistence | N/A | [x] Repository tests passed in CI |
-| Members and memberships | ☐ | ☐ | N/A | ☐ |
+| Members and memberships | [~] Member CRUD UI and plan management UI/ViewModels | [~] Member and membership-plan DAO/repositories | N/A | [~] Repository tests added; latest CI pending |
 | Payments and attendance | ☐ | ☐ | N/A | ☐ |
 | Remaining modules | ☐ | ☐ | N/A | ☐ |
 
@@ -264,7 +264,7 @@ GitHub Actions runs dependency resolution, Stacked/Drift code generation, `flutt
 - No backend repository was provided because backend functionality is not required for the offline core.
 - Multiple branches and cloud synchronization are future extensions; conflict-resolution and business rules must be designed before implementation.
 - Premium entitlement enforcement must never disable core offline data access.
-- The initial six-table schema is the current data foundation; remaining business entities and future schema migrations will be added with their respective feature phases.
+- The current local schema contains seven tables (including local user accounts); additional business entities and schema migrations will be added with their respective feature phases.
 
 
 ## Phase 1 Implementation Status — 2026-12-09
@@ -429,3 +429,16 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added the admin-only user-management screen and account creation flow for Manager and Staff roles. The only account bootstrap is the first Admin; additional Admin creation is intentionally blocked.
 - Automated tests cover first-admin setup, duplicate bootstrap prevention, valid/invalid login, password validation, role permissions, and restrictions on who may create accounts.
 - Phase 2 remains implemented and CI-verified, but not fully closed until the project owner confirms the new authentication screens and role behavior on a physical Android device.
+
+
+### 2026-12-10 — Phase 2 Android retry and Phase 3 implementation started
+- Re-ran the failed Android build job for workflow run `48401272198`. Attempt 2 completed successfully; the earlier failure was Maven Central HTTP 429 rate limiting while downloading Kotlin artifacts.
+- Phase 2 code generation, analysis, tests, and Android debug APK are CI-verified. Owner verification on a physical Android device remains pending; Phase 2 is not marked fully accepted.
+- Started Phase 3 without changing the offline-first architecture or the existing UI palette.
+- Added `MembershipPlanDao` and `LocalMembershipPlanRepository` with create/read/update, active-plan filtering, activation/deactivation, normalized currency, and validation for name, duration, price, and currency.
+- Added membership-plan role permission for Admin and Manager; Staff remains restricted. Dashboard navigation exposes Members and Membership Plans only to permitted roles.
+- Added Members screen and ViewModel with local search, member registration, profile editing, and archive (records are retained rather than deleted).
+- Added Membership Plans screen and ViewModel with plan creation, editing, and activation/deactivation.
+- Added repository tests for membership-plan persistence, filtering, updates, validation, and reactive watching; expanded role-permission tests.
+- Phase 3 commits include `b6d58d2`, `2683c74`, `4ea051d`, `5ba1aa8`, `8068439`, `3ce9746`, `8f631ce`, `66667d8`, `0cc8a61`, `3ddf33e`, `57564b5`, `4082530`, `142a25b`, `1a06d1f`, `9594908`, `de78be3`, and `e2b3c38`.
+- CI is still running against the latest Phase 3 source changes. Do not mark Phase 3 complete until code generation, analysis, all tests, Android APK build, and owner-device workflows have been verified.
