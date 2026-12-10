@@ -22,6 +22,8 @@ class BusinessViewModel extends BaseViewModel {
   List<IncomeEntry> incomeEntries = [];
   List<InventoryItem> inventoryItems = [];
   BusinessSummary? summary;
+  List<ExpenseCategoryTotal> expenseBreakdown = [];
+  InventoryValuation? inventoryValuation;
   String? errorMessage;
   String? successMessage;
   DateTime selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
@@ -69,18 +71,37 @@ class BusinessViewModel extends BaseViewModel {
     try {
       final from = selectedMonth;
       final to = DateTime(selectedMonth.year, selectedMonth.month + 1);
-      final results = await Future.wait([
-        _repository.getExpenseCategories(),
-        _repository.getExpenses(from: from, to: to),
-        _repository.getIncome(from: from, to: to),
-        _repository.getInventoryItems(activeOnly: false),
-        _repository.getSummary(from: from, to: to),
-      ]);
-      categories = results[0] as List<ExpenseCategory>;
-      expenses = results[1] as List<Expense>;
-      incomeEntries = results[2] as List<IncomeEntry>;
-      inventoryItems = results[3] as List<InventoryItem>;
-      summary = results[4] as BusinessSummary;
+      if (canManageFinance) {
+        final results = await Future.wait([
+          _repository.getExpenseCategories(),
+          _repository.getExpenses(from: from, to: to),
+          _repository.getIncome(from: from, to: to),
+          _repository.getSummary(from: from, to: to),
+          _repository.getExpenseBreakdown(from: from, to: to),
+        ]);
+        categories = results[0] as List<ExpenseCategory>;
+        expenses = results[1] as List<Expense>;
+        incomeEntries = results[2] as List<IncomeEntry>;
+        summary = results[3] as BusinessSummary;
+        expenseBreakdown = results[4] as List<ExpenseCategoryTotal>;
+      } else {
+        categories = [];
+        expenses = [];
+        incomeEntries = [];
+        summary = null;
+        expenseBreakdown = [];
+      }
+      if (canManageInventory) {
+        final results = await Future.wait([
+          _repository.getInventoryItems(activeOnly: false),
+          _repository.getInventoryValuation(),
+        ]);
+        inventoryItems = results[0] as List<InventoryItem>;
+        inventoryValuation = results[1] as InventoryValuation;
+      } else {
+        inventoryItems = [];
+        inventoryValuation = null;
+      }
     } catch (_) {
       errorMessage = 'Business records could not be loaded. Please retry.';
     } finally {
