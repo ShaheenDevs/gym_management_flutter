@@ -299,7 +299,7 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
           .get();
       for (final item in lowStockItems) {
         created += await _insertIfMissing(
-          uniqueKey: 'low_stock:${item.id}:${item.updatedAt.microsecondsSinceEpoch}',
+          uniqueKey: 'low_stock:${item.id}:${_dateKey(today)}',
           type: 'low_stock',
           title: 'Low inventory stock',
           message: '${item.name}: ${item.quantity} ${item.unit} remaining (reorder at ${item.reorderLevel}).',

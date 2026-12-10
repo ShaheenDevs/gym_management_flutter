@@ -189,7 +189,7 @@ void main() {
     expect(await repository.getNotifications(), isEmpty);
     expect(
       (await repository.getNotifications(includeDismissed: true)).single.dismissedAt,
-      isNotNull,
+      isA<DateTime>(),
     );
   });
 

@@ -395,18 +395,17 @@ class OperationsView extends StackedView<OperationsViewModel> {
     BuildContext context,
     OperationsViewModel vm,
   ) async {
-    if (vm.equipment.isEmpty) {
-      _message(context, 'Add equipment before creating a maintenance record.');
+    final availableEquipment =
+        vm.equipment.where((item) => item.status != 'retired').toList();
+    if (availableEquipment.isEmpty) {
+      _message(context, 'Add active equipment before creating a maintenance record.');
       return;
     }
     final type = TextEditingController();
     final description = TextEditingController();
     final cost = TextEditingController(text: '0');
     final performedBy = TextEditingController();
-    int equipmentId = vm.equipment.firstWhere(
-      (item) => item.status != 'retired',
-      orElse: () => vm.equipment.first,
-    ).id;
+    int equipmentId = availableEquipment.first.id;
     DateTime performedAt = DateTime.now();
     DateTime? nextDueAt;
     String status = 'scheduled';
@@ -423,7 +422,7 @@ class OperationsView extends StackedView<OperationsViewModel> {
                 DropdownButtonFormField<int>(
                   value: equipmentId,
                   decoration: const InputDecoration(labelText: 'Equipment'),
-                  items: vm.equipment.where((item) => item.status != 'retired').map((item) =>
+                  items: availableEquipment.map((item) =>
                     DropdownMenuItem(value: item.id, child: Text(item.name)),
                   ).toList(),
                   onChanged: (value) => setState(() => equipmentId = value ?? equipmentId),
