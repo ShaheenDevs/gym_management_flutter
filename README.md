@@ -73,7 +73,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 ### Core Features and UI
 
 - [ ] Dashboard: member totals, active/expired/expiring members, attendance, income, outstanding payments, expenses, profit, registrations, transactions, charts, and quick actions.
-- [~] Member management: offline member list, search by name/phone/code, registration, profile editing, emergency contacts, notes, and archive are implemented; photos, advanced filters/history, and PDF export remain pending.
+- [~] Member management: offline member list, search by name/phone/code, registration, profile editing, emergency contacts, notes, archive, Active/Archived/All filters, and profile activity history (subscriptions, payments, attendance) are implemented; photos and PDF export remain pending verification.
 - [~] Membership plan definitions: create/edit, duration and price validation, activate/deactivate, and local persistence are implemented; discounts and subscription lifecycle operations are scheduled for Phase 4.
 - [ ] Subscriptions: member-plan assignments, status lifecycle, expiration calculation, renewal history, and alerts.
 - [ ] Payments: full/partial payments, installments, payment methods, balances, refunds, discounts, receipts, and collection reports.
@@ -198,7 +198,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 |---|---|---|
 | 1 | Repository analysis, architecture, project setup, theme, navigation, database design | [x] Android scaffold, glass UI, six-table Drift schema, member DAO/repository, database tests, and successful Android CI build; user confirmed local mobile run |
 | 2 | Dashboard, gym settings, local authentication, roles and permissions | [~] CI including Android APK passed on retry; owner device verification of login, user creation, and role restrictions is pending |
-| 3 | Member management and membership plans | [~] Member list/search/create/edit/archive and plan create/edit/activate/deactivate are implemented; CI and device verification pending |
+| 3 | Member management and membership plans | [~] Member list/search/create/edit/archive, status filters, profile details/history, and plan create/edit/activate/deactivate are implemented; latest CI and device verification pending |
 | 4 | Subscriptions, payments, invoices, and receipts | [ ] Pending |
 | 5 | Attendance and QR functionality | [ ] Pending |
 | 6 | Trainers, staff, salaries, and scheduling | [ ] Pending |
@@ -217,7 +217,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | New app setup | [~] | N/A | N/A | ☐ |
 | Local database | [x] Drift schema and member repository | [x] Six tables, member DAO, indexes, constraints | N/A | [x] Database/DAO tests and CI passed |
 | Dashboard and settings | [x] Dashboard and settings UI/ViewModels | [x] Offline summary queries and gym settings persistence | N/A | [x] Repository tests passed in CI |
-| Members and memberships | [~] Member CRUD UI and plan management UI/ViewModels | [~] Member and membership-plan DAO/repositories | N/A | [~] Repository tests added; latest CI pending |
+| Members and memberships | [~] Member CRUD, status filters, profile/history UI, and plan management UI/ViewModels | [~] Member/history and membership-plan DAO/repositories | N/A | [~] DAO/history and expanded plan validation tests added; latest CI pending |
 | Payments and attendance | ☐ | ☐ | N/A | ☐ |
 | Remaining modules | ☐ | ☐ | N/A | ☐ |
 
@@ -450,3 +450,14 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added a DAO test that inserts, reads, updates, and clears gender/date-of-birth values.
 - Commits: 2dc0ad8, 597f6f9, b7b5680, f89818f, 6dbcfea, 4752ab9.
 - Verification: GitHub Actions workflows for these commits are queued/running. Do not claim this update passed CI until the latest run completes. Android-device verification remains pending.
+
+### 2026-12-10 — Phase 3 member filters, profile history, and plan workflow tests
+- Fixed the member DAO test analyzer blocker by importing Drift's `Value` type explicitly.
+- Added member status filtering at the DAO/repository/ViewModel layers. The Members screen now offers Active, Archived, and All filters; Active is the default.
+- Added a member profile details dialog showing saved contact/profile data, registration date, notes, and the locally stored subscription, payment, and attendance records.
+- Added DAO queries for a member's subscription, payment, and attendance history. Empty history is explicitly shown as empty; no sample/fake records are generated.
+- Expanded membership-plan repository validation tests for invalid update name, duration, price, and currency values.
+- Added member DAO tests for all three status-filter cases and retrieval of subscription/payment/attendance history.
+- Commits: `8795cc0`, `7001454`, `c03edc6`, `fe74f44`, `ebc722f`, `f2c9185`, `6057ad1`.
+- Verification: GitHub Actions runs for the new commits are queued/running. Analysis, test suite, and Android APK build are not yet confirmed for this milestone.
+- Physical Android verification remains required for member filters/profile history and the earlier Phase 2 authentication/role flows.
