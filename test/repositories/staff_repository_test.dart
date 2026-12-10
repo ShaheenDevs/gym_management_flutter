@@ -40,8 +40,8 @@ void main() {
   });
 
   test('rejects invalid staff types and status values', () async {
-    await expectLater(
-      repository.addStaff(StaffProfilesCompanion.insert(
+    expect(
+      () => repository.addStaff(StaffProfilesCompanion.insert(
         fullName: 'Invalid Type',
         staffType: 'manager',
         designation: 'Manager',
@@ -52,8 +52,8 @@ void main() {
     );
 
     final staffId = await addStaff();
-    await expectLater(
-      repository.setStaffStatus(staffId, 'deleted'),
+    expect(
+      () => repository.setStaffStatus(staffId, 'deleted'),
       throwsA(isA<StateError>()),
     );
   });
