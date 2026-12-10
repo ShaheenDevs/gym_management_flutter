@@ -127,6 +127,12 @@ void main() {
       amountMinorUnits: 10000,
       receivedAt: Value(DateTime(2026, 12, 10)),
     ));
+    await repository.addIncome(IncomeEntriesCompanion.insert(
+      title: 'Legacy manual membership',
+      incomeType: const Value('membership'),
+      amountMinorUnits: 25000,
+      receivedAt: Value(DateTime(2026, 12, 12)),
+    ));
 
     final summary = await repository.getSummary(
       from: DateTime(2026, 12, 1),
