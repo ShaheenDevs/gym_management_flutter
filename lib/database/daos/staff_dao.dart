@@ -64,6 +64,16 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
     if (staff == null || staff.status != 'active') {
       throw StateError('Choose an active staff member or trainer.');
     }
+    final overlaps = await (select(staffSchedules)..where(
+      (row) =>
+          row.staffId.equals(schedule.staffId.value) &
+          row.status.equals('scheduled') &
+          row.startAt.isSmallerThanValue(end) &
+          row.endAt.isBiggerThanValue(start),
+    )).get();
+    if (overlaps.isNotEmpty) {
+      throw StateError('This staff member already has a shift during that time.');
+    }
     return into(staffSchedules).insert(schedule);
   }
 
