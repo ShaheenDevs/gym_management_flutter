@@ -38,7 +38,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
           children: [
             const _BusinessBackdrop(),
             SafeArea(
-              child: vm.isBusy && vm.summary == null
+              child: vm.isBusy && vm.summary == null && vm.inventoryValuation == null
                   ? const Center(child: CircularProgressIndicator())
                   : Column(
                       children: [
@@ -240,7 +240,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
       padding: const EdgeInsets.all(16),
       children: [
         if (vm.canManageFinance) ...[
-          _SectionHeading(title: 'Operating cash report · ${vm.monthLabel}'),
+          _SectionHeading(title: 'Operating cash report · ${vm.monthLabel}', action: const SizedBox.shrink()),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -268,7 +268,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
             ),
           ),
           const SizedBox(height: 14),
-          _SectionHeading(title: 'Expense breakdown'),
+          _SectionHeading(title: 'Expense breakdown', action: const SizedBox.shrink()),
           if (vm.expenseBreakdown.isEmpty)
             const _EmptyBusinessState('No expense categories have entries in this month.')
           else
@@ -316,7 +316,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
         ],
         if (vm.canManageInventory) ...[
           const SizedBox(height: 14),
-          const _SectionHeading(title: 'Inventory valuation'),
+          const _SectionHeading(title: 'Inventory valuation', action: SizedBox.shrink()),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -451,7 +451,6 @@ class BusinessView extends StackedView<BusinessViewModel> {
               DropdownMenuItem(value: 'personal_training', child: Text('Personal training')),
               DropdownMenuItem(value: 'product_sale', child: Text('Product sale')),
               DropdownMenuItem(value: 'other', child: Text('Other')),
-              DropdownMenuItem(value: 'membership', child: Text('Membership (manual only)')),
             ],
             onChanged: (value) => setState(() => type = value ?? 'other'),
           ),
