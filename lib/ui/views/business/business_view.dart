@@ -1,0 +1,537 @@
+import 'package:flutter/material.dart';
+import 'package:stacked/stacked.dart';
+
+import '../../common/app_theme.dart';
+import 'business_viewmodel.dart';
+
+class BusinessView extends StackedView<BusinessViewModel> {
+  const BusinessView({super.key});
+
+  @override
+  Widget builder(BuildContext context, BusinessViewModel vm, Widget? child) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        extendBodyBehindAppBar: true,
+        appBar: AppBar(
+          title: const Text('Business & Inventory'),
+          bottom: const TabBar(
+            isScrollable: true,
+            tabs: [
+              Tab(icon: Icon(Icons.receipt_long_rounded), text: 'Expenses'),
+              Tab(icon: Icon(Icons.trending_up_rounded), text: 'Income'),
+              Tab(icon: Icon(Icons.inventory_2_rounded), text: 'Inventory'),
+            ],
+          ),
+          actions: [
+            IconButton(
+              tooltip: 'Refresh',
+              onPressed: vm.isBusy ? null : vm.initialise,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
+        ),
+        body: Stack(
+          children: [
+            const _BusinessBackdrop(),
+            SafeArea(
+              child: vm.isBusy && vm.summary == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : Column(
+                      children: [
+                        if (vm.errorMessage != null)
+                          Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Text(vm.errorMessage!,
+                                style: const TextStyle(color: Colors.red)),
+                          ),
+                        if (vm.successMessage != null)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                            child: Text(vm.successMessage!,
+                                style: TextStyle(color: dark ? Colors.greenAccent : Colors.green)),
+                          ),
+                        if (vm.summary != null) _SummaryStrip(vm: vm),
+                        Expanded(
+                          child: TabBarView(
+                            children: [
+                              _expensesTab(context, vm),
+                              _incomeTab(context, vm),
+                              _inventoryTab(context, vm),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _expensesTab(BuildContext context, BusinessViewModel vm) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _SectionHeading(
+          title: 'Monthly expenses',
+          action: Wrap(spacing: 8, children: [
+            OutlinedButton.icon(
+              onPressed: vm.canManageFinance ? () => _addCategory(context, vm) : null,
+              icon: const Icon(Icons.category_outlined),
+              label: const Text('Category'),
+            ),
+            FilledButton.icon(
+              onPressed: vm.canManageFinance ? () => _addExpense(context, vm) : null,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Add expense'),
+            ),
+          ]),
+        ),
+        if (vm.expenses.isEmpty)
+          const _EmptyBusinessState('No expenses recorded for this month.')
+        else
+          ...vm.expenses.map((expense) => Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFF8DCE9),
+                    child: Icon(Icons.south_west_rounded, color: Color(0xFFAA5478)),
+                  ),
+                  title: Text(expense.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text('${vm.categoryName(expense.categoryId)} • ${expense.paymentMethod} • ${_date(expense.spentAt)}${expense.vendor == null ? '' : ' • ${expense.vendor}'}'),
+                  isThreeLine: expense.vendor != null,
+                  trailing: Text(_money(expense.amountMinorUnits),
+                      style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB65F76))),
+                ),
+              )),
+      ],
+    );
+  }
+
+  Widget _incomeTab(BuildContext context, BusinessViewModel vm) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _SectionHeading(
+          title: 'Monthly income',
+          action: FilledButton.icon(
+            onPressed: vm.canManageFinance ? () => _addIncome(context, vm) : null,
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Add income'),
+          ),
+        ),
+        if (vm.incomeEntries.isEmpty)
+          const _EmptyBusinessState('No income entries recorded for this month.')
+        else
+          ...vm.incomeEntries.map((entry) => Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFDDF3E9),
+                    child: Icon(Icons.north_east_rounded, color: Color(0xFF398A68)),
+                  ),
+                  title: Text(entry.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text('${entry.incomeType.replaceAll('_', ' ')} • ${entry.paymentMethod} • ${_date(entry.receivedAt)}'),
+                  trailing: Text(_money(entry.amountMinorUnits),
+                      style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF398A68))),
+                ),
+              )),
+        const SizedBox(height: 12),
+        const Text('Membership subscription payments remain in the Payments ledger. Add only other income here to avoid double counting.',
+            style: TextStyle(fontSize: 12, color: AppTheme.mutedInk)),
+      ],
+    );
+  }
+
+  Widget _inventoryTab(BuildContext context, BusinessViewModel vm) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _SectionHeading(
+          title: 'Stock & supplies',
+          action: FilledButton.icon(
+            onPressed: vm.canManageInventory ? () => _addItem(context, vm) : null,
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('New item'),
+          ),
+        ),
+        if (vm.lowStockItems.isNotEmpty)
+          Card(
+            color: const Color(0xFFFFE8D7),
+            child: ListTile(
+              leading: const Icon(Icons.warning_amber_rounded, color: Color(0xFF9A5A24)),
+              title: Text('${vm.lowStockItems.length} item(s) at or below reorder level',
+                  style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF7B481F))),
+              subtitle: Text(vm.lowStockItems.map((item) => item.name).join(', '),
+                  style: const TextStyle(color: Color(0xFF7B481F))),
+            ),
+          ),
+        if (vm.inventoryItems.isEmpty)
+          const _EmptyBusinessState('No inventory items yet. Add equipment or sale products.')
+        else
+          ...vm.inventoryItems.map((item) => Card(
+                child: ExpansionTile(
+                  leading: CircleAvatar(
+                    backgroundColor: item.quantity <= item.reorderLevel
+                        ? const Color(0xFFFFE8D7)
+                        : const Color(0xFFE1E6FF),
+                    child: Icon(Icons.inventory_2_rounded,
+                        color: item.quantity <= item.reorderLevel
+                            ? const Color(0xFF9A5A24)
+                            : AppTheme.blue),
+                  ),
+                  title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text('Stock: ${item.quantity} ${item.unit} • Reorder at: ${item.reorderLevel}'),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text('Cost: ${_money(item.costPerUnitMinorUnits)} each\nSale: ${_money(item.sellingPriceMinorUnits)} each')),
+                          OutlinedButton.icon(
+                            onPressed: vm.canManageInventory ? () => _adjustStock(context, vm, item.id) : null,
+                            icon: const Icon(Icons.swap_vert_rounded),
+                            label: const Text('Adjust stock'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              )),
+      ],
+    );
+  }
+
+  Future<void> _addCategory(BuildContext context, BusinessViewModel vm) async {
+    final name = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('New expense category'),
+        content: TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'Category name')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, name.text), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (result != null && result.trim().isNotEmpty) {
+      await _run(context, () => vm.addCategory(result));
+    }
+  }
+
+  Future<void> _addExpense(BuildContext context, BusinessViewModel vm) async {
+    final title = TextEditingController();
+    final amount = TextEditingController();
+    final vendor = TextEditingController();
+    final notes = TextEditingController();
+    int? categoryId;
+    String method = 'cash';
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
+        title: const Text('Record expense'),
+        content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: title, decoration: const InputDecoration(labelText: 'Expense title')),
+          const SizedBox(height: 10),
+          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount (PKR)')),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<int?>(
+            initialValue: categoryId,
+            decoration: const InputDecoration(labelText: 'Category'),
+            items: [
+              const DropdownMenuItem<int?>(value: null, child: Text('Uncategorised')),
+              ...vm.categories.map((c) => DropdownMenuItem<int?>(value: c.id, child: Text(c.name))),
+            ],
+            onChanged: (value) => setState(() => categoryId = value),
+          ),
+          const SizedBox(height: 10),
+          _methodDropdown(method, (value) => setState(() => method = value)),
+          const SizedBox(height: 10),
+          TextField(controller: vendor, decoration: const InputDecoration(labelText: 'Vendor (optional)')),
+          const SizedBox(height: 10),
+          TextField(controller: notes, decoration: const InputDecoration(labelText: 'Notes (optional)')),
+        ]))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save expense')),
+        ],
+      )),
+    );
+    if (saved == true) {
+      final parsed = _minor(amount.text);
+      if (title.text.trim().isEmpty || parsed == null || parsed <= 0) {
+        _message(context, 'Enter a title and a valid positive amount.');
+        return;
+      }
+      await _run(context, () => vm.addExpense(
+        title: title.text, amountMinorUnits: parsed, categoryId: categoryId,
+        paymentMethod: method, vendor: vendor.text, notes: notes.text,
+      ));
+    }
+  }
+
+  Future<void> _addIncome(BuildContext context, BusinessViewModel vm) async {
+    final title = TextEditingController();
+    final amount = TextEditingController();
+    final reference = TextEditingController();
+    String type = 'other';
+    String method = 'cash';
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
+        title: const Text('Record income'),
+        content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: title, decoration: const InputDecoration(labelText: 'Income title')),
+          const SizedBox(height: 10),
+          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount (PKR)')),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            initialValue: type,
+            decoration: const InputDecoration(labelText: 'Income type'),
+            items: const [
+              DropdownMenuItem(value: 'personal_training', child: Text('Personal training')),
+              DropdownMenuItem(value: 'product_sale', child: Text('Product sale')),
+              DropdownMenuItem(value: 'other', child: Text('Other')),
+              DropdownMenuItem(value: 'membership', child: Text('Membership (manual only)')),
+            ],
+            onChanged: (value) => setState(() => type = value ?? 'other'),
+          ),
+          const SizedBox(height: 10),
+          _methodDropdown(method, (value) => setState(() => method = value)),
+          const SizedBox(height: 10),
+          TextField(controller: reference, decoration: const InputDecoration(labelText: 'Reference (optional)')),
+        ]))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save income')),
+        ],
+      )),
+    );
+    if (saved == true) {
+      final parsed = _minor(amount.text);
+      if (title.text.trim().isEmpty || parsed == null || parsed <= 0) {
+        _message(context, 'Enter a title and a valid positive amount.');
+        return;
+      }
+      await _run(context, () => vm.addIncome(
+        title: title.text, incomeType: type, amountMinorUnits: parsed,
+        paymentMethod: method, reference: reference.text,
+      ));
+    }
+  }
+
+  Future<void> _addItem(BuildContext context, BusinessViewModel vm) async {
+    final name = TextEditingController();
+    final unit = TextEditingController(text: 'pcs');
+    final quantity = TextEditingController(text: '0');
+    final reorder = TextEditingController(text: '0');
+    final cost = TextEditingController(text: '0');
+    final selling = TextEditingController(text: '0');
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Add inventory item'),
+        content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: name, decoration: const InputDecoration(labelText: 'Item name')),
+          TextField(controller: unit, decoration: const InputDecoration(labelText: 'Unit (pcs, kg, bottle...)')),
+          TextField(controller: quantity, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Opening quantity')),
+          TextField(controller: reorder, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Reorder level')),
+          TextField(controller: cost, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Cost per unit (PKR)')),
+          TextField(controller: selling, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Selling price per unit (PKR)')),
+        ]))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save item')),
+        ],
+      ),
+    );
+    if (saved == true) {
+      final q = int.tryParse(quantity.text);
+      final r = int.tryParse(reorder.text);
+      final c = _minor(cost.text);
+      final s = _minor(selling.text);
+      if (name.text.trim().isEmpty || q == null || r == null || q < 0 || r < 0 || c == null || s == null || c < 0 || s < 0) {
+        _message(context, 'Enter valid item details and non-negative quantities/prices.');
+        return;
+      }
+      await _run(context, () => vm.addInventoryItem(
+        name: name.text, unit: unit.text, quantity: q, reorderLevel: r,
+        costMinorUnits: c, sellingMinorUnits: s,
+      ));
+    }
+  }
+
+  Future<void> _adjustStock(BuildContext context, BusinessViewModel vm, int itemId) async {
+    final quantity = TextEditingController(text: '1');
+    final notes = TextEditingController();
+    String type = 'purchase';
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(builder: (context, setState) => AlertDialog(
+        title: const Text('Adjust stock'),
+        content: SizedBox(width: 400, child: Column(mainAxisSize: MainAxisSize.min, children: [
+          DropdownButtonFormField<String>(
+            initialValue: type,
+            decoration: const InputDecoration(labelText: 'Movement type'),
+            items: const [
+              DropdownMenuItem(value: 'purchase', child: Text('Purchase / stock in')),
+              DropdownMenuItem(value: 'sale', child: Text('Sale / stock out')),
+              DropdownMenuItem(value: 'damaged', child: Text('Damaged / stock out')),
+              DropdownMenuItem(value: 'adjustment', child: Text('Adjustment (+ or -)')),
+            ],
+            onChanged: (value) => setState(() => type = value ?? 'purchase'),
+          ),
+          TextField(controller: quantity, keyboardType: const TextInputType.numberWithOptions(signed: true), decoration: const InputDecoration(labelText: 'Quantity change (use negative for stock out)')),
+          TextField(controller: notes, decoration: const InputDecoration(labelText: 'Notes (optional)')),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save movement')),
+        ],
+      )),
+    );
+    if (saved == true) {
+      final change = int.tryParse(quantity.text);
+      final validSign = type == 'purchase' ? (change != null && change > 0)
+          : type == 'adjustment' ? (change != null && change != 0)
+          : (change != null && change < 0);
+      if (!validSign) {
+        _message(context, 'Use a positive quantity for purchases and a negative quantity for sales/damaged stock.');
+        return;
+      }
+      await _run(context, () => vm.adjustStock(
+        itemId: itemId, quantityChange: change!, movementType: type, notes: notes.text,
+      ));
+    }
+  }
+
+  Future<void> _run(BuildContext context, Future<void> Function() action) async {
+    try {
+      await action();
+      if (context.mounted) _message(context, 'Saved successfully.');
+    } catch (error) {
+      if (context.mounted) _message(context, 'Could not save: ${error.toString()}');
+    }
+  }
+
+  void _message(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  BusinessViewModel viewModelBuilder(BuildContext context) => BusinessViewModel();
+
+  @override
+  void onViewModelReady(BusinessViewModel viewModel) => viewModel.initialise();
+}
+
+class _SummaryStrip extends StatelessWidget {
+  const _SummaryStrip({required this.vm});
+  final BusinessViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = vm.summary!;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+      child: Wrap(spacing: 8, runSpacing: 8, children: [
+        _SummaryCard(label: 'Income this month', value: _money(summary.incomeMinorUnits), color: const Color(0xFF5FAE8C)),
+        _SummaryCard(label: 'Expenses this month', value: _money(summary.expenseMinorUnits), color: const Color(0xFFD77D9D)),
+        _SummaryCard(label: 'Net operating', value: _money(summary.netMinorUnits), color: summary.netMinorUnits >= 0 ? const Color(0xFF648FD4) : const Color(0xFFBE754F)),
+      ]),
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.label, required this.value, required this.color});
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 190,
+    child: Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: const TextStyle(fontSize: 11, color: AppTheme.mutedInk)),
+          const SizedBox(height: 5),
+          Text(value, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: color)),
+        ]),
+      ),
+    ),
+  );
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({required this.title, required this.action});
+  final String title;
+  final Widget action;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [
+      Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+      action,
+    ]),
+  );
+}
+
+class _EmptyBusinessState extends StatelessWidget {
+  const _EmptyBusinessState(this.message);
+  final String message;
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(22),
+      child: Center(child: Text(message, textAlign: TextAlign.center)),
+    ),
+  );
+}
+
+class _BusinessBackdrop extends StatelessWidget {
+  const _BusinessBackdrop();
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: dark
+              ? const [Color(0xFF211D3B), Color(0xFF332442), Color(0xFF202D4C)]
+              : const [Color(0xFFD9D2FF), Color(0xFFF4D5F0), Color(0xFFD5E3FF)],
+        ),
+      ),
+      child: const SizedBox.expand(),
+    );
+  }
+}
+
+Widget _methodDropdown(String value, ValueChanged<String> onChanged) =>
+    DropdownButtonFormField<String>(
+      initialValue: value,
+      decoration: const InputDecoration(labelText: 'Payment method'),
+      items: const [
+        DropdownMenuItem(value: 'cash', child: Text('Cash')),
+        DropdownMenuItem(value: 'card', child: Text('Card')),
+        DropdownMenuItem(value: 'bank_transfer', child: Text('Bank transfer')),
+        DropdownMenuItem(value: 'online', child: Text('Online')),
+      ],
+      onChanged: (next) => onChanged(next ?? 'cash'),
+    );
+
+int? _minor(String value) {
+  final parsed = double.tryParse(value.trim());
+  if (parsed == null || !parsed.isFinite) return null;
+  return (parsed * 100).round();
+}
+
+String _money(int minor) => 'PKR ${(minor / 100).toStringAsFixed(2)}';
+String _date(DateTime value) => '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
