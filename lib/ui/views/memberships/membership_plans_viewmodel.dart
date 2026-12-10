@@ -43,6 +43,7 @@ class MembershipPlansViewModel extends BaseViewModel {
     required int priceMinorUnits,
     String? description,
   }) async {
+    if (!canManage) throw StateError('Plan management is not permitted.');
     await _repository.addPlan(
       MembershipPlansCompanion.insert(
         name: name.trim(),
@@ -64,6 +65,7 @@ class MembershipPlansViewModel extends BaseViewModel {
     required int priceMinorUnits,
     String? description,
   }) async {
+    if (!canManage) throw StateError('Plan management is not permitted.');
     await _repository.updatePlan(
       plan.copyWith(
         name: name.trim(),
@@ -78,6 +80,7 @@ class MembershipPlansViewModel extends BaseViewModel {
   }
 
   Future<void> setActive(MembershipPlan plan, bool isActive) async {
+    if (!canManage) throw StateError('Plan management is not permitted.');
     await _repository.setPlanActive(plan.id, isActive);
     await initialise();
   }
