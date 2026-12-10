@@ -232,7 +232,12 @@ class OperationsView extends StackedView<OperationsViewModel> {
               title: const Text('Offline reminder centre', style: TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text(
                 '${vm.unreadCount} unread • ${vm.notifications.length} active reminders\n'
-                'Generated from memberships, invoices, birthdays, low stock and equipment maintenance.',
+                'Future reminders are scheduled on this device and restored after reboot.',
+              ),
+              trailing: TextButton.icon(
+                onPressed: vm.requestPhoneNotificationPermission,
+                icon: const Icon(Icons.notifications_outlined),
+                label: const Text('Enable phone alerts'),
               ),
             ),
           ),
