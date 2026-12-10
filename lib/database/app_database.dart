@@ -196,6 +196,14 @@ class Payments extends Table {
 }
 
 @TableIndex(name: 'attendance_check_in_idx', columns: {#checkInAt})
+class Refunds extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get paymentId => integer().references(Payments, #id, onDelete: KeyAction.restrict)();
+  IntColumn get amountMinorUnits => integer()();
+  TextColumn get reason => text()();
+  DateTimeColumn get processedAt => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+}
 class AttendanceRecords extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -225,6 +233,7 @@ class AttendanceRecords extends Table {
     Invoices,
     Payments,
     AttendanceRecords,
+    Refunds,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -234,7 +243,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -249,6 +258,9 @@ class AppDatabase extends _$AppDatabase {
             await migrator.createTable(invoices);
             await migrator.addColumn(payments, payments.invoiceId);
             await migrator.addColumn(payments, payments.receiptNumber);
+          }
+          if (from < 4) {
+            await migrator.createTable(refunds);
           }
         },
         beforeOpen: (OpeningDetails details) async {
