@@ -11,6 +11,7 @@ import 'daos/attendance_dao.dart';
 import 'daos/staff_dao.dart';
 import 'daos/fitness_dao.dart';
 import 'daos/business_dao.dart';
+import 'daos/operations_dao.dart';
 
 part 'app_database.g.dart';
 
@@ -416,8 +417,56 @@ class InventoryMovements extends Table {
   DateTimeColumn get occurredAt => dateTime().clientDefault(DateTime.now)();
 }
 
+
+class GymEquipment extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get category => text().withDefault(const Constant('General'))();
+  TextColumn get brand => text().nullable()();
+  TextColumn get model => text().nullable()();
+  TextColumn get serialNumber => text().nullable()();
+  DateTimeColumn get purchaseDate => dateTime().nullable()();
+  IntColumn get purchaseCostMinorUnits => integer().withDefault(const Constant(0))();
+  DateTimeColumn get warrantyEndDate => dateTime().nullable()();
+  TextColumn get condition => text().withDefault(const Constant('good'))();
+  TextColumn get status => text().withDefault(const Constant('active'))();
+  TextColumn get location => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+}
+
+@TableIndex(name: 'equipment_maintenance_equipment_date_idx', columns: {#equipmentId, #performedAt})
+class EquipmentMaintenance extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get equipmentId => integer().references(GymEquipment, #id, onDelete: KeyAction.restrict)();
+  TextColumn get maintenanceType => text()();
+  TextColumn get description => text()();
+  IntColumn get costMinorUnits => integer().withDefault(const Constant(0))();
+  TextColumn get performedBy => text().nullable()();
+  DateTimeColumn get performedAt => dateTime()();
+  DateTimeColumn get nextDueAt => dateTime().nullable()();
+  TextColumn get status => text().withDefault(const Constant('scheduled'))();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+}
+
+@TableIndex(name: 'local_notifications_scheduled_idx', columns: {#scheduledAt})
+class LocalNotifications extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get uniqueKey => text().unique()();
+  TextColumn get notificationType => text()();
+  TextColumn get title => text()();
+  TextColumn get message => text()();
+  DateTimeColumn get scheduledAt => dateTime()();
+  TextColumn get entityType => text().nullable()();
+  IntColumn get entityId => integer().nullable()();
+  DateTimeColumn get readAt => dateTime().nullable()();
+  DateTimeColumn get dismissedAt => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+}
+
 @DriftDatabase(
-  daos: [MemberDao, MembershipPlanDao, SubscriptionDao, PaymentDao, AttendanceDao, StaffDao, FitnessDao, BusinessDao],
+  daos: [MemberDao, MembershipPlanDao, SubscriptionDao, PaymentDao, AttendanceDao, StaffDao, FitnessDao, BusinessDao, OperationsDao],
   tables: [
     UserAccounts,
     GymSettings,
@@ -443,6 +492,9 @@ class InventoryMovements extends Table {
     IncomeEntries,
     InventoryItems,
     InventoryMovements,
+    GymEquipment,
+    EquipmentMaintenance,
+    LocalNotifications,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -452,7 +504,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -502,6 +554,11 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from >= 8 && from < 10) {
             await migrator.addColumn(inventoryMovements, inventoryMovements.purchaseCostTotalMinorUnits);
+          }
+          if (from < 11) {
+            await migrator.createTable(gymEquipment);
+            await migrator.createTable(equipmentMaintenance);
+            await migrator.createTable(localNotifications);
           }
         },
         beforeOpen: (OpeningDetails details) async {
