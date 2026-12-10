@@ -534,4 +534,6 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added a permission-gated Trainers & Staff dashboard entry using the existing manageStaff permission.
 - Added a three-tab Trainers & Staff workspace for profiles, shift schedules, and salary payments, including profile create/edit/activate/deactivate, schedule creation, and salary payment recording.
 - Added database schema/migration assertions and repository tests for staff filters, inactive-staff schedule rejection, shift-time validation, and salary-payment validation.
+- Added a salary overview with total recorded payments, active monthly payroll, and payment count; added date-range filters to both schedule and salary history screens, with refresh preserving selected ranges. The selected end date includes the full day.
+- Corrected the staff validation tests to assert synchronous validation exceptions correctly. CI for commit `508d44aa9cc3c04400ebee8163c2270d20eec34b` passed Flutter code generation, analysis, and automated tests; APK build remains intentionally ignored as a blocker.
 - Android APK build is intentionally not a blocker per owner instruction. Phase 6 is in progress pending Flutter code generation, analysis, automated tests, and follow-up workflow improvements.
