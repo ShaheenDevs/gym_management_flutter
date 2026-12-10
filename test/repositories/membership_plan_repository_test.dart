@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
@@ -83,6 +84,24 @@ void main() {
     );
     await expectLater(
       repository.addPlan(plan(price: -1)),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects invalid update values and invalid currency codes', () async {
+    final id = await repository.addPlan(plan());
+    final existing = (await repository.getPlanById(id))!;
+    await expectLater(repository.updatePlan(existing.copyWith(name: '  ')), throwsArgumentError);
+    await expectLater(repository.updatePlan(existing.copyWith(durationDays: 0)), throwsArgumentError);
+    await expectLater(repository.updatePlan(existing.copyWith(priceMinorUnits: -1)), throwsArgumentError);
+    await expectLater(repository.updatePlan(existing.copyWith(currencyCode: 'US')), throwsArgumentError);
+    await expectLater(
+      repository.addPlan(MembershipPlansCompanion.insert(
+        name: 'Invalid currency',
+        durationDays: 30,
+        priceMinorUnits: 100,
+        currencyCode: const Value('US'),
+      )),
       throwsArgumentError,
     );
   });
