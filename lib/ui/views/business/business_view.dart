@@ -428,7 +428,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
         return;
       }
       await _run(context, () => vm.adjustStock(
-        itemId: itemId, quantityChange: change!, movementType: type, notes: notes.text,
+        itemId: itemId, quantityChange: change, movementType: type, notes: notes.text,
       ));
     }
   }
