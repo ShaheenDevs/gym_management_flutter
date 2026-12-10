@@ -12,6 +12,7 @@ import '../members/members_view.dart';
 import '../memberships/membership_plans_view.dart';
 import '../finance/finance_view.dart';
 import '../attendance/attendance_view.dart';
+import '../staff/staff_view.dart';
 import 'dashboard_viewmodel.dart';
 
 class DashboardView extends StackedView<DashboardViewModel> {
@@ -85,6 +86,17 @@ class DashboardView extends StackedView<DashboardViewModel> {
                 );
               },
               icon: const Icon(Icons.receipt_long_rounded),
+            ),
+          if (locator<AuthSessionService>()
+              .can(AppPermission.manageStaff))
+            IconButton(
+              tooltip: 'Trainers & staff',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const StaffView()),
+                );
+              },
+              icon: const Icon(Icons.badge_rounded),
             ),
           if (locator<AuthSessionService>()
               .can(AppPermission.markAttendance))
