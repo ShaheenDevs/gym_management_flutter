@@ -8,6 +8,7 @@ import 'daos/membership_plan_dao.dart';
 import 'daos/subscription_dao.dart';
 import 'daos/payment_dao.dart';
 import 'daos/attendance_dao.dart';
+import 'daos/staff_dao.dart';
 
 part 'app_database.g.dart';
 
@@ -230,8 +231,50 @@ class AttendanceRecords extends Table {
   TextColumn get notes => text().nullable()();
 }
 
+
+class StaffProfiles extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get fullName => text()();
+  TextColumn get staffType => text()(); // trainer or staff
+  TextColumn get designation => text()();
+  TextColumn get phone => text()();
+  TextColumn get email => text().nullable()();
+  IntColumn get monthlySalaryMinorUnits => integer().withDefault(const Constant(0))();
+  DateTimeColumn get joiningDate => dateTime()();
+  TextColumn get status => text().withDefault(const Constant('active'))();
+  TextColumn get notes => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+}
+
+@TableIndex(name: 'staff_schedules_staff_start_idx', columns: {#staffId, #startAt})
+class StaffSchedules extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get staffId => integer().references(StaffProfiles, #id, onDelete: KeyAction.restrict)();
+  TextColumn get title => text()();
+  DateTimeColumn get startAt => dateTime()();
+  DateTimeColumn get endAt => dateTime()();
+  TextColumn get status => text().withDefault(const Constant('scheduled'))();
+  TextColumn get notes => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+}
+
+@TableIndex(name: 'staff_salary_staff_paid_idx', columns: {#staffId, #paidAt})
+class StaffSalaryPayments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get staffId => integer().references(StaffProfiles, #id, onDelete: KeyAction.restrict)();
+  DateTimeColumn get periodStart => dateTime()();
+  DateTimeColumn get periodEnd => dateTime()();
+  IntColumn get amountMinorUnits => integer()();
+  TextColumn get paymentMethod => text().withDefault(const Constant('cash'))();
+  TextColumn get reference => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  DateTimeColumn get paidAt => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+}
+
 @DriftDatabase(
-  daos: [MemberDao, MembershipPlanDao, SubscriptionDao, PaymentDao, AttendanceDao],
+  daos: [MemberDao, MembershipPlanDao, SubscriptionDao, PaymentDao, AttendanceDao, StaffDao],
   tables: [
     UserAccounts,
     GymSettings,
@@ -242,6 +285,9 @@ class AttendanceRecords extends Table {
     Payments,
     AttendanceRecords,
     Refunds,
+    StaffProfiles,
+    StaffSchedules,
+    StaffSalaryPayments,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -251,7 +297,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -272,6 +318,11 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 5) {
             await migrator.addColumn(subscriptions, subscriptions.renewedFromSubscriptionId);
+          }
+          if (from < 6) {
+            await migrator.createTable(staffProfiles);
+            await migrator.createTable(staffSchedules);
+            await migrator.createTable(staffSalaryPayments);
           }
         },
         beforeOpen: (OpeningDetails details) async {
