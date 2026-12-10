@@ -61,11 +61,21 @@ class PaymentDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<int> getInvoicePaidTotal(int invoiceId) async {
-    final total = payments.amountMinorUnits.sum();
-    final query = selectOnly(payments)
-      ..addColumns([total])
+    final paidTotal = payments.amountMinorUnits.sum();
+    final paidQuery = selectOnly(payments)
+      ..addColumns([paidTotal])
       ..where(payments.invoiceId.equals(invoiceId) &
           payments.status.equals('completed'));
-    return (await query.getSingle()).read(total) ?? 0;
+    final grossPaid = (await paidQuery.getSingle()).read(paidTotal) ?? 0;
+
+    final refundTotal = refunds.amountMinorUnits.sum();
+    final refundQuery = selectOnly(refunds).join([
+      innerJoin(payments, payments.id.equalsExp(refunds.paymentId)),
+    ])
+      ..addColumns([refundTotal])
+      ..where(payments.invoiceId.equals(invoiceId) &
+          payments.status.equals('completed'));
+    final refunded = (await refundQuery.getSingle()).read(refundTotal) ?? 0;
+    return grossPaid - refunded;
   }
 }
