@@ -70,6 +70,127 @@ void main() {
     expect(summary.netMinorUnits, 40000);
   });
 
+  test('cash report includes membership collections and refunds exactly once', () async {
+    final memberId = await database.into(database.members).insert(
+      MembersCompanion.insert(
+        memberCode: 'M-REPORT-01',
+        fullName: 'Report Member',
+        phone: '03000000001',
+        registrationDate: DateTime(2026, 12, 1),
+      ),
+    );
+    final planId = await database.into(database.membershipPlans).insert(
+      MembershipPlansCompanion.insert(
+        name: 'Monthly',
+        durationDays: 30,
+        priceMinorUnits: 100000,
+      ),
+    );
+    final subscriptionId = await database.into(database.subscriptions).insert(
+      SubscriptionsCompanion.insert(
+        memberId: memberId,
+        planId: planId,
+        startDate: DateTime(2026, 12, 1),
+        endDate: DateTime(2026, 12, 31),
+        priceMinorUnits: 100000,
+      ),
+    );
+    final invoiceId = await database.into(database.invoices).insert(
+      InvoicesCompanion.insert(
+        invoiceNumber: 'INV-REPORT-01',
+        memberId: memberId,
+        subscriptionId: subscriptionId,
+        amountMinorUnits: 100000,
+        issuedAt: Value(DateTime(2026, 12, 1)),
+      ),
+    );
+    final paymentId = await database.into(database.payments).insert(
+      PaymentsCompanion.insert(
+        memberId: memberId,
+        invoiceId: Value(invoiceId),
+        subscriptionId: Value(subscriptionId),
+        amountMinorUnits: 50000,
+        paidAt: Value(DateTime(2026, 12, 15)),
+      ),
+    );
+    await database.into(database.refunds).insert(
+      RefundsCompanion.insert(
+        paymentId: paymentId,
+        amountMinorUnits: 5000,
+        reason: 'Partial refund',
+        processedAt: Value(DateTime(2026, 12, 20)),
+      ),
+    );
+    await repository.addIncome(IncomeEntriesCompanion.insert(
+      title: 'PT session',
+      incomeType: const Value('personal_training'),
+      amountMinorUnits: 10000,
+      receivedAt: Value(DateTime(2026, 12, 10)),
+    ));
+
+    final summary = await repository.getSummary(
+      from: DateTime(2026, 12, 1),
+      to: DateTime(2027, 1, 1),
+    );
+    expect(summary.membershipCollectionsMinorUnits, 50000);
+    expect(summary.refundsMinorUnits, 5000);
+    expect(summary.otherIncomeMinorUnits, 10000);
+    expect(summary.incomeMinorUnits, 55000);
+  });
+
+  test('groups expenses by category in descending amount order', () async {
+    final rentId = await repository.addExpenseCategory('Rent');
+    final utilitiesId = await repository.addExpenseCategory('Utilities');
+    await repository.addExpense(ExpensesCompanion.insert(
+      title: 'Electricity',
+      categoryId: Value(utilitiesId),
+      amountMinorUnits: 15000,
+      spentAt: Value(DateTime(2026, 12, 5)),
+    ));
+    await repository.addExpense(ExpensesCompanion.insert(
+      title: 'Gym rent',
+      categoryId: Value(rentId),
+      amountMinorUnits: 45000,
+      spentAt: Value(DateTime(2026, 12, 6)),
+    ));
+    await repository.addExpense(ExpensesCompanion.insert(
+      title: 'Misc',
+      amountMinorUnits: 5000,
+      spentAt: Value(DateTime(2026, 12, 7)),
+    ));
+
+    final breakdown = await repository.getExpenseBreakdown(
+      from: DateTime(2026, 12, 1),
+      to: DateTime(2027, 1, 1),
+    );
+    expect(breakdown.map((row) => row.categoryName).toList(),
+        ['Rent', 'Utilities', 'Uncategorised']);
+    expect(breakdown.map((row) => row.amountMinorUnits).toList(),
+        [45000, 15000, 5000]);
+  });
+
+  test('values current stock at cost and retail prices', () async {
+    await repository.addInventoryItem(InventoryItemsCompanion.insert(
+      name: 'Bottle',
+      quantity: const Value(4),
+      costPerUnitMinorUnits: const Value(10000),
+      sellingPriceMinorUnits: const Value(15000),
+    ));
+    await repository.addInventoryItem(InventoryItemsCompanion.insert(
+      name: 'Towel',
+      quantity: const Value(3),
+      costPerUnitMinorUnits: const Value(5000),
+      sellingPriceMinorUnits: const Value(8000),
+    ));
+
+    final valuation = await repository.getInventoryValuation();
+    expect(valuation.itemCount, 2);
+    expect(valuation.totalUnits, 7);
+    expect(valuation.costValueMinorUnits, 55000);
+    expect(valuation.retailValueMinorUnits, 84000);
+    expect(valuation.potentialMarginMinorUnits, 29000);
+  });
+
   test('rejects zero or negative expense and income amounts', () {
     expect(
       () => repository.addExpense(ExpensesCompanion.insert(
