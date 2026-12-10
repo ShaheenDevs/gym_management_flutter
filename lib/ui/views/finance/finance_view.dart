@@ -35,6 +35,9 @@ class FinanceView extends StackedView<FinanceViewModel> {
               ? const Center(child: CircularProgressIndicator())
               : vm.errorMessage != null ? Center(child: Text(vm.errorMessage!))
               : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
+                  _heading(context, 'COLLECTION SUMMARY'),
+                  _collectionSummary(vm),
+                  const SizedBox(height: 18),
                   _heading(context, 'SUBSCRIPTIONS'),
                   if (vm.subscriptions.isEmpty) const _EmptyPanel('No subscriptions created yet.'),
                   ...vm.subscriptions.map((s) => Card(
@@ -366,6 +369,58 @@ class _EmptyPanel extends StatelessWidget {
     child: Padding(padding: const EdgeInsets.all(18), child: Text(text, textAlign: TextAlign.center)),
   );
 }
+
+
+Widget _collectionSummary(FinanceViewModel vm) {
+  final now = DateTime.now();
+  final monthPayments = vm.payments.where((payment) =>
+      payment.status == 'completed' &&
+      payment.paidAt.year == now.year &&
+      payment.paidAt.month == now.month);
+  final monthRefunds = vm.refunds.where((refund) =>
+      refund.processedAt.year == now.year &&
+      refund.processedAt.month == now.month);
+  final collected = monthPayments.fold<int>(0, (sum, payment) => sum + payment.amountMinorUnits);
+  final refunded = monthRefunds.fold<int>(0, (sum, refund) => sum + refund.amountMinorUnits);
+  var outstanding = 0;
+  for (final invoice in vm.invoices) {
+    final invoicePayments = vm.payments.where((payment) =>
+        payment.invoiceId == invoice.id && payment.status == 'completed');
+    final gross = invoicePayments.fold<int>(0, (sum, payment) => sum + payment.amountMinorUnits);
+    final refundTotal = vm.refunds.where((refund) =>
+        invoicePayments.any((payment) => payment.id == refund.paymentId))
+        .fold<int>(0, (sum, refund) => sum + refund.amountMinorUnits);
+    final due = invoice.amountMinorUnits - invoice.discountMinorUnits - gross + refundTotal;
+    if (due > 0) outstanding += due;
+  }
+  final net = collected - refunded;
+  return Card(
+    color: Colors.white.withValues(alpha: .78),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          _summaryLine('This month collected', _money(collected)),
+          _summaryLine('This month refunded', _money(refunded)),
+          const Divider(height: 18),
+          _summaryLine('Net collections this month', _money(net), strong: true),
+          _summaryLine('Outstanding invoices', _money(outstanding), strong: true),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _summaryLine(String label, String value, {bool strong = false}) =>
+    Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: TextStyle(fontWeight: strong ? FontWeight.w800 : FontWeight.w500))),
+          Text(value, style: TextStyle(fontWeight: FontWeight.w900)),
+        ],
+      ),
+    );
 
 String _money(int minor) => 'PKR ' + (minor / 100).toStringAsFixed(2);
 String _date(DateTime value) => value.day.toString().padLeft(2, '0') + '/' + value.month.toString().padLeft(2, '0') + '/' + value.year.toString();
