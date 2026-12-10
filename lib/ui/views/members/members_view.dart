@@ -441,6 +441,8 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
           phone: _phone.text,
           email: _email.text,
           address: _address.text,
+          gender: _gender,
+          dateOfBirth: _dateOfBirth,
           emergencyContactName: _emergencyName.text,
           emergencyContactPhone: _emergencyPhone.text,
           notes: _notes.text,
