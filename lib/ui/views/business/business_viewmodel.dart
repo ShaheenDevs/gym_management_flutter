@@ -24,6 +24,28 @@ class BusinessViewModel extends BaseViewModel {
   BusinessSummary? summary;
   String? errorMessage;
   String? successMessage;
+  DateTime selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
+
+  String get monthLabel => _monthNames[selectedMonth.month - 1] + ' ${selectedMonth.year}';
+  bool get canAdvanceMonth {
+    final now = DateTime.now();
+    return selectedMonth.year < now.year ||
+        (selectedMonth.year == now.year && selectedMonth.month < now.month);
+  }
+
+  static const _monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  Future<void> changeMonth(int offset) async {
+    final next = DateTime(selectedMonth.year, selectedMonth.month + offset);
+    final now = DateTime.now();
+    final current = DateTime(now.year, now.month);
+    if (next.isAfter(current) || next.year < 2000) return;
+    selectedMonth = next;
+    await initialise();
+  }
 
   bool get canManageFinance =>
       _session.can(AppPermission.manageBusinessFinance);
@@ -39,9 +61,8 @@ class BusinessViewModel extends BaseViewModel {
     setBusy(true);
     errorMessage = null;
     try {
-      final now = DateTime.now();
-      final from = DateTime(now.year, now.month);
-      final to = DateTime(now.year, now.month + 1);
+      final from = selectedMonth;
+      final to = DateTime(selectedMonth.year, selectedMonth.month + 1);
       final results = await Future.wait([
         _repository.getExpenseCategories(),
         _repository.getExpenses(from: from, to: to),
