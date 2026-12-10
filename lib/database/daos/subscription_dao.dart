@@ -24,6 +24,11 @@ class SubscriptionDao extends DatabaseAccessor<AppDatabase>
   Future<Subscription?> getSubscriptionById(int id) =>
       (select(subscriptions)..where((t) => t.id.equals(id))).getSingleOrNull();
 
+  Future<Subscription?> getRenewalFor(int subscriptionId) =>
+      (select(subscriptions)
+            ..where((t) => t.renewedFromSubscriptionId.equals(subscriptionId)))
+          .getSingleOrNull();
+
   Future<int> insertSubscription(SubscriptionsCompanion value) =>
       into(subscriptions).insert(value);
 
