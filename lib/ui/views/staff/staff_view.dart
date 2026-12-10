@@ -249,12 +249,12 @@ class StaffView extends StackedView<StaffViewModel> {
                 context: context,
                 firstDate: DateTime(2000),
                 lastDate: DateTime(2100),
-                initialDateRange: hasRange ? DateTimeRange(start: from!, end: to!) : null,
+                initialDateRange: hasRange ? DateTimeRange(start: from, end: to) : null,
               );
               if (picked != null) onSelected(picked);
             },
             icon: const Icon(Icons.filter_alt_rounded),
-            label: Text(hasRange ? _date(from!) + ' – ' + _date(to!) : 'Filter by date range'),
+            label: Text(hasRange ? _date(from) + ' – ' + _date(to) : 'Filter by date range'),
           ),
         ),
         if (hasRange) ...[
