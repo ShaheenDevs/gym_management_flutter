@@ -511,3 +511,13 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added attendance repository tests for check-in/out, duplicate prevention, archived-member rejection, and member filtering.
 - Added a Stacked Attendance screen with member-code manual check-in and today's attendance list; dashboard navigation is permission-gated by `markAttendance`.
 - Phase 5 is in progress. QR generation/scanning, advanced history filters/reports, CI verification, and owner Android acceptance remain pending.
+
+
+### 2026-12-10 — Phase 5 QR attendance and reporting progress
+- Added QR code generation to each member profile. The QR contains only the member code, not personal details.
+- Added a camera-based QR scanner to the Attendance screen; a scanned code is resolved against the local member database and passed through the same permission and active-member validation as manual check-in.
+- Declared Android camera permission for the scanner.
+- Added attendance date filters, summary metrics (visits, currently inside, checked out), and automated coverage for date-range history filtering.
+- Corrected date-filter semantics so selecting only an end date can retrieve historical records rather than silently limiting the query to today.
+- CI has passed Flutter analysis and tests for the QR/date-filter UI commit; the Android debug build is still running. The newest date-filter regression-test and summary commits are awaiting their own CI results.
+- Phase 5 remains in progress until the latest CI run, Android APK build, and owner-device QR/manual attendance testing are confirmed.
