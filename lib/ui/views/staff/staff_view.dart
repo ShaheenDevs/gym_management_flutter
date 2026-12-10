@@ -60,7 +60,7 @@ class StaffView extends StackedView<StaffViewModel> {
                   : TabBarView(children: [
                       _profiles(context, vm),
                       _schedules(vm),
-                      _salary(vm),
+                      _salary(context, vm),
                     ]),
             ),
           ]),
@@ -151,7 +151,7 @@ class StaffView extends StackedView<StaffViewModel> {
     );
   }
 
-  Widget _salary(StaffViewModel vm) {
+  Widget _salary(BuildContext context, StaffViewModel vm) {
     final totalPaid = vm.salaryPayments.fold<int>(
       0, (total, payment) => total + payment.amountMinorUnits,
     );
