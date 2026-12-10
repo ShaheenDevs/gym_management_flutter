@@ -93,7 +93,7 @@ void main() {
     );
     final updated = await dao.getMemberById(id);
     expect(updated?.gender, 'other');
-    expect(updated?.dateOfBirth, isNull);
+    expect(updated?.dateOfBirth, null);
   });
 
   test('filters active, archived, and all members', () async {
