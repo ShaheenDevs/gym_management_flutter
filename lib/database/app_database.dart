@@ -195,7 +195,6 @@ class Payments extends Table {
   DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
 }
 
-@TableIndex(name: 'attendance_check_in_idx', columns: {#checkInAt})
 class Refunds extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get paymentId => integer().references(Payments, #id, onDelete: KeyAction.restrict)();
@@ -204,6 +203,7 @@ class Refunds extends Table {
   DateTimeColumn get processedAt => dateTime().clientDefault(DateTime.now)();
   DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
 }
+@TableIndex(name: 'attendance_check_in_idx', columns: {#checkInAt})
 class AttendanceRecords extends Table {
   IntColumn get id => integer().autoIncrement()();
 
