@@ -77,7 +77,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [~] Membership plan definitions: create/edit, duration and price validation, activate/deactivate, and local persistence are implemented; discounts and subscription lifecycle operations are scheduled for Phase 4.
 - [~] Subscriptions: member-plan assignments, status lifecycle, date calculation, invoice creation, and linked renewal history are implemented; automated expiry and alerts remain pending CI/owner verification.
 - [~] Payments: partial/full collection, cash/card/bank/online methods, discount snapshots, printable invoice/receipt PDFs, partial/full refunds, refund-aware invoice balances, and a monthly collection/outstanding summary and selectable date-range collections/refunds/net report grouped by payment method are implemented; final verification remains pending.
-- [ ] Attendance: manual/member-ID/QR check-in, check-out, duplicate prevention, history, filters, and reports.
+- [~] Attendance: manual member-code check-in, check-out, duplicate-open-session prevention, archived-member rejection, and today's attendance list are implemented; QR scanning, history filters, and reports remain pending.
 - [ ] Trainers: profiles, specialization, schedules, assigned members, attendance, salary/commission, and payment history.
 - [ ] Workout plans: exercise library, sets/reps/weights/duration/rest, weekly schedules, assignments, and progress history.
 - [ ] Diet plans: meal schedules, food/nutrition details, calorie and macro targets, member assignments, and progress.
@@ -199,8 +199,8 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | 1 | Repository analysis, architecture, project setup, theme, navigation, database design | [x] Android scaffold, glass UI, six-table Drift schema, member DAO/repository, database tests, and successful Android CI build; user confirmed local mobile run |
 | 2 | Dashboard, gym settings, local authentication, roles and permissions | [x] CI passed and owner confirmed login, account creation, sign-out, and role restrictions on Android |
 | 3 | Member management and membership plans | [x] Member CRUD/archive, search/status filters, profile history, plan CRUD/activation, CI, and owner Android verification confirmed |
-| 4 | Subscriptions, payments, invoices, and receipts | [~] Invoice/receipt PDFs, refund management, refund-aware balances, linked subscription renewals, and migration tests added; CI and Android acceptance pending |
-| 5 | Attendance and QR functionality | [ ] Pending |
+| 4 | Subscriptions, payments, invoices, and receipts | [x] Invoice/receipt PDFs, refund management, refund-aware balances, linked renewals, financial reports, CI passed, and owner Android testing confirmed |
+| 5 | Attendance and QR functionality | [~] Manual member-code check-in/out and duplicate prevention implemented; QR scanning, filters, reports, CI and owner verification pending |
 | 6 | Trainers, staff, salaries, and scheduling | [ ] Pending |
 | 7 | Workout plans, diet plans, and fitness progress | [ ] Pending |
 | 8 | Expenses, income, profit calculations, and inventory | [ ] Pending |
@@ -219,7 +219,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | Dashboard and settings | [x] Dashboard and settings UI/ViewModels | [x] Offline summary queries and gym settings persistence | N/A | [x] Repository tests passed in CI |
 | Members and memberships | [x] Member CRUD, status filters, profile/history UI, and plan management UI/ViewModels | [x] Member/history and membership-plan DAO/repositories | N/A | [x] CI passed and owner Android verification confirmed |
 | Subscriptions and payments | [~] Finance screen for subscriptions, invoices, printable PDFs, refunds, and renewal history | [~] Schema v5, invoice/payment/refund DAOs and repositories, transactional refunds, linked renewals | N/A | [~] PDF/refund/renewal tests added; latest CI pending |
-| Attendance | ☐ | ☐ | N/A | ☐ |
+| Attendance | [~] Manual check-in/out screen and ViewModel | [~] Reuses existing attendance_records table; DAO added | N/A | ☐ CI/device verification pending |
 | Remaining modules | ☐ | ☐ | N/A | ☐ |
 
 ## API Documentation
@@ -500,3 +500,14 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added a selectable date-range finance report showing gross collections, refunds, net collections, and payment-method totals. Updated the legacy database migration test to assert the current schema version 5 (commits `5766ec8`, `a12ec6f`).
 
 - Renewal safety: the repository now rejects a second renewal for the same source subscription, and the subscription repository test covers duplicate-renewal rejection (commits `098cbdf`, `d217b93`, `c817791`).
+
+
+### 2026-12-10 — Phase 4 owner acceptance and Phase 5 attendance foundation
+- Owner confirmed Phase 4 Android testing is complete. Phase 4 is accepted.
+- Verified GitHub Actions run `48518693036` completed successfully on commit `56ff6cf878d80aa039d84af275b5d1f92a8a8aa3`: code generation, Flutter analysis, all automated tests, Android debug APK build, and artifact upload passed.
+- Started Phase 5 using the existing `attendance_records` table; no database schema migration was required.
+- Added AttendanceDao and AttendanceRepository for member check-in, check-out, open-session lookup, and date/member-filtered history retrieval.
+- Check-in is transactional and rejects unknown members, archived members, and duplicate open sessions. Check-out rejects missing or already closed records.
+- Added attendance repository tests for check-in/out, duplicate prevention, archived-member rejection, and member filtering.
+- Added a Stacked Attendance screen with member-code manual check-in and today's attendance list; dashboard navigation is permission-gated by `markAttendance`.
+- Phase 5 is in progress. QR generation/scanning, advanced history filters/reports, CI verification, and owner Android acceptance remain pending.
