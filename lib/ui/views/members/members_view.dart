@@ -1,0 +1,361 @@
+import 'package:flutter/material.dart';
+import 'package:gym_management_flutter/app/app.locator.dart';
+import 'package:gym_management_flutter/auth/auth_session_service.dart';
+import 'package:gym_management_flutter/auth/role_permissions.dart';
+import 'package:stacked/stacked.dart';
+
+import '../../common/app_theme.dart';
+import 'members_viewmodel.dart';
+
+class MembersView extends StackedView<MembersViewModel> {
+  const MembersView({super.key});
+
+  @override
+  Widget builder(
+    BuildContext context,
+    MembersViewModel viewModel,
+    Widget? child,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final canManage = locator<AuthSessionService>()
+        .can(AppPermission.manageMembers);
+
+    if (!canManage) {
+      return const Scaffold(
+        body: Center(child: Text('You do not have permission to manage members.')),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Members'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: viewModel.isBusy ? null : viewModel.initialise,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showMemberDialog(context, viewModel),
+        icon: const Icon(Icons.person_add_alt_1_rounded),
+        label: const Text('Add member'),
+      ),
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [Color(0xFF211D3B), Color(0xFF332442), Color(0xFF202D4C)]
+                : const [Color(0xFFD9D2FF), Color(0xFFF4D5F0), Color(0xFFD5E3FF)],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                child: TextField(
+                  onChanged: viewModel.search,
+                  decoration: InputDecoration(
+                    hintText: 'Search name, phone or member code',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    filled: true,
+                    fillColor: isDark
+                        ? Colors.white.withValues(alpha: 0.10)
+                        : Colors.white.withValues(alpha: 0.78),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: viewModel.isBusy && viewModel.members.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
+                    : viewModel.errorMessage != null
+                        ? Center(child: Text(viewModel.errorMessage!))
+                        : viewModel.members.isEmpty
+                            ? const _EmptyMembers()
+                            : ListView.separated(
+                                padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                                itemCount: viewModel.members.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 10),
+                                itemBuilder: (context, index) {
+                                  final member = viewModel.members[index];
+                                  return Card(
+                                    elevation: 0,
+                                    color: isDark
+                                        ? const Color(0xFF302B49)
+                                            .withValues(alpha: 0.82)
+                                        : Colors.white.withValues(alpha: 0.78),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(20),
+                                      side: BorderSide(
+                                        color: Colors.white.withValues(
+                                          alpha: isDark ? 0.12 : 0.75,
+                                        ),
+                                      ),
+                                    ),
+                                    child: ListTile(
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 8,
+                                      ),
+                                      leading: CircleAvatar(
+                                        backgroundColor:
+                                            AppTheme.lavender.withValues(alpha: 0.25),
+                                        child: Text(
+                                          member.fullName.isEmpty
+                                              ? '?'
+                                              : member.fullName[0].toUpperCase(),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                      title: Text(
+                                        member.fullName,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        '${member.memberCode} • ${member.phone}\n${member.status.toUpperCase()}',
+                                      ),
+                                      isThreeLine: true,
+                                      trailing: PopupMenuButton<String>(
+                                        onSelected: (value) async {
+                                          if (value == 'archive') {
+                                            final confirmed =
+                                                await showDialog<bool>(
+                                              context: context,
+                                              builder: (dialogContext) =>
+                                                  AlertDialog(
+                                                title: const Text('Archive member?'),
+                                                content: Text(
+                                                  'Archive ${member.fullName}? '
+                                                  'Their history will remain stored.',
+                                                ),
+                                                actions: [
+                                                  TextButton(
+                                                    onPressed: () =>
+                                                        Navigator.pop(
+                                                      dialogContext,
+                                                      false,
+                                                    ),
+                                                    child: const Text('Cancel'),
+                                                  ),
+                                                  FilledButton(
+                                                    onPressed: () =>
+                                                        Navigator.pop(
+                                                      dialogContext,
+                                                      true,
+                                                    ),
+                                                    child: const Text('Archive'),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+                                            if (confirmed == true) {
+                                              await viewModel
+                                                  .archiveMember(member.id);
+                                            }
+                                          }
+                                        },
+                                        itemBuilder: (_) => const [
+                                          PopupMenuItem(
+                                            value: 'archive',
+                                            child: Text('Archive member'),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showMemberDialog(
+    BuildContext context,
+    MembersViewModel viewModel,
+  ) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (_) => const _MemberFormDialog(),
+    );
+    if (result == true) {
+      await viewModel.initialise();
+    }
+  }
+
+  @override
+  MembersViewModel viewModelBuilder(BuildContext context) =>
+      MembersViewModel();
+
+  @override
+  void onViewModelReady(MembersViewModel viewModel) {
+    viewModel.initialise();
+    super.onViewModelReady(viewModel);
+  }
+}
+
+class _EmptyMembers extends StatelessWidget {
+  const _EmptyMembers();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Padding(
+        padding: EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.groups_2_rounded, size: 54),
+            SizedBox(height: 12),
+            Text(
+              'No members found',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            SizedBox(height: 5),
+            Text('Add your first member or change the search.'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MemberFormDialog extends StatefulWidget {
+  const _MemberFormDialog();
+
+  @override
+  State<_MemberFormDialog> createState() => _MemberFormDialogState();
+}
+
+class _MemberFormDialogState extends State<_MemberFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _email = TextEditingController();
+  final _address = TextEditingController();
+  final _emergencyName = TextEditingController();
+  final _emergencyPhone = TextEditingController();
+  final _notes = TextEditingController();
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _email.dispose();
+    _address.dispose();
+    _emergencyName.dispose();
+    _emergencyPhone.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Add new member'),
+      content: SizedBox(
+        width: 460,
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _field(_name, 'Full name', required: true),
+                _field(_phone, 'Phone number', required: true),
+                _field(_email, 'Email', keyboard: TextInputType.emailAddress),
+                _field(_address, 'Address'),
+                _field(_emergencyName, 'Emergency contact name'),
+                _field(_emergencyPhone, 'Emergency contact phone'),
+                _field(_notes, 'Notes', maxLines: 3),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _save,
+          child: _saving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Save member'),
+        ),
+      ],
+    );
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    bool required = false,
+    TextInputType keyboard = TextInputType.text,
+    int maxLines = 1,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        controller: controller,
+        keyboardType: keyboard,
+        maxLines: maxLines,
+        decoration: InputDecoration(labelText: label),
+        validator: required
+            ? (value) => value == null || value.trim().isEmpty
+                ? '$label is required'
+                : null
+            : null,
+      ),
+    );
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
+    try {
+      final viewModel = MembersViewModel();
+      await viewModel.addMember(
+        fullName: _name.text,
+        phone: _phone.text,
+        email: _email.text,
+        address: _address.text,
+        emergencyContactName: _emergencyName.text,
+        emergencyContactPhone: _emergencyPhone.text,
+        notes: _notes.text,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save member: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+}
