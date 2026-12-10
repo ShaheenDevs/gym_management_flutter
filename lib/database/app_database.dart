@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'daos/member_dao.dart';
+import 'daos/membership_plan_dao.dart';
 
 part 'app_database.g.dart';
 
@@ -195,7 +196,7 @@ class AttendanceRecords extends Table {
 }
 
 @DriftDatabase(
-  daos: [MemberDao],
+  daos: [MemberDao, MembershipPlanDao],
   tables: [
     UserAccounts,
     GymSettings,
