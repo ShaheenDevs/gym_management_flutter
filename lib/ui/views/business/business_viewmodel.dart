@@ -81,7 +81,7 @@ class BusinessViewModel extends BaseViewModel {
       title: title.trim(),
       amountMinorUnits: amountMinorUnits,
       categoryId: categoryId == null ? const Value.absent() : Value(categoryId),
-      paymentMethod: paymentMethod,
+      paymentMethod: Value(paymentMethod),
       vendor: vendor == null || vendor.trim().isEmpty
           ? const Value.absent()
           : Value(vendor.trim()),
