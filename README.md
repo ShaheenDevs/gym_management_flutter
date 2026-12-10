@@ -528,6 +528,7 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added Drift schema v6 with staff/trainer profiles, shift schedules, and salary payment history; included the v5-to-v6 migration without changing existing member, finance, or attendance records.
 - Added StaffDao and StaffRepository for profile listing, status changes, shift scheduling, and salary-payment history.
 - Added validation for non-negative monthly salary, active staff assignment to shifts, shift end after start, overlapping-shift prevention on create and edit, positive salary payments, and valid salary periods.
+- Added DAO-level validation for profile fields, allowed staff types/statuses, and non-negative salary values.
 - Added shift edit, mark-completed, and cancel actions. Date filters now include shifts and salary periods that overlap the selected range instead of only records fully contained inside it.
 - Added automated tests for overlapping schedule and salary date-range filtering, plus conflict validation when editing a shift.
 - Added a permission-gated Trainers & Staff dashboard entry using the existing manageStaff permission.
