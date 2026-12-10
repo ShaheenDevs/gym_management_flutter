@@ -55,6 +55,29 @@ void main() {
     );
   });
 
+  test('filters attendance history by date range', () async {
+    final memberId = await addMember();
+    await database.into(database.attendanceRecords).insert(
+      AttendanceRecordsCompanion.insert(
+        memberId: memberId,
+        checkInAt: drift.Value(DateTime(2026, 3, 10, 9)),
+      ),
+    );
+    await database.into(database.attendanceRecords).insert(
+      AttendanceRecordsCompanion.insert(
+        memberId: memberId,
+        checkInAt: drift.Value(DateTime(2026, 3, 12, 9)),
+      ),
+    );
+
+    final history = await repository.getHistory(
+      from: DateTime(2026, 3, 11),
+      to: DateTime(2026, 3, 13),
+    );
+    expect(history, hasLength(1));
+    expect(history.single.checkInAt.day, 12);
+  });
+
   test('filters attendance history by member', () async {
     final first = await addMember();
     final second = await addMember();
