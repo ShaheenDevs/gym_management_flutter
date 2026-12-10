@@ -233,7 +233,6 @@ class AttendanceRecords extends Table {
 }
 
 
-@TableIndex(name: 'workout_exercises_plan_day_idx', columns: {#workoutPlanId, #dayNumber})
 class WorkoutPlans extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
@@ -243,6 +242,7 @@ class WorkoutPlans extends Table {
   DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
 }
 
+@TableIndex(name: 'workout_exercises_plan_day_idx', columns: {#workoutPlanId, #dayNumber})
 class WorkoutExercises extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get workoutPlanId => integer().references(WorkoutPlans, #id, onDelete: KeyAction.cascade)();
