@@ -3,6 +3,7 @@ import 'package:gym_management_flutter/app/app.locator.dart';
 import 'package:gym_management_flutter/auth/auth_session_service.dart';
 import 'package:gym_management_flutter/auth/role_permissions.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:gym_management_flutter/services/finance_document_service.dart';
 import 'package:stacked/stacked.dart';
 import '../../common/app_theme.dart';
 import 'finance_viewmodel.dart';
@@ -73,11 +74,33 @@ class FinanceView extends StackedView<FinanceViewModel> {
                           Text(vm.memberName(invoice.memberId) + ' • ' + invoice.status.toUpperCase()),
                           Text('Total: ' + _money(total) + '  |  Paid: ' + _money(paid)),
                           Text('Balance: ' + _money(balance), style: TextStyle(fontWeight: FontWeight.w900, color: balance > 0 ? const Color(0xFFB66A35) : const Color(0xFF3C9C77))),
-                          if (balance > 0) Align(
+                          Align(
                             alignment: Alignment.centerRight,
-                            child: FilledButton.tonalIcon(
-                              onPressed: () => _recordPayment(context, vm, invoice.id, balance),
-                              icon: const Icon(Icons.payments_rounded), label: const Text('Record payment'),
+                            child: Wrap(
+                              spacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: () async {
+                                    try {
+                                      await FinanceDocumentService(locator<AppDatabase>()).printInvoice(invoice);
+                                    } catch (error) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(content: Text('Could not prepare invoice: ' + error.toString())),
+                                        );
+                                      }
+                                    }
+                                  },
+                                  icon: const Icon(Icons.picture_as_pdf_rounded),
+                                  label: const Text('Print invoice'),
+                                ),
+                                if (balance > 0)
+                                  FilledButton.tonalIcon(
+                                    onPressed: () => _recordPayment(context, vm, invoice.id, balance),
+                                    icon: const Icon(Icons.payments_rounded),
+                                    label: const Text('Record payment'),
+                                  ),
+                              ],
                             ),
                           ),
                         ]),
@@ -90,10 +113,21 @@ class FinanceView extends StackedView<FinanceViewModel> {
                   ...vm.payments.map((p) => Card(
                     color: dark ? const Color(0xFF302B49).withValues(alpha: .84) : Colors.white.withValues(alpha: .82),
                     child: ListTile(
-                      leading: const Icon(Icons.verified_rounded, color: Color(0xFF3C9C77)),
+                      leading: const Icon(Icons.receipt_long_rounded, color: Color(0xFF3C9C77)),
                       title: Text(p.receiptNumber ?? 'Payment #' + p.id.toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
                       subtitle: Text(vm.memberName(p.memberId) + ' • ' + p.paymentMethod + ' • ' + _date(p.paidAt)),
                       trailing: Text(_money(p.amountMinorUnits)),
+                      onTap: () async {
+                        try {
+                          await FinanceDocumentService(locator<AppDatabase>()).printReceipt(p);
+                        } catch (error) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Could not prepare receipt: ' + error.toString())),
+                            );
+                          }
+                        }
+                      },
                     ),
                   )),
                 ]),
