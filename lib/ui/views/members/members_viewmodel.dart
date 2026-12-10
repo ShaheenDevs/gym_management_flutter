@@ -87,6 +87,39 @@ class MembersViewModel extends BaseViewModel {
     await initialise();
   }
 
+  Future<void> updateMember({
+    required Member member,
+    required String fullName,
+    required String phone,
+    String? email,
+    String? address,
+    String? emergencyContactName,
+    String? emergencyContactPhone,
+    String? notes,
+  }) async {
+    await _repository.updateMember(
+      member.copyWith(
+        fullName: fullName.trim(),
+        phone: phone.trim(),
+        email: Value(email == null || email.trim().isEmpty ? null : email.trim()),
+        address: Value(address == null || address.trim().isEmpty ? null : address.trim()),
+        emergencyContactName: Value(
+          emergencyContactName == null || emergencyContactName.trim().isEmpty
+              ? null
+              : emergencyContactName.trim(),
+        ),
+        emergencyContactPhone: Value(
+          emergencyContactPhone == null || emergencyContactPhone.trim().isEmpty
+              ? null
+              : emergencyContactPhone.trim(),
+        ),
+        notes: Value(notes == null || notes.trim().isEmpty ? null : notes.trim()),
+        updatedAt: DateTime.now(),
+      ),
+    );
+    await initialise();
+  }
+
   Future<void> archiveMember(int id) async {
     await _repository.archiveMember(id);
     await initialise();
