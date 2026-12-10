@@ -83,8 +83,8 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [~] Diet plans: create plans, add day-based breakfast/lunch/dinner/snack meals with calorie values, set daily calorie targets, and assign plans to active members; macros and detailed nutrition data remain pending.
 - [~] Fitness progress: record dated weight/body-fat/waist measurements with notes and view chronological member history; charts and exportable reports remain pending.
 - [~] Staff: employee profiles, schedules, salary payments, and payment history are implemented; staff attendance, advances, role-specific permissions, and performance reports remain pending.
-- [ ] Expenses: categories, common expense types, entries, history, and reports.
-- [ ] Income and profit: membership, personal training, product sales, other income, expense totals, outstanding amounts, and profit/loss summaries.
+- [~] Expenses: categories, dated expense entries, date-filterable history and operating summary are implemented in the offline repository; polished screens, recurring expenses, attachments and export remain pending.
+- [~] Income and profit: dated income entries for membership, personal training, product sales and other income, with income-minus-expense net summary; integration with invoice collections, outstanding receivables and full P&L reporting remain pending.
 - [ ] Inventory: products, categories, purchase/selling prices, stock adjustments, sales, low-stock alerts, and profitability.
 - [ ] Equipment: purchase/warranty details, condition, availability, maintenance history, and maintenance costs.
 - [ ] Notifications: offline local reminders for expirations, dues, birthdays, renewals, low stock, and custom reminders.
@@ -203,6 +203,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | 5 | Attendance and QR functionality | [~] Manual member-code check-in/out and duplicate prevention implemented; QR scanning, filters, reports, CI and owner verification pending |
 | 6 | Trainers, staff, salaries, and scheduling | [~] Staff profiles, schedules, salary payments implemented; owner-device acceptance and trainer-specific workflows pending |
 | 7 | Workout plans, diet plans, and fitness progress | [~] Core plans, member assignments, and measurement history implemented; CI analysis/tests passed, owner-device acceptance and advanced nutrition/progress reports pending |
+| 8 | Expenses, income, profit calculations, and inventory | [~] Offline data layer, schema v8, date-filtered ledgers, net operating summary and stock movements implemented; UI and CI verification in progress |
 | 8 | Expenses, income, profit calculations, and inventory | [ ] Pending |
 | 9 | Equipment management and notifications | [ ] Pending |
 | 10 | Reports, PDF generation, Excel export, and printing | [ ] Pending |
@@ -222,6 +223,7 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | Attendance | [~] Manual check-in/out screen and ViewModel | [~] Reuses existing attendance_records table; DAO added | N/A | ☐ CI/device verification pending |
 | Staff and trainer operations | [~] Staff profiles, schedules, salary payments | [x] Staff schema v6 | N/A | [x] CI analysis/tests passed; owner device check pending |
 | Workout, diet, fitness progress | [~] Plans, exercise/meal editors, member assignment and progress history UI | [x] Drift schema v7 and v6→v7 migration | N/A | [x] Fitness repository tests and CI analysis/tests passed; owner device check pending |
+| Business ledger and inventory | [~] Repository workflows; screens pending | [~] Drift schema v8 migration adds expense categories, expenses, income entries, inventory items and stock movements | N/A | [~] Repository tests added; CI pending |
 | Remaining modules | ☐ | ☐ | N/A | ☐ |
 
 ## API Documentation
@@ -557,3 +559,11 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added repository tests covering exercise ordering/validation, diet meals, member assignment, and chronological progress history/measurement validation.
 - GitHub Actions run [48587542902](https://github.com/ShaheenDevs/gym_management_flutter/actions/runs/48587542902): code generation, Flutter analysis, and automated tests completed successfully. Android APK build is intentionally ignored as a blocker per owner instruction.
 - Owner-device acceptance remains pending. Advanced macros, detailed workout logs/charts, and exportable progress reports remain pending.
+
+
+### 2026-12-10 — Phase 8 business ledger and inventory foundation
+- Started Phase 8 with Drift schema version 8 and a v7-to-v8 migration for expense categories, expenses, income entries, inventory items, and inventory movements.
+- Added BusinessDao and BusinessRepository for dated expense/income ledgers, category setup, date-filtered records, net operating result (income less expenses), inventory item management, and stock movement history.
+- Stock changes are transactional, logged as movements, and reject any operation that would make stock negative. Financial values use integer minor currency units.
+- Added finance and inventory permissions for Admin and Manager roles.
+- Added repository tests for date-scoped income/expense totals, amount validation, stock movement history, and negative-stock protection; CI verification is in progress. Business UI, invoice/receivable integration, low-stock alerts and detailed valuation reports remain pending.
