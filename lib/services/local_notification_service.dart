@@ -39,10 +39,14 @@ class LocalNotificationService {
     _ensureInitialized();
     final now = DateTime.now();
     final eligible = reminders
-        .where((item) =>
-            item.dismissedAt == null &&
-            item.readAt == null &&
-            item.scheduledAt.isAfter(now))
+        .where((item) {
+          final due = item.scheduledAt;
+          final dueToday =
+              due.year == now.year && due.month == now.month && due.day == now.day;
+          return item.dismissedAt == null &&
+              item.readAt == null &&
+              (due.isAfter(now) || dueToday);
+        })
         .toList()
       ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
 
@@ -75,7 +79,12 @@ class LocalNotificationService {
         item.id,
         item.title,
         item.message,
-        tz.TZDateTime.from(item.scheduledAt, tz.local),
+        tz.TZDateTime.from(
+          item.scheduledAt.isAfter(now)
+              ? item.scheduledAt
+              : now.add(const Duration(seconds: 10)),
+          tz.local,
+        ),
         details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: 'reminder:${item.id}',
