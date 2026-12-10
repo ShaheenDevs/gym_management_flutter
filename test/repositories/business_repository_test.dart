@@ -36,7 +36,7 @@ void main() {
       from: DateTime(2026, 1, 1),
       to: DateTime(2026, 4, 1),
     );
-    expect(rows.map((row) => row.spentAt.day).toList(), [31, 31, 28]);
+    expect(rows.map((row) => row.spentAt.day).toList(), [31, 28, 31]);
     expect(await repository.processDueRecurringExpenses(
       through: DateTime(2026, 3, 31, 23, 59),
     ), 0);

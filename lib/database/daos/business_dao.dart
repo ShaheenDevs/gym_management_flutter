@@ -82,7 +82,7 @@ class BusinessDao extends DatabaseAccessor<AppDatabase>
     }
     if (frequency == 'yearly') {
       final lastDay = DateTime(current.year + 1, current.month + 1, 0).day;
-      return DateTime(current.year + 1, current.month, current.day > lastDay ? lastDay : current.day,
+      return DateTime(current.year + 1, current.month, dayOfMonth > lastDay ? lastDay : dayOfMonth,
           current.hour, current.minute, current.second);
     }
     throw StateError('Unsupported recurring expense frequency.');
@@ -157,7 +157,10 @@ class BusinessDao extends DatabaseAccessor<AppDatabase>
     int? purchaseCostTotalMinorUnits,
   }) async {
     const types = {'purchase', 'sale', 'adjustment', 'damaged'};
-    if (quantityChange == 0 || !types.contains(movementType) ||
+    final invalidDirection =
+        (movementType == 'purchase' && quantityChange < 0) ||
+        ((movementType == 'sale' || movementType == 'damaged') && quantityChange > 0);
+    if (quantityChange == 0 || !types.contains(movementType) || invalidDirection ||
         (movementType == 'purchase' && purchaseCostTotalMinorUnits != null && purchaseCostTotalMinorUnits <= 0)) {
       throw StateError('A non-zero stock change and valid movement type are required.');
     }

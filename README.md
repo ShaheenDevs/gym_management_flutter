@@ -573,3 +573,12 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Membership collections and refunds are now included in the cash report from the existing Payments/Refunds ledger. Manual membership income is excluded from report totals and the manual membership entry option is hidden to prevent double counting.
 - Added a Reports tab with a cash-basis summary (membership collections, refunds, other income, expenses and net operating cash result), expense-category breakdown, and inventory valuation at cost/retail prices. Potential stock margin is explicitly distinguished from realized profit; this is not an accrual-based P&L statement.
 - Added automated coverage for membership collection/refund totals, manual membership double-count prevention, category grouping and inventory valuation. The reporting implementation is awaiting fresh CI verification. Accrual accounting, cost-of-goods-sold integration, invoice/receivable reports, recurring expenses and barcode support remain pending.
+
+
+### Phase 8 additions — recurring expenses and COGS
+
+- Recurring expense schedules support weekly, monthly, quarterly and yearly intervals. Due occurrences are generated transactionally when the business screen loads; each schedule advances its next due date to prevent duplicate generation.
+- Monthly and yearly schedules preserve their original calendar day where possible (for example, a 31st-of-month schedule adjusts for shorter months and returns to the 31st when available).
+- Inventory purchases can record the total batch cost. The item's unit cost is recalculated using a weighted average of remaining stock and the new purchase.
+- Inventory sale movements snapshot cost of goods sold using the unit cost at the time of sale. Monthly cash reporting subtracts recorded COGS separately from operating expenses.
+- COGS reflects inventory movements explicitly recorded as sales; damaged stock and general adjustments are not included as sales COGS.

@@ -346,7 +346,6 @@ class StaffSalaryPayments extends Table {
 class RecurringExpenseTemplates extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get categoryId => integer().nullable().references(ExpenseCategories, #id, onDelete: KeyAction.setNull)();
-  IntColumn get recurringTemplateId => integer().nullable().references(RecurringExpenseTemplates, #id, onDelete: KeyAction.setNull)();
   TextColumn get title => text()();
   IntColumn get amountMinorUnits => integer()();
   TextColumn get paymentMethod => text().withDefault(const Constant('cash'))();
@@ -370,6 +369,7 @@ class ExpenseCategories extends Table {
 class Expenses extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get categoryId => integer().nullable().references(ExpenseCategories, #id, onDelete: KeyAction.setNull)();
+  IntColumn get recurringTemplateId => integer().nullable().references(RecurringExpenseTemplates, #id, onDelete: KeyAction.setNull)();
   TextColumn get title => text()();
   IntColumn get amountMinorUnits => integer()();
   TextColumn get paymentMethod => text().withDefault(const Constant('cash'))();
