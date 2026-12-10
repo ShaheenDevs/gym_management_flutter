@@ -10,6 +10,7 @@ import 'daos/payment_dao.dart';
 import 'daos/attendance_dao.dart';
 import 'daos/staff_dao.dart';
 import 'daos/fitness_dao.dart';
+import 'daos/business_dao.dart';
 
 part 'app_database.g.dart';
 
@@ -342,8 +343,63 @@ class StaffSalaryPayments extends Table {
   DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
 }
 
+class ExpenseCategories extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().unique()();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+}
+
+@TableIndex(name: 'expenses_date_idx', columns: {#spentAt})
+class Expenses extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get categoryId => integer().nullable().references(ExpenseCategories, #id, onDelete: KeyAction.setNull)();
+  TextColumn get title => text()();
+  IntColumn get amountMinorUnits => integer()();
+  TextColumn get paymentMethod => text().withDefault(const Constant('cash'))();
+  TextColumn get vendor => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  DateTimeColumn get spentAt => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+}
+
+@TableIndex(name: 'income_entries_date_idx', columns: {#receivedAt})
+class IncomeEntries extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get title => text()();
+  TextColumn get incomeType => text().withDefault(const Constant('other'))();
+  IntColumn get amountMinorUnits => integer()();
+  TextColumn get paymentMethod => text().withDefault(const Constant('cash'))();
+  IntColumn get memberId => integer().nullable().references(Members, #id, onDelete: KeyAction.setNull)();
+  TextColumn get reference => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  DateTimeColumn get receivedAt => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+}
+
+class InventoryItems extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().unique()();
+  TextColumn get unit => text().withDefault(const Constant('pcs'))();
+  IntColumn get quantity => integer().withDefault(const Constant(0))();
+  IntColumn get reorderLevel => integer().withDefault(const Constant(0))();
+  IntColumn get costPerUnitMinorUnits => integer().withDefault(const Constant(0))();
+  IntColumn get sellingPriceMinorUnits => integer().withDefault(const Constant(0))();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+}
+
+class InventoryMovements extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get itemId => integer().references(InventoryItems, #id, onDelete: KeyAction.restrict)();
+  IntColumn get quantityChange => integer()();
+  TextColumn get movementType => text()();
+  TextColumn get notes => text().nullable()();
+  DateTimeColumn get occurredAt => dateTime().clientDefault(DateTime.now)();
+}
+
 @DriftDatabase(
-  daos: [MemberDao, MembershipPlanDao, SubscriptionDao, PaymentDao, AttendanceDao, StaffDao, FitnessDao],
+  daos: [MemberDao, MembershipPlanDao, SubscriptionDao, PaymentDao, AttendanceDao, StaffDao, FitnessDao, BusinessDao],
   tables: [
     UserAccounts,
     GymSettings,
@@ -363,6 +419,11 @@ class StaffSalaryPayments extends Table {
     DietMeals,
     MemberFitnessPlans,
     FitnessProgressRecords,
+    ExpenseCategories,
+    Expenses,
+    IncomeEntries,
+    InventoryItems,
+    InventoryMovements,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -372,7 +433,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -406,6 +467,13 @@ class AppDatabase extends _$AppDatabase {
             await migrator.createTable(dietMeals);
             await migrator.createTable(memberFitnessPlans);
             await migrator.createTable(fitnessProgressRecords);
+          }
+          if (from < 8) {
+            await migrator.createTable(expenseCategories);
+            await migrator.createTable(expenses);
+            await migrator.createTable(incomeEntries);
+            await migrator.createTable(inventoryItems);
+            await migrator.createTable(inventoryMovements);
           }
         },
         beforeOpen: (OpeningDetails details) async {
