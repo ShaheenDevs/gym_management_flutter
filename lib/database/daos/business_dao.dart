@@ -36,7 +36,7 @@ class BusinessDao extends DatabaseAccessor<AppDatabase>
   Future<List<Expense>> getExpenses({DateTime? from, DateTime? to}) {
     final query = select(expenses);
     if (from != null) query.where((t) => t.spentAt.isBiggerOrEqualValue(from));
-    if (to != null) query.where((t) => t.spentAt.isSmallerOrEqualValue(to));
+    if (to != null) query.where((t) => t.spentAt.isSmallerThanValue(to));
     query.orderBy([(t) => OrderingTerm.desc(t.spentAt)]);
     return query.get();
   }
@@ -54,7 +54,7 @@ class BusinessDao extends DatabaseAccessor<AppDatabase>
   Future<List<IncomeEntry>> getIncome({DateTime? from, DateTime? to}) {
     final query = select(incomeEntries);
     if (from != null) query.where((t) => t.receivedAt.isBiggerOrEqualValue(from));
-    if (to != null) query.where((t) => t.receivedAt.isSmallerOrEqualValue(to));
+    if (to != null) query.where((t) => t.receivedAt.isSmallerThanValue(to));
     query.orderBy([(t) => OrderingTerm.desc(t.receivedAt)]);
     return query.get();
   }
