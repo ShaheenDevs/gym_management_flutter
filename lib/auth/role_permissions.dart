@@ -10,6 +10,7 @@ enum AppPermission {
   markAttendance,
   viewReports,
   manageStaff,
+  manageFitnessPlans,
 }
 
 class RolePermissions {
@@ -24,6 +25,7 @@ class RolePermissions {
       AppPermission.markAttendance,
       AppPermission.viewReports,
       AppPermission.manageStaff,
+      AppPermission.manageFitnessPlans,
     },
     UserRole.manager: {
       AppPermission.viewDashboard,
@@ -32,6 +34,7 @@ class RolePermissions {
       AppPermission.managePayments,
       AppPermission.markAttendance,
       AppPermission.viewReports,
+      AppPermission.manageFitnessPlans,
     },
     UserRole.staff: {
       AppPermission.viewDashboard,
