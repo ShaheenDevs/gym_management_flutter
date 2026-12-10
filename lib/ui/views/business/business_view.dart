@@ -12,7 +12,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
   Widget builder(BuildContext context, BusinessViewModel vm, Widget? child) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         extendBodyBehindAppBar: true,
         appBar: AppBar(
@@ -23,6 +23,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
               Tab(icon: Icon(Icons.receipt_long_rounded), text: 'Expenses'),
               Tab(icon: Icon(Icons.trending_up_rounded), text: 'Income'),
               Tab(icon: Icon(Icons.inventory_2_rounded), text: 'Inventory'),
+              Tab(icon: Icon(Icons.analytics_rounded), text: 'Reports'),
             ],
           ),
           actions: [
@@ -61,6 +62,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
                               _expensesTab(context, vm),
                               _incomeTab(context, vm),
                               _inventoryTab(context, vm),
+                              _reportsTab(context, vm),
                             ],
                           ),
                         ),
@@ -227,6 +229,115 @@ class BusinessView extends StackedView<BusinessViewModel> {
                   ],
                 ),
               )),
+      ],
+    );
+  }
+
+  Widget _reportsTab(BuildContext context, BusinessViewModel vm) {
+    final summary = vm.summary;
+    final valuation = vm.inventoryValuation;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (vm.canManageFinance) ...[
+          _SectionHeading(title: 'Operating cash report · ${vm.monthLabel}'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('CASH FLOW SUMMARY',
+                      style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .7)),
+                  const SizedBox(height: 10),
+                  _reportLine('Membership collections', _money(summary?.membershipCollectionsMinorUnits ?? 0)),
+                  _reportLine('Refunds processed', '- ${_money(summary?.refundsMinorUnits ?? 0)}'),
+                  _reportLine('Other income', _money(summary?.otherIncomeMinorUnits ?? 0)),
+                  const Divider(height: 20),
+                  _reportLine('Net income after refunds', _money(summary?.incomeMinorUnits ?? 0), strong: true),
+                  _reportLine('Operating expenses', '- ${_money(summary?.expenseMinorUnits ?? 0)}'),
+                  const Divider(height: 20),
+                  _reportLine('Net operating cash result', _money(summary?.netMinorUnits ?? 0), strong: true),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Cash-basis summary of recorded collections, refunds, other income and expenses. It is not an accrual-based accounting profit statement.',
+                    style: TextStyle(fontSize: 11, color: AppTheme.mutedInk),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          _SectionHeading(title: 'Expense breakdown'),
+          if (vm.expenseBreakdown.isEmpty)
+            const _EmptyBusinessState('No expense categories have entries in this month.')
+          else
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  children: vm.expenseBreakdown.map((entry) {
+                    final total = summary?.expenseMinorUnits ?? 0;
+                    final share = total <= 0 ? 0.0 : entry.amountMinorUnits / total;
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: Text(entry.categoryName,
+                                  style: const TextStyle(fontWeight: FontWeight.w700))),
+                              Text(_money(entry.amountMinorUnits),
+                                  style: const TextStyle(fontWeight: FontWeight.w900)),
+                            ],
+                          ),
+                          const SizedBox(height: 5),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: LinearProgressIndicator(
+                              value: share.clamp(0.0, 1.0),
+                              minHeight: 7,
+                              backgroundColor: const Color(0xFFE9E7F1),
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: Text('${(share * 100).toStringAsFixed(1)}%',
+                                style: const TextStyle(fontSize: 11, color: AppTheme.mutedInk)),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ),
+        ],
+        if (vm.canManageInventory) ...[
+          const SizedBox(height: 14),
+          const _SectionHeading(title: 'Inventory valuation'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  _reportLine('Inventory items', '${valuation?.itemCount ?? 0}'),
+                  _reportLine('Units in stock', '${valuation?.totalUnits ?? 0}'),
+                  _reportLine('Stock value at cost', _money(valuation?.costValueMinorUnits ?? 0), strong: true),
+                  _reportLine('Potential retail value', _money(valuation?.retailValueMinorUnits ?? 0)),
+                  const Divider(height: 20),
+                  _reportLine('Potential gross margin', _money(valuation?.potentialMarginMinorUnits ?? 0), strong: true),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Estimated value of current stock using saved unit cost and selling prices. Potential margin is not realized profit and excludes operating costs.',
+                    style: TextStyle(fontSize: 11, color: AppTheme.mutedInk),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -609,6 +720,18 @@ int? _minor(String value) {
   if (parsed == null || !parsed.isFinite) return null;
   return (parsed * 100).round();
 }
+
+Widget _reportLine(String label, String value, {bool strong = false}) =>
+    Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Expanded(child: Text(label,
+              style: TextStyle(fontWeight: strong ? FontWeight.w900 : FontWeight.w500))),
+          Text(value, style: TextStyle(fontWeight: FontWeight.w900)),
+        ],
+      ),
+    );
 
 String _money(int minor) => 'PKR ${(minor / 100).toStringAsFixed(2)}';
 String _date(DateTime value) => '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
