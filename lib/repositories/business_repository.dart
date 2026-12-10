@@ -49,11 +49,9 @@ class InventoryValuation {
 
 class BusinessRepository {
   BusinessRepository(AppDatabase database)
-      : _database = database,
-        _dao = database.businessDao,
+      : _dao = database.businessDao,
         _paymentDao = database.paymentDao;
 
-  final AppDatabase _database;
   final BusinessDao _dao;
   final PaymentDao _paymentDao;
 
@@ -100,8 +98,9 @@ class BusinessRepository {
     final expenses = results[1] as List<Expense>;
     final payments = results[2] as List<Payment>;
     final refunds = results[3] as List<Refund>;
-    final otherIncome = income.fold<int>(
-        0, (sum, row) => sum + row.amountMinorUnits);
+    final otherIncome = income
+        .where((row) => row.incomeType != 'membership')
+        .fold<int>(0, (sum, row) => sum + row.amountMinorUnits);
     final expenseTotal = expenses.fold<int>(
         0, (sum, row) => sum + row.amountMinorUnits);
     final membershipCollections = payments
