@@ -145,7 +145,6 @@ class Subscriptions extends Table {
   DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
 }
 
-@TableIndex(name: 'payments_paid_at_idx', columns: {#paidAt})
 class Invoices extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get invoiceNumber => text().unique()();
@@ -159,6 +158,7 @@ class Invoices extends Table {
   DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
 }
 
+@TableIndex(name: 'payments_paid_at_idx', columns: {#paidAt})
 class Payments extends Table {
   IntColumn get id => integer().autoIncrement()();
 
