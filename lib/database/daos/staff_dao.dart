@@ -44,7 +44,7 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
   }) {
     final query = select(staffSchedules);
     query.where((row) {
-      var condition = const Constant(true);
+      Expression<bool> condition = const Constant(true);
       if (staffId != null) condition = condition & row.staffId.equals(staffId);
       if (from != null) condition = condition & row.startAt.isBiggerOrEqualValue(from);
       if (to != null) condition = condition & row.startAt.isSmallerOrEqualValue(to);
@@ -101,7 +101,7 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
   }) {
     final query = select(staffSalaryPayments);
     query.where((row) {
-      var condition = const Constant(true);
+      Expression<bool> condition = const Constant(true);
       if (staffId != null) condition = condition & row.staffId.equals(staffId);
       if (from != null) condition = condition & row.periodStart.isBiggerOrEqualValue(from);
       if (to != null) condition = condition & row.periodEnd.isSmallerOrEqualValue(to);
