@@ -116,7 +116,7 @@ void main() {
     await repository.addProgress(FitnessProgressRecordsCompanion.insert(
       memberId: memberId,
       recordedAt: Value(DateTime(2026, 12, 2)),
-      weightKg: const Value(80),
+      weightKg: const Value(80.0),
       waistCm: const Value(90),
     ));
     await repository.addProgress(FitnessProgressRecordsCompanion.insert(
