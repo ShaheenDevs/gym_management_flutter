@@ -23,19 +23,47 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
   Future<StaffProfile?> getStaffById(int id) =>
       (select(staffProfiles)..where((row) => row.id.equals(id))).getSingleOrNull();
 
-  Future<int> insertStaff(StaffProfilesCompanion profile) =>
-      into(staffProfiles).insert(profile);
+  Future<int> insertStaff(StaffProfilesCompanion profile) {
+    if (profile.fullName.value.trim().isEmpty ||
+        profile.designation.value.trim().isEmpty ||
+        profile.phone.value.trim().isEmpty) {
+      throw StateError('Name, designation and phone are required.');
+    }
+    if (!const {'trainer', 'staff'}.contains(profile.staffType.value)) {
+      throw StateError('Staff type must be trainer or staff.');
+    }
+    if (profile.monthlySalaryMinorUnits.value < 0) {
+      throw StateError('Monthly salary cannot be negative.');
+    }
+    return into(staffProfiles).insert(profile);
+  }
 
-  Future<bool> updateStaff(StaffProfile profile) =>
-      update(staffProfiles).replace(profile);
+  Future<bool> updateStaff(StaffProfile profile) {
+    if (profile.fullName.trim().isEmpty ||
+        profile.designation.trim().isEmpty ||
+        profile.phone.trim().isEmpty) {
+      throw StateError('Name, designation and phone are required.');
+    }
+    if (!const {'trainer', 'staff'}.contains(profile.staffType)) {
+      throw StateError('Staff type must be trainer or staff.');
+    }
+    if (profile.monthlySalaryMinorUnits < 0) {
+      throw StateError('Monthly salary cannot be negative.');
+    }
+    return update(staffProfiles).replace(profile);
+  }
 
-  Future<int> setStaffStatus(int id, String status) =>
-      (update(staffProfiles)..where((row) => row.id.equals(id))).write(
+  Future<int> setStaffStatus(int id, String status) {
+    if (!const {'active', 'inactive'}.contains(status)) {
+      throw StateError('Invalid staff status.');
+    }
+    return (update(staffProfiles)..where((row) => row.id.equals(id))).write(
         StaffProfilesCompanion(
           status: Value(status),
           updatedAt: Value(DateTime.now()),
         ),
       );
+  }
 
   Future<List<StaffSchedule>> getSchedules({
     int? staffId,
