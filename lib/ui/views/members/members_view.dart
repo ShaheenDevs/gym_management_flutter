@@ -131,7 +131,13 @@ class MembersView extends StackedView<MembersViewModel> {
                                       isThreeLine: true,
                                       trailing: PopupMenuButton<String>(
                                         onSelected: (value) async {
-                                          if (value == 'archive') {
+                                          if (value == 'edit') {
+                                            await _showMemberDialog(
+                                              context,
+                                              viewModel,
+                                              member: member,
+                                            );
+                                          } else if (value == 'archive') {
                                             final confirmed =
                                                 await showDialog<bool>(
                                               context: context,
@@ -170,6 +176,10 @@ class MembersView extends StackedView<MembersViewModel> {
                                         },
                                         itemBuilder: (_) => const [
                                           PopupMenuItem(
+                                            value: 'edit',
+                                            child: Text('Edit member'),
+                                          ),
+                                          PopupMenuItem(
                                             value: 'archive',
                                             child: Text('Archive member'),
                                           ),
@@ -189,11 +199,15 @@ class MembersView extends StackedView<MembersViewModel> {
 
   Future<void> _showMemberDialog(
     BuildContext context,
-    MembersViewModel viewModel,
-  ) async {
+    MembersViewModel viewModel, {
+    Member? member,
+  }) async {
     final result = await showDialog<bool>(
       context: context,
-      builder: (_) => _MemberFormDialog(viewModel: viewModel),
+      builder: (_) => _MemberFormDialog(
+        viewModel: viewModel,
+        member: member,
+      ),
     );
     if (result == true) {
       await viewModel.initialise();
@@ -238,9 +252,13 @@ class _EmptyMembers extends StatelessWidget {
 }
 
 class _MemberFormDialog extends StatefulWidget {
-  const _MemberFormDialog({required this.viewModel});
+  const _MemberFormDialog({
+    required this.viewModel,
+    this.member,
+  });
 
   final MembersViewModel viewModel;
+  final Member? member;
 
   @override
   State<_MemberFormDialog> createState() => _MemberFormDialogState();
@@ -248,14 +266,27 @@ class _MemberFormDialog extends StatefulWidget {
 
 class _MemberFormDialogState extends State<_MemberFormDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _phone = TextEditingController();
-  final _email = TextEditingController();
-  final _address = TextEditingController();
-  final _emergencyName = TextEditingController();
-  final _emergencyPhone = TextEditingController();
-  final _notes = TextEditingController();
+  late final TextEditingController _name;
+  late final TextEditingController _phone;
+  late final TextEditingController _email;
+  late final TextEditingController _address;
+  late final TextEditingController _emergencyName;
+  late final TextEditingController _emergencyPhone;
+  late final TextEditingController _notes;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final member = widget.member;
+    _name = TextEditingController(text: member?.fullName ?? '');
+    _phone = TextEditingController(text: member?.phone ?? '');
+    _email = TextEditingController(text: member?.email ?? '');
+    _address = TextEditingController(text: member?.address ?? '');
+    _emergencyName = TextEditingController(text: member?.emergencyContactName ?? '');
+    _emergencyPhone = TextEditingController(text: member?.emergencyContactPhone ?? '');
+    _notes = TextEditingController(text: member?.notes ?? '');
+  }
 
   @override
   void dispose() {
@@ -272,7 +303,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Add new member'),
+      title: Text(widget.member == null ? 'Add new member' : 'Edit member'),
       content: SizedBox(
         width: 460,
         child: Form(
@@ -306,7 +337,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Save member'),
+              : Text(widget.member == null ? 'Save member' : 'Save changes'),
         ),
       ],
     );
@@ -339,15 +370,29 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      await widget.viewModel.addMember(
-        fullName: _name.text,
-        phone: _phone.text,
-        email: _email.text,
-        address: _address.text,
-        emergencyContactName: _emergencyName.text,
-        emergencyContactPhone: _emergencyPhone.text,
-        notes: _notes.text,
-      );
+      final member = widget.member;
+      if (member == null) {
+        await widget.viewModel.addMember(
+          fullName: _name.text,
+          phone: _phone.text,
+          email: _email.text,
+          address: _address.text,
+          emergencyContactName: _emergencyName.text,
+          emergencyContactPhone: _emergencyPhone.text,
+          notes: _notes.text,
+        );
+      } else {
+        await widget.viewModel.updateMember(
+          member: member,
+          fullName: _name.text,
+          phone: _phone.text,
+          email: _email.text,
+          address: _address.text,
+          emergencyContactName: _emergencyName.text,
+          emergencyContactPhone: _emergencyPhone.text,
+          notes: _notes.text,
+        );
+      }
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (mounted) {
