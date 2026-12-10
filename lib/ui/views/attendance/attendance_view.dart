@@ -131,6 +131,42 @@ class AttendanceView extends StackedView<AttendanceViewModel> {
               ),
             ),
           ),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _AttendanceMetric(
+                      label: 'Visits',
+                      value: viewModel.records.length.toString(),
+                      icon: Icons.groups_rounded,
+                    ),
+                  ),
+                  Expanded(
+                    child: _AttendanceMetric(
+                      label: 'Inside now',
+                      value: viewModel.records
+                          .where((record) => record.checkOutAt == null)
+                          .length
+                          .toString(),
+                      icon: Icons.login_rounded,
+                    ),
+                  ),
+                  Expanded(
+                    child: _AttendanceMetric(
+                      label: 'Checked out',
+                      value: viewModel.records
+                          .where((record) => record.checkOutAt != null)
+                          .length
+                          .toString(),
+                      icon: Icons.task_alt_rounded,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           if (viewModel.successMessage != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
@@ -189,5 +225,32 @@ class AttendanceView extends StackedView<AttendanceViewModel> {
   void onViewModelReady(AttendanceViewModel viewModel) {
     viewModel.initialise();
     super.onViewModelReady(viewModel);
+  }
+}
+
+class _AttendanceMetric extends StatelessWidget {
+  const _AttendanceMetric({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Icon(icon, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(height: 6),
+        Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.w800,
+        )),
+        Text(label, textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
   }
 }
