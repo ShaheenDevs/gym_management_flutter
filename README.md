@@ -498,3 +498,5 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added a Finance overview showing this month's gross collections, refunds, net collections, and outstanding invoice balance. Added regression coverage proving that refunded amounts reduce the invoice balance and that subsequent collections are limited to the remaining amount (commit `58f9c10`, test commit `37daa50`).
 
 - Added a selectable date-range finance report showing gross collections, refunds, net collections, and payment-method totals. Updated the legacy database migration test to assert the current schema version 5 (commits `5766ec8`, `a12ec6f`).
+
+- Renewal safety: the repository now rejects a second renewal for the same source subscription, and the subscription repository test covers duplicate-renewal rejection (commits `098cbdf`, `d217b93`, `c817791`).
