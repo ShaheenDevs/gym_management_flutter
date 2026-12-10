@@ -59,7 +59,7 @@ class StaffView extends StackedView<StaffViewModel> {
                   ? const Center(child: CircularProgressIndicator())
                   : TabBarView(children: [
                       _profiles(context, vm),
-                      _schedules(vm),
+                      _schedules(context, vm),
                       _salary(context, vm),
                     ]),
             ),
@@ -111,15 +111,26 @@ class StaffView extends StackedView<StaffViewModel> {
     );
   }
 
-  Widget _schedules(StaffViewModel vm) {
-    if (vm.schedules.isEmpty) return const _EmptyState('No shifts scheduled yet.');
+  Widget _schedules(BuildContext context, StaffViewModel vm) {
     return RefreshIndicator(
       onRefresh: vm.initialise,
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-        itemCount: vm.schedules.length,
+        itemCount: vm.schedules.length + 2,
         itemBuilder: (context, index) {
-          final shift = vm.schedules[index];
+          if (index == 0) {
+            return _dateFilterControls(
+              context,
+              from: vm.scheduleFrom,
+              to: vm.scheduleTo,
+              onSelected: (range) => vm.filterSchedules(from: range?.start, to: range?.end),
+              onClear: () => vm.filterSchedules(),
+            );
+          }
+          if (index == 1) return vm.schedules.isEmpty
+              ? const _EmptyState('No shifts found for this date range.')
+              : const SizedBox.shrink();
+          final shift = vm.schedules[index - 2];
           final matches = vm.staff.where((item) => item.id == shift.staffId);
           final personName = matches.isEmpty ? 'Staff #' + shift.staffId.toString() : matches.first.fullName;
           return Card(
@@ -163,6 +174,13 @@ class StaffView extends StackedView<StaffViewModel> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
         children: [
+          _dateFilterControls(
+            context,
+            from: vm.salaryFrom,
+            to: vm.salaryTo,
+            onSelected: (range) => vm.filterSalaryPayments(from: range?.start, to: range?.end),
+            onClear: () => vm.filterSalaryPayments(),
+          ),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -210,6 +228,44 @@ class StaffView extends StackedView<StaffViewModel> {
             }),
         ],
       ),
+    );
+  }
+
+  Widget _dateFilterControls(
+    BuildContext context, {
+    required DateTime? from,
+    required DateTime? to,
+    required ValueChanged<DateTimeRange?> onSelected,
+    required VoidCallback onClear,
+  }) {
+    final hasRange = from != null && to != null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () async {
+              final picked = await showDateRangePicker(
+                context: context,
+                firstDate: DateTime(2000),
+                lastDate: DateTime(2100),
+                initialDateRange: hasRange ? DateTimeRange(start: from, end: to) : null,
+              );
+              if (picked != null) onSelected(picked);
+            },
+            icon: const Icon(Icons.filter_alt_rounded),
+            label: Text(hasRange ? _date(from!) + ' – ' + _date(to!) : 'Filter by date range'),
+          ),
+        ),
+        if (hasRange) ...[
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: 'Clear date filter',
+            onPressed: onClear,
+            icon: const Icon(Icons.clear_rounded),
+          ),
+        ],
+      ]),
     );
   }
 
