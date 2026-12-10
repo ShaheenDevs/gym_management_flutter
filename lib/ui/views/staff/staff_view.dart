@@ -89,8 +89,15 @@ class StaffView extends StackedView<StaffViewModel> {
               ),
               isThreeLine: true,
               trailing: PopupMenuButton<String>(
-                onSelected: (value) => vm.setStaffStatus(person.id, value),
+                onSelected: (value) {
+                  if (value == 'edit') {
+                    _showStaffForm(context, vm, profile: person);
+                  } else {
+                    vm.setStaffStatus(person.id, value);
+                  }
+                },
                 itemBuilder: (_) => [
+                  const PopupMenuItem(value: 'edit', child: Text('Edit profile')),
                   PopupMenuItem(
                     value: person.status == 'active' ? 'inactive' : 'active',
                     child: Text(person.status == 'active' ? 'Deactivate' : 'Activate'),
@@ -156,19 +163,19 @@ class StaffView extends StackedView<StaffViewModel> {
     );
   }
 
-  Future<void> _showStaffForm(BuildContext context, StaffViewModel vm) async {
-    final name = TextEditingController();
-    final designation = TextEditingController();
-    final phone = TextEditingController();
-    final email = TextEditingController();
-    final salary = TextEditingController();
-    final notes = TextEditingController();
-    var type = 'trainer';
-    var joiningDate = DateTime.now();
+  Future<void> _showStaffForm(BuildContext context, StaffViewModel vm, {StaffProfile? profile}) async {
+    final name = TextEditingController(text: profile?.fullName ?? '');
+    final designation = TextEditingController(text: profile?.designation ?? '');
+    final phone = TextEditingController(text: profile?.phone ?? '');
+    final email = TextEditingController(text: profile?.email ?? '');
+    final salary = TextEditingController(text: profile == null ? '' : (profile.monthlySalaryMinorUnits / 100).toStringAsFixed(2));
+    final notes = TextEditingController(text: profile?.notes ?? '');
+    var type = profile?.staffType ?? 'trainer';
+    var joiningDate = profile?.joiningDate ?? DateTime.now();
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
-        title: const Text('Add trainer / staff'),
+        title: Text(profile == null ? 'Add trainer / staff' : 'Edit profile'),
         content: SingleChildScrollView(
           child: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(controller: name, decoration: const InputDecoration(labelText: 'Full name *')),
@@ -206,12 +213,21 @@ class StaffView extends StackedView<StaffViewModel> {
               final parsed = double.tryParse(salary.text.trim().isEmpty ? '0' : salary.text.trim());
               if (name.text.trim().isEmpty || designation.text.trim().isEmpty || phone.text.trim().isEmpty || parsed == null || parsed < 0) return;
               try {
-                await vm.addStaff(
-                  fullName: name.text, staffType: type, designation: designation.text,
-                  phone: phone.text, email: email.text,
-                  monthlySalaryMinorUnits: (parsed * 100).round(),
-                  joiningDate: joiningDate, notes: notes.text,
-                );
+                if (profile == null) {
+                  await vm.addStaff(
+                    fullName: name.text, staffType: type, designation: designation.text,
+                    phone: phone.text, email: email.text,
+                    monthlySalaryMinorUnits: (parsed * 100).round(),
+                    joiningDate: joiningDate, notes: notes.text,
+                  );
+                } else {
+                  await vm.updateStaff(
+                    profile: profile, fullName: name.text, staffType: type,
+                    designation: designation.text, phone: phone.text, email: email.text,
+                    monthlySalaryMinorUnits: (parsed * 100).round(),
+                    joiningDate: joiningDate, notes: notes.text,
+                  );
+                }
                 if (dialogContext.mounted) Navigator.pop(dialogContext);
               } catch (error) {
                 if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text(error.toString())));
