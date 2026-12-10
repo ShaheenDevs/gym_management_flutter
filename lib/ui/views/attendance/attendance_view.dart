@@ -180,7 +180,7 @@ class AttendanceView extends StackedView<AttendanceViewModel> {
                   style: TextStyle(color: Theme.of(context).colorScheme.error)),
             ),
           const SizedBox(height: 20),
-          Text("Today's attendance", style: Theme.of(context).textTheme.titleLarge),
+          Text(viewModel.fromDate == null && viewModel.toDate == null ? "Today's attendance" : 'Attendance history', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           if (viewModel.isBusy && viewModel.records.isEmpty)
             const Center(child: CircularProgressIndicator())
