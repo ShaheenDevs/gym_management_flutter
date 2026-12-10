@@ -17,7 +17,7 @@ class LocalNotificationService {
 
     tz_data.initializeTimeZones();
     final deviceTimezone = await FlutterTimezone.getLocalTimezone();
-    tz.setLocalLocation(tz.getLocation(deviceTimezone.name));
+    tz.setLocalLocation(tz.getLocation(deviceTimezone.identifier));
 
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
