@@ -222,7 +222,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
                         );
                       },
                     ),
-                  ],,
+                  ],
                 ),
               )),
       ],
