@@ -13,7 +13,7 @@ void main() {
     await database.close();
   });
 
-  test('creates the complete version 6 schema on a fresh database', () async {
+  test('creates the complete version 7 schema on a fresh database', () async {
     final rows = await database.customSelect(
       "SELECT name FROM sqlite_master WHERE type = 'table'",
     ).get();
@@ -34,11 +34,17 @@ void main() {
         'staff_profiles',
         'staff_schedules',
         'staff_salary_payments',
+        'workout_plans',
+        'workout_exercises',
+        'diet_plans',
+        'diet_meals',
+        'member_fitness_plans',
+        'fitness_progress_records',
       }),
     );
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 6);
+    expect(version.read<int>('user_version'), 7);
   });
 
   test('upgrades a version 1 database and preserves existing data', () async {
@@ -60,7 +66,7 @@ void main() {
     database = AppDatabase.forTesting(legacyExecutor);
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 6);
+    expect(version.read<int>('user_version'), 7);
 
     final legacyMember = await database.customSelect(
       'SELECT member_code FROM members WHERE id = 1',
