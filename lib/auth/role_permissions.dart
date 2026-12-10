@@ -28,6 +28,7 @@ class RolePermissions {
     UserRole.manager: {
       AppPermission.viewDashboard,
       AppPermission.manageMembers,
+      AppPermission.manageMembershipPlans,
       AppPermission.managePayments,
       AppPermission.markAttendance,
       AppPermission.viewReports,
