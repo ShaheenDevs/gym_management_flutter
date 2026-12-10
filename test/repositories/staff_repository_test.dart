@@ -39,6 +39,25 @@ void main() {
     expect(await repository.getStaff(status: 'inactive'), hasLength(1));
   });
 
+  test('rejects invalid staff types and status values', () async {
+    await expectLater(
+      repository.addStaff(StaffProfilesCompanion.insert(
+        fullName: 'Invalid Type',
+        staffType: 'manager',
+        designation: 'Manager',
+        phone: '03001234567',
+        joiningDate: DateTime(2026, 1, 1),
+      )),
+      throwsA(isA<StateError>()),
+    );
+
+    final staffId = await addStaff();
+    await expectLater(
+      repository.setStaffStatus(staffId, 'deleted'),
+      throwsA(isA<StateError>()),
+    );
+  });
+
   test('schedules shifts for active staff and rejects invalid times', () async {
     final staffId = await addStaff();
     await repository.addSchedule(StaffSchedulesCompanion.insert(
