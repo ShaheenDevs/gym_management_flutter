@@ -82,7 +82,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [~] Workout plans: create plans, add ordered weekly exercises with sets/reps/rest, assign plans to active members; editing/deleting plans, weights/duration, and richer workout logs remain pending.
 - [~] Diet plans: create plans, add day-based breakfast/lunch/dinner/snack meals with calorie values, set daily calorie targets, and assign plans to active members; macros and detailed nutrition data remain pending.
 - [~] Fitness progress: record dated weight/body-fat/waist measurements with notes and view chronological member history; charts and exportable reports remain pending.
-- [ ] Staff: employee profiles, roles, attendance, salaries, advances, payments, and performance reports.
+- [~] Staff: employee profiles, schedules, salary payments, and payment history are implemented; staff attendance, advances, role-specific permissions, and performance reports remain pending.
 - [ ] Expenses: categories, common expense types, entries, history, and reports.
 - [ ] Income and profit: membership, personal training, product sales, other income, expense totals, outstanding amounts, and profit/loss summaries.
 - [ ] Inventory: products, categories, purchase/selling prices, stock adjustments, sales, low-stock alerts, and profitability.
