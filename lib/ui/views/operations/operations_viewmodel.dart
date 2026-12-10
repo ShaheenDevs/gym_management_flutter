@@ -4,15 +4,18 @@ import 'package:gym_management_flutter/auth/auth_session_service.dart';
 import 'package:gym_management_flutter/auth/role_permissions.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:gym_management_flutter/repositories/operations_repository.dart';
+import 'package:gym_management_flutter/services/local_notification_service.dart';
 import 'package:stacked/stacked.dart';
 
 class OperationsViewModel extends BaseViewModel {
   OperationsViewModel()
       : _repository = OperationsRepository(locator<AppDatabase>()),
-        _session = locator<AuthSessionService>();
+        _session = locator<AuthSessionService>(),
+        _notificationService = locator<LocalNotificationService>();
 
   final OperationsRepository _repository;
   final AuthSessionService _session;
+  final LocalNotificationService _notificationService;
 
   List<GymEquipmentData> equipment = [];
   List<EquipmentMaintenanceData> maintenance = [];
@@ -53,6 +56,13 @@ class OperationsViewModel extends BaseViewModel {
       equipment = results[0] as List<GymEquipmentData>;
       maintenance = results[1] as List<EquipmentMaintenanceData>;
       notifications = results[2] as List<LocalNotification>;
+      if (canManageNotifications) {
+        try {
+          await _notificationService.syncReminders(notifications);
+        } catch (_) {
+          errorMessage = 'Phone alerts could not be synchronized. Check notification settings.';
+        }
+      }
     } catch (_) {
       errorMessage = 'Equipment and reminder data could not be loaded.';
     } finally {
@@ -165,6 +175,20 @@ class OperationsViewModel extends BaseViewModel {
     await _repository.setMaintenanceStatus(id, status);
     successMessage = 'Maintenance status updated.';
     await initialise();
+  }
+
+  Future<void> requestPhoneNotificationPermission() async {
+    _requireNotificationPermission();
+    try {
+      final granted = await _notificationService.requestPermission();
+      successMessage = granted
+          ? 'Phone notifications enabled.'
+          : 'Notification permission was not granted. In-app reminders remain available.';
+      await initialise();
+    } catch (_) {
+      errorMessage = 'Could not request notification permission.';
+      notifyListeners();
+    }
   }
 
   Future<void> createReminder({
