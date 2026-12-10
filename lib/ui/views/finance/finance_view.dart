@@ -61,7 +61,10 @@ class FinanceView extends StackedView<FinanceViewModel> {
                   _heading(context, 'INVOICES & OUTSTANDING BALANCES'),
                   if (vm.invoices.isEmpty) const _EmptyPanel('Invoices appear after creating a subscription.'),
                   ...vm.invoices.map((invoice) {
-                    final paid = vm.payments.where((p) => p.invoiceId == invoice.id && p.status == 'completed').fold<int>(0, (sum, p) => sum + p.amountMinorUnits);
+                    final invoicePayments = vm.payments.where((p) => p.invoiceId == invoice.id && p.status == 'completed').toList();
+                    final grossPaid = invoicePayments.fold<int>(0, (sum, p) => sum + p.amountMinorUnits);
+                    final refunded = vm.refunds.where((r) => invoicePayments.any((p) => p.id == r.paymentId)).fold<int>(0, (sum, r) => sum + r.amountMinorUnits);
+                    final paid = grossPaid - refunded;
                     final total = invoice.amountMinorUnits - invoice.discountMinorUnits;
                     final balance = total - paid;
                     return Card(
@@ -116,20 +119,56 @@ class FinanceView extends StackedView<FinanceViewModel> {
                       leading: const Icon(Icons.receipt_long_rounded, color: Color(0xFF3C9C77)),
                       title: Text(p.receiptNumber ?? 'Payment #' + p.id.toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
                       subtitle: Text(vm.memberName(p.memberId) + ' • ' + p.paymentMethod + ' • ' + _date(p.paidAt)),
-                      trailing: Text(_money(p.amountMinorUnits)),
-                      onTap: () async {
-                        try {
-                          await FinanceDocumentService(locator<AppDatabase>()).printReceipt(p);
-                        } catch (error) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Could not prepare receipt: ' + error.toString())),
-                            );
+                      trailing: PopupMenuButton<String>(
+                        onSelected: (action) async {
+                          if (action == 'receipt') {
+                            try {
+                              await FinanceDocumentService(locator<AppDatabase>()).printReceipt(p);
+                            } catch (error) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Could not prepare receipt: ' + error.toString())),
+                                );
+                              }
+                            }
+                          } else if (action == 'refund') {
+                            try {
+                              final refundable = await vm.refundableBalance(p.id);
+                              if (refundable > 0 && context.mounted) {
+                                await _recordRefund(context, vm, p.id, refundable);
+                              }
+                            } catch (error) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Could not start refund: ' + error.toString())),
+                                );
+                              }
+                            }
                           }
-                        }
-                      },
+                        },
+                        itemBuilder: (_) => [
+                          const PopupMenuItem(value: 'receipt', child: Text('Print receipt')),
+                          if (p.status == 'completed') const PopupMenuItem(value: 'refund', child: Text('Refund payment')),
+                        ],
+                      ),
                     ),
                   )),
+                  const SizedBox(height: 18),
+                  _heading(context, 'REFUND HISTORY'),
+                  if (vm.refunds.isEmpty) const _EmptyPanel('No refunds recorded yet.'),
+                  ...vm.refunds.map((refund) {
+                    final payment = vm.payments.where((item) => item.id == refund.paymentId);
+                    final receipt = payment.isEmpty ? 'Payment #${refund.paymentId}' : (payment.first.receiptNumber ?? 'Payment #${refund.paymentId}');
+                    return Card(
+                      color: dark ? const Color(0xFF302B49).withValues(alpha: .84) : Colors.white.withValues(alpha: .82),
+                      child: ListTile(
+                        leading: const Icon(Icons.currency_exchange_rounded, color: Color(0xFFB66A35)),
+                        title: Text(receipt, style: const TextStyle(fontWeight: FontWeight.w800)),
+                        subtitle: Text(refund.reason + ' • ' + _date(refund.processedAt)),
+                        trailing: Text('- ' + _money(refund.amountMinorUnits)),
+                      ),
+                    );
+                  }),
                 ]),
         ),
       ),
@@ -185,6 +224,70 @@ class FinanceView extends StackedView<FinanceViewModel> {
       }
     }
     discount.dispose();
+  }
+
+  Future<void> _recordRefund(BuildContext context, FinanceViewModel vm, int paymentId, int refundable) async {
+    final amount = TextEditingController(text: (refundable / 100).toStringAsFixed(2));
+    final reason = TextEditingController();
+    final form = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Refund payment'),
+        content: SizedBox(
+          width: 400,
+          child: Form(
+            key: form,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Remaining refundable amount: ' + _money(refundable)),
+                TextFormField(
+                  controller: amount,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Refund amount (PKR)'),
+                  validator: (value) {
+                    final parsed = double.tryParse(value ?? '');
+                    if (parsed == null || parsed <= 0) return 'Enter a positive amount';
+                    if ((parsed * 100).round() > refundable) return 'Exceeds refundable amount';
+                    return null;
+                  },
+                ),
+                TextFormField(
+                  controller: reason,
+                  decoration: const InputDecoration(labelText: 'Reason for refund'),
+                  validator: (value) => value == null || value.trim().isEmpty ? 'Refund reason is required' : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () { if (form.currentState!.validate()) Navigator.pop(dialogContext, true); },
+            child: const Text('Confirm refund'),
+          ),
+        ],
+      ),
+    );
+    if (saved == true) {
+      try {
+        await vm.recordRefund(
+          paymentId: paymentId,
+          amountMinorUnits: (double.parse(amount.text) * 100).round(),
+          reason: reason.text,
+        );
+      } catch (error) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not record refund: ' + error.toString())),
+          );
+        }
+      }
+    }
+    amount.dispose();
+    reason.dispose();
   }
 
   Future<void> _recordPayment(BuildContext context, FinanceViewModel vm, int invoiceId, int balance) async {
