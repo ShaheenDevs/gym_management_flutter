@@ -39,6 +39,37 @@ void main() {
     expect(summary.netMinorUnits, 175000);
   });
 
+  test('monthly date range includes the selected month and excludes next month', () async {
+    await repository.addExpense(ExpensesCompanion.insert(
+      title: 'Last day expense',
+      amountMinorUnits: 10000,
+      spentAt: Value(DateTime(2026, 12, 31, 23, 59, 59)),
+    ));
+    await repository.addExpense(ExpensesCompanion.insert(
+      title: 'Next month expense',
+      amountMinorUnits: 20000,
+      spentAt: Value(DateTime(2027, 1, 1)),
+    ));
+    await repository.addIncome(IncomeEntriesCompanion.insert(
+      title: 'December income',
+      amountMinorUnits: 50000,
+      receivedAt: Value(DateTime(2026, 12, 31, 23, 59, 59)),
+    ));
+    await repository.addIncome(IncomeEntriesCompanion.insert(
+      title: 'January income',
+      amountMinorUnits: 90000,
+      receivedAt: Value(DateTime(2027, 1, 1)),
+    ));
+
+    final summary = await repository.getSummary(
+      from: DateTime(2026, 12, 1),
+      to: DateTime(2027, 1, 1),
+    );
+    expect(summary.incomeMinorUnits, 50000);
+    expect(summary.expenseMinorUnits, 10000);
+    expect(summary.netMinorUnits, 40000);
+  });
+
   test('rejects zero or negative expense and income amounts', () {
     expect(
       () => repository.addExpense(ExpensesCompanion.insert(
