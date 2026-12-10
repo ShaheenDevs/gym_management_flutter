@@ -128,7 +128,22 @@ class StaffView extends StackedView<StaffViewModel> {
               title: Text(shift.title),
               subtitle: Text(personName + '\n' + _dateTime(shift.startAt) + ' – ' + _dateTime(shift.endAt)),
               isThreeLine: true,
-              trailing: Text(shift.status),
+              trailing: PopupMenuButton<String>(
+                onSelected: (value) {
+                  if (value == 'edit') {
+                    _showScheduleForm(context, vm, shift: shift);
+                  } else {
+                    vm.setScheduleStatus(shift.id, value);
+                  }
+                },
+                itemBuilder: (_) => [
+                  const PopupMenuItem(value: 'edit', child: Text('Edit shift')),
+                  if (shift.status == 'scheduled')
+                    const PopupMenuItem(value: 'completed', child: Text('Mark completed')),
+                  if (shift.status == 'scheduled')
+                    const PopupMenuItem(value: 'cancelled', child: Text('Cancel shift')),
+                ],
+              ),
             ),
           );
         },
@@ -241,21 +256,21 @@ class StaffView extends StackedView<StaffViewModel> {
     name.dispose(); designation.dispose(); phone.dispose(); email.dispose(); salary.dispose(); notes.dispose();
   }
 
-  Future<void> _showScheduleForm(BuildContext context, StaffViewModel vm) async {
+  Future<void> _showScheduleForm(BuildContext context, StaffViewModel vm, {StaffSchedule? shift}) async {
     final active = vm.staff.where((person) => person.status == 'active').toList();
     if (active.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Add an active staff profile first.')));
       return;
     }
-    final title = TextEditingController(text: 'Training session');
-    final notes = TextEditingController();
-    var staffId = active.first.id;
-    var start = DateTime.now().add(const Duration(hours: 1));
-    var end = start.add(const Duration(hours: 1));
+    final title = TextEditingController(text: shift?.title ?? 'Training session');
+    final notes = TextEditingController(text: shift?.notes ?? '');
+    var staffId = shift?.staffId ?? active.first.id;
+    var start = shift?.startAt ?? DateTime.now().add(const Duration(hours: 1));
+    var end = shift?.endAt ?? start.add(const Duration(hours: 1));
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
-        title: const Text('Schedule a shift'),
+        title: Text(shift == null ? 'Schedule a shift' : 'Edit shift'),
         content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           DropdownButtonFormField<int>(
             value: staffId,
@@ -295,13 +310,17 @@ class StaffView extends StackedView<StaffViewModel> {
           FilledButton(
             onPressed: () async {
               try {
-                await vm.addSchedule(staffId: staffId, title: title.text, startAt: start, endAt: end, notes: notes.text);
+                if (shift == null) {
+                  await vm.addSchedule(staffId: staffId, title: title.text, startAt: start, endAt: end, notes: notes.text);
+                } else {
+                  await vm.updateSchedule(schedule: shift, staffId: staffId, title: title.text, startAt: start, endAt: end, notes: notes.text);
+                }
                 if (dialogContext.mounted) Navigator.pop(dialogContext);
               } catch (error) {
                 if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text(error.toString())));
               }
             },
-            child: const Text('Schedule'),
+            child: Text(shift == null ? 'Schedule' : 'Save changes'),
           ),
         ],
       )),
