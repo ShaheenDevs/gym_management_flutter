@@ -142,12 +142,14 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
       if (equipment != null && equipment.status != 'retired') {
         if (status == 'in_progress') {
           await setEquipmentStatus(equipment.id, 'maintenance');
-        } else if (status == 'completed' || status == 'cancelled') {
+        } else {
+          // Leaving in_progress (including reverting to scheduled) releases
+          // the equipment only when no other maintenance job is active.
           final otherActive = await (select(equipmentMaintenance)
                 ..where((row) =>
                     row.equipmentId.equals(equipment.id) &
                     row.id.equals(id).not() &
-                    row.status.isIn(['in_progress'])))
+                    row.status.equals('in_progress')))
               .get();
           if (otherActive.isEmpty) {
             await setEquipmentStatus(equipment.id, 'active');
