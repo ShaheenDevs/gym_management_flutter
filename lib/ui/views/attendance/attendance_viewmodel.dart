@@ -35,7 +35,7 @@ class AttendanceViewModel extends BaseViewModel {
     try {
       final today = DateTime.now();
       records = await _repository.getHistory(
-        from: fromDate ?? DateTime(today.year, today.month, today.day),
+        from: fromDate ?? (toDate == null ? DateTime(today.year, today.month, today.day) : null),
         to: toDate == null
             ? null
             : DateTime(toDate!.year, toDate!.month, toDate!.day, 23, 59, 59, 999),
@@ -49,7 +49,7 @@ class AttendanceViewModel extends BaseViewModel {
 
   Future<void> setDateRange({DateTime? from, DateTime? to}) async {
     fromDate = from;
-    toDate = to;
+    toDate = to != null && fromDate != null && to.isBefore(fromDate!) ? null : to;
     await initialise();
   }
 
