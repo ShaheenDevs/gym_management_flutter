@@ -1,0 +1,221 @@
+import 'package:flutter/material.dart';
+import 'package:gym_management_flutter/app/app.locator.dart';
+import 'package:gym_management_flutter/auth/auth_session_service.dart';
+import 'package:gym_management_flutter/auth/role_permissions.dart';
+import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:stacked/stacked.dart';
+import '../../common/app_theme.dart';
+import 'finance_viewmodel.dart';
+
+class FinanceView extends StackedView<FinanceViewModel> {
+  const FinanceView({super.key});
+  @override
+  Widget builder(BuildContext context, FinanceViewModel vm, Widget? child) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (!locator<AuthSessionService>().can(AppPermission.managePayments)) {
+      return const Scaffold(body: Center(child: Text('You do not have permission to manage payments.')));
+    }
+    return Scaffold(
+      appBar: AppBar(title: const Text('Subscriptions & payments'), actions: [
+        IconButton(onPressed: vm.isBusy ? null : vm.initialise, icon: const Icon(Icons.refresh_rounded)),
+      ]),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: vm.members.isEmpty || vm.plans.isEmpty ? null : () => _newSubscription(context, vm),
+        icon: const Icon(Icons.add_rounded), label: const Text('New subscription'),
+      ),
+      body: DecoratedBox(
+        decoration: BoxDecoration(gradient: LinearGradient(
+          begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: dark ? const [Color(0xFF211D3B), Color(0xFF332442), Color(0xFF202D4C)]
+              : const [Color(0xFFD9D2FF), Color(0xFFF4D5F0), Color(0xFFD5E3FF)],
+        )),
+        child: SafeArea(
+          child: vm.isBusy && vm.invoices.isEmpty && vm.subscriptions.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : vm.errorMessage != null ? Center(child: Text(vm.errorMessage!))
+              : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
+                  _heading(context, 'SUBSCRIPTIONS'),
+                  if (vm.subscriptions.isEmpty) const _EmptyPanel('No subscriptions created yet.'),
+                  ...vm.subscriptions.map((s) => Card(
+                    color: dark ? const Color(0xFF302B49).withValues(alpha: .84) : Colors.white.withValues(alpha: .82),
+                    child: ListTile(
+                      leading: const CircleAvatar(backgroundColor: AppTheme.lavender, child: Icon(Icons.card_membership_rounded, color: Colors.white)),
+                      title: Text(vm.memberName(s.memberId), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text('Subscription #' + s.id.toString() + ' • ' + s.status.toUpperCase() + '\n' + _date(s.startDate) + ' – ' + _date(s.endDate)),
+                      isThreeLine: true,
+                      trailing: PopupMenuButton<String>(
+                        onSelected: (status) async {
+                          await locator<AppDatabase>().subscriptionDao.setStatus(s.id, status);
+                          await vm.initialise();
+                        },
+                        itemBuilder: (_) => [
+                          if (s.status != 'paused') const PopupMenuItem(value: 'paused', child: Text('Pause')),
+                          if (s.status == 'paused') const PopupMenuItem(value: 'active', child: Text('Resume')),
+                          if (s.status != 'cancelled' && s.status != 'expired') const PopupMenuItem(value: 'cancelled', child: Text('Cancel')),
+                        ],
+                      ),
+                    ),
+                  )),
+                  const SizedBox(height: 18),
+                  _heading(context, 'INVOICES & OUTSTANDING BALANCES'),
+                  if (vm.invoices.isEmpty) const _EmptyPanel('Invoices appear after creating a subscription.'),
+                  ...vm.invoices.map((invoice) {
+                    final paid = vm.payments.where((p) => p.invoiceId == invoice.id && p.status == 'completed').fold<int>(0, (sum, p) => sum + p.amountMinorUnits);
+                    final total = invoice.amountMinorUnits - invoice.discountMinorUnits;
+                    final balance = total - paid;
+                    return Card(
+                      color: dark ? const Color(0xFF302B49).withValues(alpha: .84) : Colors.white.withValues(alpha: .82),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(invoice.invoiceNumber, style: const TextStyle(fontWeight: FontWeight.w900)),
+                          const SizedBox(height: 5),
+                          Text(vm.memberName(invoice.memberId) + ' • ' + invoice.status.toUpperCase()),
+                          Text('Total: ' + _money(total) + '  |  Paid: ' + _money(paid)),
+                          Text('Balance: ' + _money(balance), style: TextStyle(fontWeight: FontWeight.w900, color: balance > 0 ? const Color(0xFFB66A35) : const Color(0xFF3C9C77))),
+                          if (balance > 0) Align(
+                            alignment: Alignment.centerRight,
+                            child: FilledButton.tonalIcon(
+                              onPressed: () => _recordPayment(context, vm, invoice.id, balance),
+                              icon: const Icon(Icons.payments_rounded), label: const Text('Record payment'),
+                            ),
+                          ),
+                        ]),
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 18),
+                  _heading(context, 'PAYMENT RECEIPTS'),
+                  if (vm.payments.isEmpty) const _EmptyPanel('No payments recorded yet.'),
+                  ...vm.payments.map((p) => Card(
+                    color: dark ? const Color(0xFF302B49).withValues(alpha: .84) : Colors.white.withValues(alpha: .82),
+                    child: ListTile(
+                      leading: const Icon(Icons.verified_rounded, color: Color(0xFF3C9C77)),
+                      title: Text(p.receiptNumber ?? 'Payment #' + p.id.toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text(vm.memberName(p.memberId) + ' • ' + p.paymentMethod + ' • ' + _date(p.paidAt)),
+                      trailing: Text(_money(p.amountMinorUnits)),
+                    ),
+                  )),
+                ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _newSubscription(BuildContext context, FinanceViewModel vm) async {
+    int? memberId = vm.members.first.id;
+    int? planId = vm.plans.first.id;
+    final discount = TextEditingController(text: '0');
+    DateTime start = DateTime.now();
+    final form = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
+        title: const Text('Create subscription'),
+        content: SizedBox(width: 420, child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
+          DropdownButtonFormField<int>(
+            initialValue: memberId, decoration: const InputDecoration(labelText: 'Member'),
+            items: vm.members.map((m) => DropdownMenuItem(value: m.id, child: Text(m.fullName))).toList(),
+            onChanged: (v) => setState(() => memberId = v),
+          ),
+          DropdownButtonFormField<int>(
+            initialValue: planId, decoration: const InputDecoration(labelText: 'Plan'),
+            items: vm.plans.map((p) => DropdownMenuItem(value: p.id, child: Text(p.name + ' • ' + _money(p.priceMinorUnits)))).toList(),
+            onChanged: (v) => setState(() => planId = v),
+          ),
+          TextFormField(controller: discount, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Discount (PKR)'),
+            validator: (v) { final n = double.tryParse(v ?? ''); return n == null || n < 0 ? 'Enter a valid discount' : null; },
+          ),
+          ListTile(contentPadding: EdgeInsets.zero, title: const Text('Start date'), subtitle: Text(_date(start)),
+            trailing: IconButton(icon: const Icon(Icons.calendar_month_rounded), onPressed: () async {
+              final picked = await showDatePicker(context: context, initialDate: start, firstDate: DateTime(2000), lastDate: DateTime(2100));
+              if (picked != null) setState(() => start = picked);
+            }),
+          ),
+        ]))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () { if (form.currentState!.validate()) Navigator.pop(dialogContext, true); }, child: const Text('Create')),
+        ],
+      )),
+    );
+    if (saved == true && memberId != null && planId != null) {
+      try {
+        final discountMinor = (double.parse(discount.text) * 100).round();
+        final plan = vm.plans.firstWhere((p) => p.id == planId);
+        if (discountMinor > plan.priceMinorUnits) throw ArgumentError('Discount cannot exceed plan price.');
+        await vm.createSubscription(memberId: memberId!, planId: planId!, startDate: start, discountMinorUnits: discountMinor);
+      } catch (error) {
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not create subscription: ' + error.toString())));
+      }
+    }
+    discount.dispose();
+  }
+
+  Future<void> _recordPayment(BuildContext context, FinanceViewModel vm, int invoiceId, int balance) async {
+    final amount = TextEditingController(text: (balance / 100).toStringAsFixed(2));
+    final reference = TextEditingController();
+    String method = 'cash';
+    final form = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
+        title: const Text('Record payment'),
+        content: SizedBox(width: 400, child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextFormField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Amount (PKR)'),
+            validator: (v) { final n = double.tryParse(v ?? ''); if (n == null || n <= 0) return 'Enter a positive amount'; if ((n * 100).round() > balance) return 'Exceeds remaining balance'; return null; },
+          ),
+          DropdownButtonFormField<String>(initialValue: method, decoration: const InputDecoration(labelText: 'Payment method'),
+            items: const [
+              DropdownMenuItem(value: 'cash', child: Text('Cash')),
+              DropdownMenuItem(value: 'card', child: Text('Card')),
+              DropdownMenuItem(value: 'bank_transfer', child: Text('Bank transfer')),
+              DropdownMenuItem(value: 'online', child: Text('Online')),
+              DropdownMenuItem(value: 'other', child: Text('Other')),
+            ],
+            onChanged: (v) => setState(() => method = v ?? 'cash'),
+          ),
+          TextFormField(controller: reference, decoration: const InputDecoration(labelText: 'Reference (optional)')),
+        ]))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () { if (form.currentState!.validate()) Navigator.pop(dialogContext, true); }, child: const Text('Save payment')),
+        ],
+      )),
+    );
+    if (saved == true) {
+      try {
+        await vm.recordPayment(invoiceId: invoiceId, amountMinorUnits: (double.parse(amount.text) * 100).round(), paymentMethod: method, reference: reference.text);
+      } catch (error) {
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not record payment: ' + error.toString())));
+      }
+    }
+    amount.dispose();
+    reference.dispose();
+  }
+
+  @override
+  FinanceViewModel viewModelBuilder(BuildContext context) => FinanceViewModel();
+  @override
+  void onViewModelReady(FinanceViewModel viewModel) { viewModel.initialise(); super.onViewModelReady(viewModel); }
+}
+
+Widget _heading(BuildContext context, String text) => Padding(
+  padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
+  child: Text(text, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+);
+
+class _EmptyPanel extends StatelessWidget {
+  const _EmptyPanel(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Card(
+    color: Colors.white.withValues(alpha: .60),
+    child: Padding(padding: const EdgeInsets.all(18), child: Text(text, textAlign: TextAlign.center)),
+  );
+}
+
+String _money(int minor) => 'PKR ' + (minor / 100).toStringAsFixed(2);
+String _date(DateTime value) => value.day.toString().padLeft(2, '0') + '/' + value.month.toString().padLeft(2, '0') + '/' + value.year.toString();

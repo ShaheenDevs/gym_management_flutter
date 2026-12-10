@@ -3,6 +3,8 @@ import 'package:gym_management_flutter/app/app.locator.dart';
 import 'package:gym_management_flutter/app/app.router.dart';
 import 'package:gym_management_flutter/repositories/member_repository.dart';
 import 'package:gym_management_flutter/repositories/membership_plan_repository.dart';
+import 'package:gym_management_flutter/repositories/subscription_repository.dart';
+import 'package:gym_management_flutter/repositories/payment_repository.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:gym_management_flutter/ui/common/app_theme.dart';
 import 'package:stacked_services/stacked_services.dart';
@@ -15,6 +17,12 @@ Future<void> main() async {
   );
   locator.registerLazySingleton<LocalMembershipPlanRepository>(
     () => LocalMembershipPlanRepository(locator<AppDatabase>()),
+  );
+  locator.registerLazySingleton<LocalSubscriptionRepository>(
+    () => LocalSubscriptionRepository(locator<AppDatabase>()),
+  );
+  locator.registerLazySingleton<LocalPaymentRepository>(
+    () => LocalPaymentRepository(locator<AppDatabase>()),
   );
   runApp(const GymManagementApp());
 }

@@ -10,6 +10,7 @@ import '../auth/auth_gate_view.dart';
 import '../auth/users_view.dart';
 import '../members/members_view.dart';
 import '../memberships/membership_plans_view.dart';
+import '../finance/finance_view.dart';
 import 'dashboard_viewmodel.dart';
 
 class DashboardView extends StackedView<DashboardViewModel> {
@@ -70,6 +71,19 @@ class DashboardView extends StackedView<DashboardViewModel> {
                 );
               },
               icon: const Icon(Icons.card_membership_rounded),
+            ),
+          if (locator<AuthSessionService>()
+              .can(AppPermission.managePayments))
+            IconButton(
+              tooltip: 'Subscriptions and payments',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const FinanceView(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.receipt_long_rounded),
             ),
           if (locator<AuthSessionService>()
               .can(AppPermission.manageGymSettings))
