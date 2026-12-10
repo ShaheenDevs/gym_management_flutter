@@ -74,6 +74,19 @@ class MembersView extends StackedView<MembersViewModel> {
                   ),
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: SegmentedButton<MemberStatusFilter>(
+                  segments: const [
+                    ButtonSegment(value: MemberStatusFilter.active, label: Text('Active')),
+                    ButtonSegment(value: MemberStatusFilter.archived, label: Text('Archived')),
+                    ButtonSegment(value: MemberStatusFilter.all, label: Text('All')),
+                  ],
+                  selected: {viewModel.statusFilter},
+                  onSelectionChanged: (selection) =>
+                      viewModel.setStatusFilter(selection.first),
+                ),
+              ),
               Expanded(
                 child: viewModel.isBusy && viewModel.members.isEmpty
                     ? const Center(child: CircularProgressIndicator())
@@ -103,6 +116,11 @@ class MembersView extends StackedView<MembersViewModel> {
                                       ),
                                     ),
                                     child: ListTile(
+                                      onTap: () => _showMemberProfile(
+                                        context,
+                                        viewModel,
+                                        member,
+                                      ),
                                       contentPadding:
                                           const EdgeInsets.symmetric(
                                         horizontal: 16,
@@ -194,6 +212,87 @@ class MembersView extends StackedView<MembersViewModel> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _showMemberProfile(
+    BuildContext context,
+    MembersViewModel viewModel,
+    Member member,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => FutureBuilder<MemberHistory>(
+        future: viewModel.getMemberHistory(member.id),
+        builder: (context, snapshot) {
+          final history = snapshot.data;
+          return AlertDialog(
+            title: Text(member.fullName),
+            content: SizedBox(
+              width: 520,
+              child: snapshot.connectionState != ConnectionState.done
+                  ? const Center(child: CircularProgressIndicator())
+                  : snapshot.hasError
+                      ? const Text('Member history could not be loaded.')
+                      : SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Member code: ${member.memberCode}'),
+                              Text('Status: ${member.status.toUpperCase()}'),
+                              Text('Phone: ${member.phone}'),
+                              Text('Email: ${member.email ?? 'Not set'}'),
+                              Text('Address: ${member.address ?? 'Not set'}'),
+                              Text('Gender: ${member.gender ?? 'Not set'}'),
+                              Text('Date of birth: ${member.dateOfBirth?.toLocal().toString().split(' ').first ?? 'Not set'}'),
+                              Text('Emergency contact: ${member.emergencyContactName ?? 'Not set'}'),
+                              Text('Emergency phone: ${member.emergencyContactPhone ?? 'Not set'}'),
+                              Text('Registered: ${member.registrationDate.toLocal().toString().split(' ').first}'),
+                              Text('Notes: ${member.notes ?? 'None'}'),
+                              const Divider(height: 28),
+                              Text('Subscriptions (${history!.subscriptions.length})',
+                                  style: const TextStyle(fontWeight: FontWeight.bold)),
+                              if (history.subscriptions.isEmpty)
+                                const Text('No subscription records yet.')
+                              else
+                                ...history.subscriptions.map((item) => ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text('Subscription #${item.id} • ${item.status}'),
+                                  subtitle: Text('${item.startDate.toLocal().toString().split(' ').first} – ${item.endDate.toLocal().toString().split(' ').first}'),
+                                )),
+                              Text('Payments (${history.payments.length})',
+                                  style: const TextStyle(fontWeight: FontWeight.bold)),
+                              if (history.payments.isEmpty)
+                                const Text('No payment records yet.')
+                              else
+                                ...history.payments.map((item) => ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text('Payment #${item.id} • ${item.status}'),
+                                  subtitle: Text('${item.amountMinorUnits} minor units • ${item.paymentMethod} • ${item.paidAt.toLocal().toString().split(' ').first}'),
+                                )),
+                              Text('Attendance (${history.attendance.length})',
+                                  style: const TextStyle(fontWeight: FontWeight.bold)),
+                              if (history.attendance.isEmpty)
+                                const Text('No attendance records yet.')
+                              else
+                                ...history.attendance.map((item) => ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text('Check-in • ${item.checkInAt.toLocal()}'),
+                                  subtitle: Text(item.checkOutAt == null ? 'Not checked out' : 'Check-out • ${item.checkOutAt!.toLocal()}'),
+                                )),
+                            ],
+                          ),
+                        ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Close'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
