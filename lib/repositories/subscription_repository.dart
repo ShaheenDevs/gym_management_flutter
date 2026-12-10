@@ -72,6 +72,11 @@ class LocalSubscriptionRepository {
     if (previous.status == 'paused') {
       throw StateError('Resume a paused subscription before renewing it.');
     }
+    final existingRenewal =
+        await _database.subscriptionDao.getRenewalFor(previous.id);
+    if (existingRenewal != null) {
+      throw StateError('A renewal already exists for this subscription.');
+    }
     final today = DateTime.now();
     final normalizedToday = DateTime(today.year, today.month, today.day);
     final nextStart = requestedStartDate ??
