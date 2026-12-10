@@ -442,3 +442,11 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added repository tests for membership-plan persistence, filtering, updates, validation, and reactive watching; expanded role-permission tests.
 - Phase 3 commits include `b6d58d2`, `2683c74`, `4ea051d`, `5ba1aa8`, `8068439`, `3ce9746`, `8f631ce`, `66667d8`, `0cc8a61`, `3ddf33e`, `57564b5`, `4082530`, `142a25b`, `1a06d1f`, `9594908`, `de78be3`, and `e2b3c38`.
 - CI is still running against the latest Phase 3 source changes. Do not mark Phase 3 complete until code generation, analysis, all tests, Android APK build, and owner-device workflows have been verified.
+
+### 2026-12-10 — Phase 3 member profile fields and persistence coverage
+- Extended the member registration/edit dialog with optional gender selection and date-of-birth picker.
+- Wired both fields through MembersViewModel into the existing Drift Members columns; no schema migration was required because the columns were already present.
+- Added member-list display for gender and date of birth, with unset labels when values are absent.
+- Added a DAO test that inserts, reads, updates, and clears gender/date-of-birth values.
+- Commits: 2dc0ad8, 597f6f9, b7b5680, f89818f, 6dbcfea, 4752ab9.
+- Verification: GitHub Actions workflows for these commits are queued/running. Do not claim this update passed CI until the latest run completes. Android-device verification remains pending.
