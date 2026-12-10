@@ -15,6 +15,7 @@ import '../attendance/attendance_view.dart';
 import '../staff/staff_view.dart';
 import '../fitness/fitness_view.dart';
 import '../business/business_view.dart';
+import '../operations/operations_view.dart';
 import 'dashboard_viewmodel.dart';
 
 class DashboardView extends StackedView<DashboardViewModel> {
@@ -125,6 +126,19 @@ class DashboardView extends StackedView<DashboardViewModel> {
                 );
               },
               icon: const Icon(Icons.inventory_2_rounded),
+            ),
+          if (locator<AuthSessionService>().can(AppPermission.manageEquipment) ||
+              locator<AuthSessionService>().can(AppPermission.manageNotifications))
+            IconButton(
+              tooltip: 'Equipment & reminders',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const OperationsView(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.notifications_active_rounded),
             ),
           if (locator<AuthSessionService>()
               .can(AppPermission.markAttendance))
