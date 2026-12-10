@@ -139,6 +139,10 @@ void main() {
     expect(renewed!.renewedFromSubscriptionId, originalId);
     expect(renewed.startDate, original!.endDate);
     expect((await payments.getInvoices()), hasLength(2));
+    await expectLater(
+      subscriptions.renew(subscriptionId: originalId),
+      throwsStateError,
+    );
   });
 
 }
