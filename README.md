@@ -563,12 +563,13 @@ Financial amounts are stored as integer minor currency units rather than floatin
 
 ### 2026-12-10 — Phase 8 business ledger and inventory foundation
 - Started Phase 8 with Drift schema version 8 and a v7-to-v8 migration for expense categories, expenses, income entries, inventory items, and inventory movements.
-- Added BusinessDao and BusinessRepository for dated expense/income ledgers, category setup, date-filtered records, net operating result (income less expenses), inventory item management, and stock movement history.
+- Added BusinessDao and BusinessRepository for dated expense/income ledgers, category setup, date-filtered records, inventory item management, and stock movement history.
 - Stock changes are transactional, logged as movements, and reject any operation that would make stock negative. Financial values use integer minor currency units.
 - Added finance and inventory permissions for Admin and Manager roles.
 - Added repository tests for date-scoped income/expense totals, amount validation, stock movement history, and negative-stock protection.
 - Added Expenses, Income and Inventory tabs with category creation, expense/income forms, item setup, stock adjustments, monthly net summary and low-stock warnings; Dashboard navigation is permission-gated for Admin/Manager.
 - Added historical month navigation for financial ledgers and summaries, with exclusive next-month date boundaries and regression coverage. Expense and income forms now allow explicit transaction dates and default to the selected reporting month.
 - Added stock movement history to each inventory item.
-- Membership subscription payments are deliberately kept in the existing Payments ledger; the new income screen labels membership entries as manual-only to avoid automatic double counting.
-- CI analysis found a missing generated-model import and follow-on type errors; the import and monthly date-boundary implementation have now been corrected. A repository test also exposed validation reading an omitted income type instead of allowing the database default; validation now checks the type only when explicitly supplied. Core code generation, Flutter analysis and automated tests passed on code commit cba0dca; the latest README-only follow-up workflow is still running. Invoice/receivable integration, recurring expenses, advanced P&L, barcode support and stock valuation reports remain pending.
+- Membership collections and refunds are now included in the cash report from the existing Payments/Refunds ledger. Manual membership income is excluded from report totals and the manual membership entry option is hidden to prevent double counting.
+- Added a Reports tab with a cash-basis summary (membership collections, refunds, other income, expenses and net operating cash result), expense-category breakdown, and inventory valuation at cost/retail prices. Potential stock margin is explicitly distinguished from realized profit; this is not an accrual-based P&L statement.
+- Added automated coverage for membership collection/refund totals, manual membership double-count prevention, category grouping and inventory valuation. The reporting implementation is awaiting fresh CI verification. Accrual accounting, cost-of-goods-sold integration, invoice/receivable reports, recurring expenses and barcode support remain pending.
