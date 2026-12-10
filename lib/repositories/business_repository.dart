@@ -20,7 +20,7 @@ class BusinessSummary {
   int get grossProfitMinorUnits => incomeMinorUnits - costOfGoodsSoldMinorUnits;
   int get incomeMinorUnits =>
       otherIncomeMinorUnits + membershipCollectionsMinorUnits - refundsMinorUnits;
-  int get netMinorUnits => incomeMinorUnits - expenseMinorUnits;
+  int get netMinorUnits => incomeMinorUnits - expenseMinorUnits - costOfGoodsSoldMinorUnits;
 }
 
 class ExpenseCategoryTotal {

@@ -354,6 +354,7 @@ class RecurringExpenseTemplates extends Table {
   TextColumn get notes => text().nullable()();
   TextColumn get frequency => text()();
   DateTimeColumn get nextDueAt => dateTime()();
+  IntColumn get dayOfMonth => integer().withDefault(const Constant(1))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
 }

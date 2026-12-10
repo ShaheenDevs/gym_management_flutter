@@ -73,13 +73,13 @@ class BusinessViewModel extends BaseViewModel {
       final from = selectedMonth;
       final to = DateTime(selectedMonth.year, selectedMonth.month + 1);
       if (canManageFinance) {
+        await _repository.processDueRecurringExpenses();
         final results = await Future.wait([
           _repository.getExpenseCategories(),
           _repository.getExpenses(from: from, to: to),
           _repository.getIncome(from: from, to: to),
           _repository.getSummary(from: from, to: to),
           _repository.getExpenseBreakdown(from: from, to: to),
-          _repository.processDueRecurringExpenses(),
           _repository.getRecurringExpenseTemplates(),
         ]);
         categories = results[0] as List<ExpenseCategory>;
@@ -87,7 +87,7 @@ class BusinessViewModel extends BaseViewModel {
         incomeEntries = results[2] as List<IncomeEntry>;
         summary = results[3] as BusinessSummary;
         expenseBreakdown = results[4] as List<ExpenseCategoryTotal>;
-        recurringTemplates = await _repository.getRecurringExpenseTemplates();
+        recurringTemplates = results[5] as List<RecurringExpenseTemplate>;
       } else {
         categories = [];
         expenses = [];
@@ -137,6 +137,7 @@ class BusinessViewModel extends BaseViewModel {
       amountMinorUnits: amountMinorUnits,
       frequency: frequency,
       nextDueAt: nextDueAt,
+      dayOfMonth: Value(nextDueAt.day),
       categoryId: Value.absentIfNull(categoryId),
       paymentMethod: Value(paymentMethod),
       vendor: Value.absentIfNull(vendor?.trim().isEmpty == true ? null : vendor?.trim()),

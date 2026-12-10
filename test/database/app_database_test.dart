@@ -13,7 +13,7 @@ void main() {
     await database.close();
   });
 
-  test('creates the complete version 8 schema on a fresh database', () async {
+  test('creates the complete version 9 schema on a fresh database', () async {
     final rows = await database.customSelect(
       "SELECT name FROM sqlite_master WHERE type = 'table'",
     ).get();
@@ -41,6 +41,7 @@ void main() {
         'member_fitness_plans',
         'fitness_progress_records',
         'expense_categories',
+        'recurring_expense_templates',
         'expenses',
         'income_entries',
         'inventory_items',
@@ -49,7 +50,7 @@ void main() {
     );
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 8);
+    expect(version.read<int>('user_version'), 9);
   });
 
   test('upgrades a version 1 database and preserves existing data', () async {
@@ -71,7 +72,7 @@ void main() {
     database = AppDatabase.forTesting(legacyExecutor);
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 8);
+    expect(version.read<int>('user_version'), 9);
 
     final legacyMember = await database.customSelect(
       'SELECT member_code FROM members WHERE id = 1',

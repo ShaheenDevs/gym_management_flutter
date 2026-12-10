@@ -15,6 +15,70 @@ void main() {
 
   tearDown(() async => database.close());
 
+  test('processes recurring expenses once and preserves month-end schedule dates', () async {
+    final categoryId = await repository.addExpenseCategory('Rent');
+    await repository.addRecurringExpenseTemplate(
+      RecurringExpenseTemplatesCompanion.insert(
+        title: 'Monthly rent',
+        amountMinorUnits: 500000,
+        categoryId: Value(categoryId),
+        frequency: 'monthly',
+        nextDueAt: DateTime(2026, 1, 31),
+        dayOfMonth: const Value(31),
+      ),
+    );
+
+    final generated = await repository.processDueRecurringExpenses(
+      through: DateTime(2026, 3, 31, 23, 59),
+    );
+    expect(generated, 3);
+    final rows = await repository.getExpenses(
+      from: DateTime(2026, 1, 1),
+      to: DateTime(2026, 4, 1),
+    );
+    expect(rows.map((row) => row.spentAt.day).toList(), [31, 31, 28]);
+    expect(await repository.processDueRecurringExpenses(
+      through: DateTime(2026, 3, 31, 23, 59),
+    ), 0);
+    final template = (await repository.getRecurringExpenseTemplates()).single;
+    expect(template.nextDueAt, DateTime(2026, 4, 30));
+  });
+
+  test('updates weighted average purchase cost and records sale COGS', () async {
+    final itemId = await repository.addInventoryItem(
+      InventoryItemsCompanion.insert(
+        name: 'Retail protein',
+        quantity: const Value(10),
+        costPerUnitMinorUnits: const Value(20000),
+        sellingPriceMinorUnits: const Value(40000),
+      ),
+    );
+    await repository.adjustStock(
+      itemId: itemId,
+      quantityChange: 5,
+      movementType: 'purchase',
+      purchaseCostTotalMinorUnits: 150000,
+    );
+    await repository.adjustStock(
+      itemId: itemId,
+      quantityChange: -4,
+      movementType: 'sale',
+    );
+    final item = (await repository.getInventoryItems()).single;
+    expect(item.quantity, 11);
+    expect(item.costPerUnitMinorUnits, 23333);
+    expect(await repository.getCostOfGoodsSold(
+      from: DateTime(2000),
+      to: DateTime(2100),
+    ), 93332);
+    final summary = await repository.getSummary(
+      from: DateTime(2000),
+      to: DateTime(2100),
+    );
+    expect(summary.costOfGoodsSoldMinorUnits, 93332);
+    expect(summary.netMinorUnits, -93332);
+  });
+
   test('records expenses and income and calculates net operating result', () async {
     final categoryId = await repository.addExpenseCategory('Utilities');
     await repository.addExpense(ExpensesCompanion.insert(

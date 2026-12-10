@@ -57,7 +57,7 @@ class BusinessDao extends DatabaseAccessor<AppDatabase>
             notes: Value.absentIfNull(template.notes),
             spentAt: Value(nextDue),
           ));
-          nextDue = _nextOccurrence(nextDue, template.frequency);
+          nextDue = _nextOccurrence(nextDue, template.frequency, template.dayOfMonth);
           created++;
         }
         await (update(recurringExpenseTemplates)..where((t) => t.id.equals(template.id)))
@@ -71,13 +71,13 @@ class BusinessDao extends DatabaseAccessor<AppDatabase>
       (update(recurringExpenseTemplates)..where((t) => t.id.equals(id)))
           .write(RecurringExpenseTemplatesCompanion(isActive: Value(active)));
 
-  DateTime _nextOccurrence(DateTime current, String frequency) {
+  DateTime _nextOccurrence(DateTime current, String frequency, int dayOfMonth) {
     final monthOffset = frequency == 'quarterly' ? 3 : 1;
     if (frequency == 'weekly') return current.add(const Duration(days: 7));
     if (frequency == 'monthly' || frequency == 'quarterly') {
       final targetMonth = current.month + monthOffset;
       final lastDay = DateTime(current.year, targetMonth + 1, 0).day;
-      return DateTime(current.year, targetMonth, current.day > lastDay ? lastDay : current.day,
+      return DateTime(current.year, targetMonth, dayOfMonth > lastDay ? lastDay : dayOfMonth,
           current.hour, current.minute, current.second);
     }
     if (frequency == 'yearly') {
