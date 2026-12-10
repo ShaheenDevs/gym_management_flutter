@@ -128,6 +128,34 @@ class StaffViewModel extends BaseViewModel {
     await initialise();
   }
 
+  Future<void> updateSchedule({
+    required StaffSchedule schedule,
+    required int staffId,
+    required String title,
+    required DateTime startAt,
+    required DateTime endAt,
+    String? notes,
+  }) async {
+    _requirePermission();
+    if (title.trim().isEmpty) throw StateError('Shift title is required.');
+    await _repository.updateSchedule(schedule.copyWith(
+      staffId: staffId,
+      title: title.trim(),
+      startAt: startAt,
+      endAt: endAt,
+      notes: Value(notes == null || notes.trim().isEmpty ? null : notes.trim()),
+    ));
+    successMessage = 'Shift updated.';
+    await initialise();
+  }
+
+  Future<void> setScheduleStatus(int id, String status) async {
+    _requirePermission();
+    await _repository.setScheduleStatus(id, status);
+    successMessage = status == 'cancelled' ? 'Shift cancelled.' : 'Shift marked as completed.';
+    await initialise();
+  }
+
   Future<void> addSalaryPayment({
     required int staffId,
     required DateTime periodStart,
