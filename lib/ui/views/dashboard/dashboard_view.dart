@@ -11,6 +11,7 @@ import '../auth/users_view.dart';
 import '../members/members_view.dart';
 import '../memberships/membership_plans_view.dart';
 import '../finance/finance_view.dart';
+import '../attendance/attendance_view.dart';
 import 'dashboard_viewmodel.dart';
 
 class DashboardView extends StackedView<DashboardViewModel> {
@@ -84,6 +85,19 @@ class DashboardView extends StackedView<DashboardViewModel> {
                 );
               },
               icon: const Icon(Icons.receipt_long_rounded),
+            ),
+          if (locator<AuthSessionService>()
+              .can(AppPermission.markAttendance))
+            IconButton(
+              tooltip: 'Attendance',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AttendanceView(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.how_to_reg_rounded),
             ),
           if (locator<AuthSessionService>()
               .can(AppPermission.manageGymSettings))
