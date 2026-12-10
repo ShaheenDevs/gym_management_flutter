@@ -265,7 +265,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
       padding: const EdgeInsets.all(16),
       children: [
         if (vm.canManageFinance) ...[
-          _SectionHeading(title: 'Operating cash report · ${vm.monthLabel}', action: const SizedBox.shrink()),
+          _SectionHeading(title: 'Operating result report · ${vm.monthLabel}', action: const SizedBox.shrink()),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -283,10 +283,10 @@ class BusinessView extends StackedView<BusinessViewModel> {
                   _reportLine('Inventory cost of goods sold', '- ${_money(summary?.costOfGoodsSoldMinorUnits ?? 0)}'),
                   _reportLine('Operating expenses', '- ${_money(summary?.expenseMinorUnits ?? 0)}'),
                   const Divider(height: 20),
-                  _reportLine('Net operating cash result', _money(summary?.netMinorUnits ?? 0), strong: true),
+                  _reportLine('Net operating result', _money(summary?.netMinorUnits ?? 0), strong: true),
                   const SizedBox(height: 8),
                   const Text(
-                    'Cash-basis summary of collections, refunds, other income, recorded sale COGS and operating expenses. COGS is based on the weighted-average stock cost at sale time; this is not an accrual-based accounting statement.',
+                    'Management summary combining recorded collections, refunds, other income, sale COGS and operating expenses. COGS uses weighted-average stock cost at sale time; this is not a formal cash-flow statement or accrual-based financial statement.',
                     style: TextStyle(fontSize: 11, color: AppTheme.mutedInk),
                   ),
                 ],

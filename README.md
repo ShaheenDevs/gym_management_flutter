@@ -571,7 +571,7 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added historical month navigation for financial ledgers and summaries, with exclusive next-month date boundaries and regression coverage. Expense and income forms now allow explicit transaction dates and default to the selected reporting month.
 - Added stock movement history to each inventory item.
 - Membership collections and refunds are now included in the cash report from the existing Payments/Refunds ledger. Manual membership income is excluded from report totals and the manual membership entry option is hidden to prevent double counting.
-- Added a Reports tab with a cash-basis summary (membership collections, refunds, other income, expenses and net operating cash result), expense-category breakdown, and inventory valuation at cost/retail prices. Potential stock margin is explicitly distinguished from realized profit; this is not an accrual-based P&L statement.
+- Added a Reports tab with a management operating-result summary (membership collections, refunds, other income, expenses and net operating cash result), expense-category breakdown, and inventory valuation at cost/retail prices. Potential stock margin is explicitly distinguished from realized profit; this is not an accrual-based P&L statement.
 - Added automated coverage for membership collection/refund totals, manual membership double-count prevention, category grouping and inventory valuation. The reporting implementation is awaiting fresh CI verification. Accrual accounting, cost-of-goods-sold integration, invoice/receivable reports, recurring expenses and barcode support remain pending.
 
 
