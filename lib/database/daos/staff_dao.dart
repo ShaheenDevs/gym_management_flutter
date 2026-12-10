@@ -1,0 +1,115 @@
+import 'package:drift/drift.dart';
+
+import '../app_database.dart';
+
+part 'staff_dao.g.dart';
+
+@DriftAccessor(tables: [StaffProfiles, StaffSchedules, StaffSalaryPayments])
+class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
+  StaffDao(super.db);
+
+  Future<List<StaffProfile>> getStaff({String? staffType, String? status}) {
+    final query = select(staffProfiles);
+    query.where((row) {
+      var condition = const Constant(true);
+      if (staffType != null) condition = condition & row.staffType.equals(staffType);
+      if (status != null) condition = condition & row.status.equals(status);
+      return condition;
+    });
+    query.orderBy([(row) => OrderingTerm.asc(row.fullName)]);
+    return query.get();
+  }
+
+  Future<StaffProfile?> getStaffById(int id) =>
+      (select(staffProfiles)..where((row) => row.id.equals(id))).getSingleOrNull();
+
+  Future<int> insertStaff(StaffProfilesCompanion profile) =>
+      into(staffProfiles).insert(profile);
+
+  Future<bool> updateStaff(StaffProfile profile) =>
+      update(staffProfiles).replace(profile);
+
+  Future<int> setStaffStatus(int id, String status) =>
+      (update(staffProfiles)..where((row) => row.id.equals(id))).write(
+        StaffProfilesCompanion(
+          status: Value(status),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+
+  Future<List<StaffSchedule>> getSchedules({
+    int? staffId,
+    DateTime? from,
+    DateTime? to,
+  }) {
+    final query = select(staffSchedules);
+    query.where((row) {
+      var condition = const Constant(true);
+      if (staffId != null) condition = condition & row.staffId.equals(staffId);
+      if (from != null) condition = condition & row.startAt.isBiggerOrEqualValue(from);
+      if (to != null) condition = condition & row.startAt.isSmallerOrEqualValue(to);
+      return condition;
+    });
+    query.orderBy([(row) => OrderingTerm.asc(row.startAt)]);
+    return query.get();
+  }
+
+  Future<int> insertSchedule(StaffSchedulesCompanion schedule) async {
+    final start = schedule.startAt.value;
+    final end = schedule.endAt.value;
+    if (!end.isAfter(start)) {
+      throw StateError('Shift end time must be after its start time.');
+    }
+    final staff = await getStaffById(schedule.staffId.value);
+    if (staff == null || staff.status != 'active') {
+      throw StateError('Choose an active staff member or trainer.');
+    }
+    return into(staffSchedules).insert(schedule);
+  }
+
+  Future<int> updateSchedule(StaffSchedule schedule) async {
+    if (!schedule.endAt.isAfter(schedule.startAt)) {
+      throw StateError('Shift end time must be after its start time.');
+    }
+    return (update(staffSchedules)..where((row) => row.id.equals(schedule.id)))
+        .write(
+      StaffSchedulesCompanion(
+        staffId: Value(schedule.staffId),
+        title: Value(schedule.title),
+        startAt: Value(schedule.startAt),
+        endAt: Value(schedule.endAt),
+        status: Value(schedule.status),
+        notes: Value(schedule.notes),
+      ),
+    );
+  }
+
+  Future<List<StaffSalaryPayment>> getSalaryPayments({
+    int? staffId,
+    DateTime? from,
+    DateTime? to,
+  }) {
+    final query = select(staffSalaryPayments);
+    query.where((row) {
+      var condition = const Constant(true);
+      if (staffId != null) condition = condition & row.staffId.equals(staffId);
+      if (from != null) condition = condition & row.periodStart.isBiggerOrEqualValue(from);
+      if (to != null) condition = condition & row.periodEnd.isSmallerOrEqualValue(to);
+      return condition;
+    });
+    query.orderBy([(row) => OrderingTerm.desc(row.paidAt)]);
+    return query.get();
+  }
+
+  Future<int> insertSalaryPayment(StaffSalaryPaymentsCompanion payment) async {
+    if (payment.amountMinorUnits.value <= 0) {
+      throw StateError('Salary payment must be greater than zero.');
+    }
+    if (payment.periodEnd.value.isBefore(payment.periodStart.value)) {
+      throw StateError('Salary period end must not be before its start.');
+    }
+    final staff = await getStaffById(payment.staffId.value);
+    if (staff == null) throw StateError('Staff profile was not found.');
+    return into(staffSalaryPayments).insert(payment);
+  }
+}
