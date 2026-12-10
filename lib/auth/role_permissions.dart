@@ -13,6 +13,8 @@ enum AppPermission {
   manageFitnessPlans,
   manageBusinessFinance,
   manageInventory,
+  manageEquipment,
+  manageNotifications,
 }
 
 class RolePermissions {
@@ -30,6 +32,8 @@ class RolePermissions {
       AppPermission.manageFitnessPlans,
       AppPermission.manageBusinessFinance,
       AppPermission.manageInventory,
+      AppPermission.manageEquipment,
+      AppPermission.manageNotifications,
     },
     UserRole.manager: {
       AppPermission.viewDashboard,
@@ -41,6 +45,8 @@ class RolePermissions {
       AppPermission.manageFitnessPlans,
       AppPermission.manageBusinessFinance,
       AppPermission.manageInventory,
+      AppPermission.manageEquipment,
+      AppPermission.manageNotifications,
     },
     UserRole.staff: {
       AppPermission.viewDashboard,
