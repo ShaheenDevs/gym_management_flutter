@@ -8,13 +8,16 @@ class BusinessSummary {
     required this.membershipCollectionsMinorUnits,
     required this.refundsMinorUnits,
     required this.expenseMinorUnits,
+    required this.costOfGoodsSoldMinorUnits,
   });
 
   final int otherIncomeMinorUnits;
   final int membershipCollectionsMinorUnits;
   final int refundsMinorUnits;
   final int expenseMinorUnits;
+  final int costOfGoodsSoldMinorUnits;
 
+  int get grossProfitMinorUnits => incomeMinorUnits - costOfGoodsSoldMinorUnits;
   int get incomeMinorUnits =>
       otherIncomeMinorUnits + membershipCollectionsMinorUnits - refundsMinorUnits;
   int get netMinorUnits => incomeMinorUnits - expenseMinorUnits;
@@ -59,6 +62,14 @@ class BusinessRepository {
       _dao.getExpenseCategories();
   Future<int> addExpenseCategory(String name) =>
       _dao.addExpenseCategory(name);
+  Future<List<RecurringExpenseTemplate>> getRecurringExpenseTemplates() =>
+      _dao.getRecurringExpenseTemplates();
+  Future<int> addRecurringExpenseTemplate(RecurringExpenseTemplatesCompanion template) =>
+      _dao.addRecurringExpenseTemplate(template);
+  Future<int> processDueRecurringExpenses({DateTime? through}) =>
+      _dao.processDueRecurringExpenses(through: through);
+  Future<void> setRecurringExpenseActive(int id, bool active) =>
+      _dao.setRecurringExpenseActive(id, active);
   Future<int> addExpense(ExpensesCompanion expense) => _dao.addExpense(expense);
   Future<List<Expense>> getExpenses({DateTime? from, DateTime? to}) =>
       _dao.getExpenses(from: from, to: to);
@@ -74,11 +85,13 @@ class BusinessRepository {
     required int quantityChange,
     required String movementType,
     String? notes,
+    int? purchaseCostTotalMinorUnits,
   }) => _dao.adjustStock(
         itemId: itemId,
         quantityChange: quantityChange,
         movementType: movementType,
         notes: notes,
+        purchaseCostTotalMinorUnits: purchaseCostTotalMinorUnits,
       );
   Future<List<InventoryMovement>> getInventoryMovements(int itemId) =>
       _dao.getInventoryMovements(itemId);
@@ -93,11 +106,13 @@ class BusinessRepository {
       getExpenses(from: from, to: to),
       _paymentDao.getAllPayments(),
       _paymentDao.getAllRefunds(),
+      _dao.getCostOfGoodsSold(from: from, to: to),
     ]);
     final income = results[0] as List<IncomeEntry>;
     final expenses = results[1] as List<Expense>;
     final payments = results[2] as List<Payment>;
     final refunds = results[3] as List<Refund>;
+    final cogs = results[4] as int;
     final otherIncome = income
         .where((row) => row.incomeType != 'membership')
         .fold<int>(0, (sum, row) => sum + row.amountMinorUnits);
@@ -115,6 +130,7 @@ class BusinessRepository {
       membershipCollectionsMinorUnits: membershipCollections,
       refundsMinorUnits: refundTotal,
       expenseMinorUnits: expenseTotal,
+      costOfGoodsSoldMinorUnits: cogs,
     );
   }
 
