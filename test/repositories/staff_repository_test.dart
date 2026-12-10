@@ -63,6 +63,26 @@ void main() {
     );
   });
 
+  test('rejects overlapping shifts for the same staff member', () async {
+    final staffId = await addStaff();
+    await repository.addSchedule(StaffSchedulesCompanion.insert(
+      staffId: staffId,
+      title: 'First shift',
+      startAt: DateTime(2026, 4, 1, 8),
+      endAt: DateTime(2026, 4, 1, 12),
+    ));
+
+    await expectLater(
+      repository.addSchedule(StaffSchedulesCompanion.insert(
+        staffId: staffId,
+        title: 'Overlapping shift',
+        startAt: DateTime(2026, 4, 1, 11),
+        endAt: DateTime(2026, 4, 1, 14),
+      )),
+      throwsA(isA<StateError>()),
+    );
+  });
+
   test('rejects scheduling inactive staff', () async {
     final staffId = await addStaff();
     await repository.setStaffStatus(staffId, 'inactive');
