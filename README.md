@@ -115,7 +115,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [ ] Repository implementations and dependency registration.
 - [ ] Local file storage abstraction.
 - [ ] Input validation and consistent error/loading/empty/success states.
-- [ ] Local notifications.
+- [~] Offline in-app notification records, due-event generation and custom reminders; scheduled Android OS notifications remain pending.
 - [ ] PDF and Excel generation.
 - [ ] QR generation and scanning.
 - [ ] Role-based access and secure local session handling.
