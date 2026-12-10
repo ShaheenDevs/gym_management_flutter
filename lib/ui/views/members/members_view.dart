@@ -193,7 +193,7 @@ class MembersView extends StackedView<MembersViewModel> {
   ) async {
     final result = await showDialog<bool>(
       context: context,
-      builder: (_) => const _MemberFormDialog(),
+      builder: (_) => _MemberFormDialog(viewModel: viewModel),
     );
     if (result == true) {
       await viewModel.initialise();
@@ -238,7 +238,9 @@ class _EmptyMembers extends StatelessWidget {
 }
 
 class _MemberFormDialog extends StatefulWidget {
-  const _MemberFormDialog();
+  const _MemberFormDialog({required this.viewModel});
+
+  final MembersViewModel viewModel;
 
   @override
   State<_MemberFormDialog> createState() => _MemberFormDialogState();
@@ -337,8 +339,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      final viewModel = MembersViewModel();
-      await viewModel.addMember(
+      await widget.viewModel.addMember(
         fullName: _name.text,
         phone: _phone.text,
         email: _email.text,
