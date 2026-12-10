@@ -156,6 +156,9 @@ class BusinessViewModel extends BaseViewModel {
     await initialise();
   }
 
+  Future<List<InventoryMovement>> initialiseMovements(int itemId) =>
+      _repository.getInventoryMovements(itemId);
+
   String categoryName(int? id) {
     if (id == null) return 'Uncategorised';
     for (final category in categories) {
