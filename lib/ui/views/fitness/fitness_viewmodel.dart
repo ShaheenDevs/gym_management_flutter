@@ -49,6 +49,12 @@ class FitnessViewModel extends BaseViewModel {
     }
   }
 
+  Future<List<WorkoutExercise>> initialiseExercises(int planId) =>
+      _repository.getWorkoutExercises(planId);
+
+  Future<List<DietMeal>> initialiseMeals(int planId) =>
+      _repository.getDietMeals(planId);
+
   Future<void> selectMember(int? memberId) async {
     selectedMemberId = memberId;
     progressRecords = memberId == null
