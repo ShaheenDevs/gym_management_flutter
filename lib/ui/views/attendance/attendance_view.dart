@@ -3,6 +3,8 @@ import 'package:gym_management_flutter/app/app.locator.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:stacked/stacked.dart';
 
+import 'attendance_qr_scanner_view.dart';
+
 import 'attendance_viewmodel.dart';
 
 class AttendanceView extends StackedView<AttendanceViewModel> {
@@ -11,7 +13,27 @@ class AttendanceView extends StackedView<AttendanceViewModel> {
   @override
   Widget builder(BuildContext context, AttendanceViewModel viewModel, Widget? child) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Attendance')),
+      appBar: AppBar(
+        title: const Text('Attendance'),
+        actions: [
+          IconButton(
+            tooltip: 'Scan member QR',
+            onPressed: viewModel.isBusy
+                ? null
+                : () async {
+                    final code = await Navigator.of(context).push<String>(
+                      MaterialPageRoute(
+                        builder: (_) => const AttendanceQrScannerView(),
+                      ),
+                    );
+                    if (code != null && context.mounted) {
+                      await viewModel.checkInByCode(code);
+                    }
+                  },
+            icon: const Icon(Icons.qr_code_scanner_rounded),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
