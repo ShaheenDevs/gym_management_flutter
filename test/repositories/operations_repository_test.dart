@@ -44,8 +44,8 @@ void main() {
   });
 
   test('rejects invalid equipment values and retired equipment maintenance', () async {
-    await expectLater(
-      repository.addEquipment(GymEquipmentCompanion.insert(
+    expect(
+      () => repository.addEquipment(GymEquipmentCompanion.insert(
         name: '   ',
       )),
       throwsStateError,
