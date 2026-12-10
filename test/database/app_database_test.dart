@@ -88,6 +88,29 @@ void main() {
     expect(accountTable, isNotNull);
   });
 
+
+  test('upgrades a version 10 database with the phase 9 operations tables', () async {
+    await database.close();
+    final legacyExecutor = NativeDatabase.memory(
+      setup: (sqlite) {
+        sqlite.execute('PRAGMA user_version = 10');
+      },
+    );
+    database = AppDatabase.forTesting(legacyExecutor);
+
+    final version = await database.customSelect('PRAGMA user_version').getSingle();
+    expect(version.read<int>('user_version'), 11);
+    final tables = await database.customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    ).get();
+    final names = tables.map((row) => row.read<String>('name')).toSet();
+    expect(names, containsAll({
+      'gym_equipment',
+      'equipment_maintenance',
+      'local_notifications',
+    }));
+  });
+
   test('enables SQLite foreign-key enforcement', () async {
     final result = await database.customSelect('PRAGMA foreign_keys').getSingle();
     expect(result.read<int>('foreign_keys'), 1);
