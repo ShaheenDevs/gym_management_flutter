@@ -634,6 +634,7 @@ class OperationsView extends StackedView<OperationsViewModel> {
       case 'birthday': return Icons.cake_rounded;
       case 'low_stock': return Icons.inventory_2_rounded;
       case 'maintenance_due': return Icons.build_circle_outlined;
+      case 'warranty_expiry': return Icons.verified_user_outlined;
       default: return Icons.notifications_active_outlined;
     }
   }

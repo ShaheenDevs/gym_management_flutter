@@ -135,7 +135,10 @@ void main() {
       ),
     );
     final equipmentId = await repository.addEquipment(
-      GymEquipmentCompanion.insert(name: 'Rowing machine'),
+      GymEquipmentCompanion.insert(
+        name: 'Rowing machine',
+        warrantyEndDate: Value(DateTime(2026, 5, 7)),
+      ),
     );
     await repository.addMaintenance(EquipmentMaintenanceCompanion.insert(
       equipmentId: equipmentId,
@@ -149,10 +152,10 @@ void main() {
       now: DateTime(2026, 5, 1),
       lookaheadDays: 7,
     );
-    expect(generated, 5);
+    expect(generated, 6);
 
     final reminders = await repository.getNotifications();
-    expect(reminders.length, 5);
+    expect(reminders.length, 6);
     expect(
       reminders.map((item) => item.notificationType).toSet(),
       containsAll({
@@ -161,6 +164,7 @@ void main() {
         'birthday',
         'low_stock',
         'maintenance_due',
+        'warranty_expiry',
       }),
     );
 
@@ -171,7 +175,7 @@ void main() {
       ),
       0,
     );
-    expect((await repository.getNotifications()).length, 5);
+    expect((await repository.getNotifications()).length, 6);
   });
 
   test('custom reminders can be marked read and dismissed', () async {

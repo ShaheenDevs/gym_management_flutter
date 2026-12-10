@@ -309,6 +309,26 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
         );
       }
 
+      final warrantiesDue = await (select(gymEquipment)
+            ..where((row) =>
+                row.status.isNotValue('retired') &
+                row.warrantyEndDate.isNotNull() &
+                row.warrantyEndDate.isBiggerOrEqualValue(windowStart) &
+                row.warrantyEndDate.isSmallerOrEqualValue(horizon)))
+          .get();
+      for (final item in warrantiesDue) {
+        final warrantyEnd = item.warrantyEndDate!;
+        created += await _insertIfMissing(
+          uniqueKey: 'warranty:${item.id}:${_dateKey(warrantyEnd)}',
+          type: 'warranty_expiry',
+          title: 'Equipment warranty ending',
+          message: '${item.name} warranty ends on ${_displayDate(warrantyEnd)}.',
+          scheduledAt: warrantyEnd,
+          entityType: 'equipment',
+          entityId: item.id,
+        );
+      }
+
       final maintenanceDue = await (select(equipmentMaintenance).join([
         innerJoin(gymEquipment,
             gymEquipment.id.equalsExp(equipmentMaintenance.equipmentId)),
