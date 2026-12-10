@@ -52,7 +52,7 @@ class FitnessDao extends DatabaseAccessor<AppDatabase> with _$FitnessDaoMixin {
         exercise.dayNumber.value > 7 ||
         exercise.sets.value <= 0 ||
         exercise.reps.value <= 0 ||
-        exercise.restSeconds.value < 0) {
+        (exercise.restSeconds.present && exercise.restSeconds.value < 0)) {
       throw StateError('Exercise name, day (1–7), sets and reps must be valid.');
     }
     return into(workoutExercises).insert(exercise);
