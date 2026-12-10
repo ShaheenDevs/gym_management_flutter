@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:stacked/stacked.dart';
 
 import '../../common/app_theme.dart';
@@ -52,6 +53,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
                             child: Text(vm.successMessage!,
                                 style: TextStyle(color: dark ? Colors.greenAccent : Colors.green)),
                           ),
+                        _MonthSelector(vm: vm),
                         if (vm.summary != null) _SummaryStrip(vm: vm),
                         Expanded(
                           child: TabBarView(
@@ -76,7 +78,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
       padding: const EdgeInsets.all(16),
       children: [
         _SectionHeading(
-          title: 'Monthly expenses',
+          title: 'Expenses · ${vm.monthLabel}',
           action: Wrap(spacing: 8, children: [
             OutlinedButton.icon(
               onPressed: vm.canManageFinance ? () => _addCategory(context, vm) : null,
@@ -115,7 +117,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
       padding: const EdgeInsets.all(16),
       children: [
         _SectionHeading(
-          title: 'Monthly income',
+          title: 'Income · ${vm.monthLabel}',
           action: FilledButton.icon(
             onPressed: vm.canManageFinance ? () => _addIncome(context, vm) : null,
             icon: const Icon(Icons.add_rounded),
@@ -451,6 +453,38 @@ class BusinessView extends StackedView<BusinessViewModel> {
 
   @override
   void onViewModelReady(BusinessViewModel viewModel) => viewModel.initialise();
+}
+
+class _MonthSelector extends StatelessWidget {
+  const _MonthSelector({required this.vm});
+  final BusinessViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Previous month',
+            onPressed: vm.isBusy ? null : () => vm.changeMonth(-1),
+            icon: const Icon(Icons.chevron_left_rounded),
+          ),
+          Expanded(
+            child: Center(
+              child: Text(vm.monthLabel,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Next month',
+            onPressed: vm.isBusy || !vm.canAdvanceMonth ? null : () => vm.changeMonth(1),
+            icon: const Icon(Icons.chevron_right_rounded),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _SummaryStrip extends StatelessWidget {
