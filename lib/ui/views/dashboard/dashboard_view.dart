@@ -13,6 +13,7 @@ import '../memberships/membership_plans_view.dart';
 import '../finance/finance_view.dart';
 import '../attendance/attendance_view.dart';
 import '../staff/staff_view.dart';
+import '../fitness/fitness_view.dart';
 import 'dashboard_viewmodel.dart';
 
 class DashboardView extends StackedView<DashboardViewModel> {
@@ -97,6 +98,19 @@ class DashboardView extends StackedView<DashboardViewModel> {
                 );
               },
               icon: const Icon(Icons.badge_rounded),
+            ),
+          if (locator<AuthSessionService>()
+              .can(AppPermission.manageFitnessPlans))
+            IconButton(
+              tooltip: 'Workout, diet & progress',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const FitnessView(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.fitness_center_rounded),
             ),
           if (locator<AuthSessionService>()
               .can(AppPermission.markAttendance))
