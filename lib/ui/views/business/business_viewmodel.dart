@@ -1,0 +1,182 @@
+import 'package:drift/drift.dart';
+import 'package:gym_management_flutter/app/app.locator.dart';
+import 'package:gym_management_flutter/auth/auth_session_service.dart';
+import 'package:gym_management_flutter/auth/role_permissions.dart';
+import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:gym_management_flutter/repositories/business_repository.dart';
+import 'package:stacked/stacked.dart';
+
+class BusinessViewModel extends BaseViewModel {
+  BusinessViewModel()
+      : _database = locator<AppDatabase>(),
+        _session = locator<AuthSessionService>() {
+    _repository = BusinessRepository(_database);
+  }
+
+  final AppDatabase _database;
+  final AuthSessionService _session;
+  late final BusinessRepository _repository;
+
+  List<ExpenseCategory> categories = [];
+  List<Expense> expenses = [];
+  List<IncomeEntry> incomeEntries = [];
+  List<InventoryItem> inventoryItems = [];
+  BusinessSummary? summary;
+  String? errorMessage;
+  String? successMessage;
+
+  bool get canManageFinance =>
+      _session.can(AppPermission.manageBusinessFinance);
+  bool get canManageInventory =>
+      _session.can(AppPermission.manageInventory);
+
+  Future<void> initialise() async {
+    if (!canManageFinance && !canManageInventory) {
+      errorMessage = 'You do not have permission to manage business records.';
+      notifyListeners();
+      return;
+    }
+    setBusy(true);
+    errorMessage = null;
+    try {
+      final now = DateTime.now();
+      final from = DateTime(now.year, now.month);
+      final to = DateTime(now.year, now.month + 1);
+      final results = await Future.wait([
+        _repository.getExpenseCategories(),
+        _repository.getExpenses(from: from, to: to),
+        _repository.getIncome(from: from, to: to),
+        _repository.getInventoryItems(activeOnly: false),
+        _repository.getSummary(from: from, to: to),
+      ]);
+      categories = results[0] as List<ExpenseCategory>;
+      expenses = results[1] as List<Expense>;
+      incomeEntries = results[2] as List<IncomeEntry>;
+      inventoryItems = results[3] as List<InventoryItem>;
+      summary = results[4] as BusinessSummary;
+    } catch (_) {
+      errorMessage = 'Business records could not be loaded. Please retry.';
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  Future<void> addCategory(String name) async {
+    _requireFinancePermission();
+    await _repository.addExpenseCategory(name);
+    successMessage = 'Expense category created.';
+    await initialise();
+  }
+
+  Future<void> addExpense({
+    required String title,
+    required int amountMinorUnits,
+    int? categoryId,
+    required String paymentMethod,
+    String? vendor,
+    String? notes,
+  }) async {
+    _requireFinancePermission();
+    await _repository.addExpense(ExpensesCompanion.insert(
+      title: title.trim(),
+      amountMinorUnits: amountMinorUnits,
+      categoryId: categoryId == null ? const Value.absent() : Value(categoryId),
+      paymentMethod: paymentMethod,
+      vendor: vendor == null || vendor.trim().isEmpty
+          ? const Value.absent()
+          : Value(vendor.trim()),
+      notes: notes == null || notes.trim().isEmpty
+          ? const Value.absent()
+          : Value(notes.trim()),
+    ));
+    successMessage = 'Expense saved.';
+    await initialise();
+  }
+
+  Future<void> addIncome({
+    required String title,
+    required String incomeType,
+    required int amountMinorUnits,
+    required String paymentMethod,
+    String? reference,
+    String? notes,
+  }) async {
+    _requireFinancePermission();
+    await _repository.addIncome(IncomeEntriesCompanion.insert(
+      title: title.trim(),
+      incomeType: Value(incomeType),
+      amountMinorUnits: amountMinorUnits,
+      paymentMethod: Value(paymentMethod),
+      reference: reference == null || reference.trim().isEmpty
+          ? const Value.absent()
+          : Value(reference.trim()),
+      notes: notes == null || notes.trim().isEmpty
+          ? const Value.absent()
+          : Value(notes.trim()),
+    ));
+    successMessage = 'Income saved.';
+    await initialise();
+  }
+
+  Future<void> addInventoryItem({
+    required String name,
+    required String unit,
+    required int quantity,
+    required int reorderLevel,
+    required int costMinorUnits,
+    required int sellingMinorUnits,
+  }) async {
+    _requireInventoryPermission();
+    await _repository.addInventoryItem(InventoryItemsCompanion.insert(
+      name: name.trim(),
+      unit: Value(unit.trim().isEmpty ? 'pcs' : unit.trim()),
+      quantity: Value(quantity),
+      reorderLevel: Value(reorderLevel),
+      costPerUnitMinorUnits: Value(costMinorUnits),
+      sellingPriceMinorUnits: Value(sellingMinorUnits),
+    ));
+    successMessage = 'Inventory item created.';
+    await initialise();
+  }
+
+  Future<void> adjustStock({
+    required int itemId,
+    required int quantityChange,
+    required String movementType,
+    String? notes,
+  }) async {
+    _requireInventoryPermission();
+    await _repository.adjustStock(
+      itemId: itemId,
+      quantityChange: quantityChange,
+      movementType: movementType,
+      notes: notes,
+    );
+    successMessage = 'Stock movement saved.';
+    await initialise();
+  }
+
+  String categoryName(int? id) {
+    if (id == null) return 'Uncategorised';
+    for (final category in categories) {
+      if (category.id == id) return category.name;
+    }
+    return 'Uncategorised';
+  }
+
+  List<InventoryItem> get lowStockItems => inventoryItems
+      .where((item) => item.isActive && item.quantity <= item.reorderLevel)
+      .toList();
+
+  void _requireFinancePermission() {
+    if (!canManageFinance) {
+      throw StateError('Business finance management is not permitted.');
+    }
+  }
+
+  void _requireInventoryPermission() {
+    if (!canManageInventory) {
+      throw StateError('Inventory management is not permitted.');
+    }
+  }
+}
