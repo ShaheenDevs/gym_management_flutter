@@ -42,17 +42,30 @@ class FinanceView extends StackedView<FinanceViewModel> {
                     child: ListTile(
                       leading: const CircleAvatar(backgroundColor: AppTheme.lavender, child: Icon(Icons.card_membership_rounded, color: Colors.white)),
                       title: Text(vm.memberName(s.memberId), style: const TextStyle(fontWeight: FontWeight.w800)),
-                      subtitle: Text('Subscription #' + s.id.toString() + ' • ' + s.status.toUpperCase() + '\n' + _date(s.startDate) + ' – ' + _date(s.endDate)),
+                      subtitle: Text('Subscription #' + s.id.toString() + ' • ' + s.status.toUpperCase() + '\n' + _date(s.startDate) + ' – ' + _date(s.endDate) + (s.renewedFromSubscriptionId == null ? '' : '\nRenewal of #' + s.renewedFromSubscriptionId.toString())),
                       isThreeLine: true,
                       trailing: PopupMenuButton<String>(
                         onSelected: (status) async {
-                          await locator<AppDatabase>().subscriptionDao.setStatus(s.id, status);
-                          await vm.initialise();
+                          try {
+                            if (status == 'renew') {
+                              await vm.renewSubscription(subscriptionId: s.id);
+                            } else {
+                              await locator<AppDatabase>().subscriptionDao.setStatus(s.id, status);
+                              await vm.initialise();
+                            }
+                          } catch (error) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Could not update subscription: ' + error.toString())),
+                              );
+                            }
+                          }
                         },
                         itemBuilder: (_) => [
                           if (s.status != 'paused') const PopupMenuItem(value: 'paused', child: Text('Pause')),
                           if (s.status == 'paused') const PopupMenuItem(value: 'active', child: Text('Resume')),
                           if (s.status != 'cancelled' && s.status != 'expired') const PopupMenuItem(value: 'cancelled', child: Text('Cancel')),
+                          if (s.status != 'paused') const PopupMenuItem(value: 'renew', child: Text('Create renewal')),
                         ],
                       ),
                     ),
