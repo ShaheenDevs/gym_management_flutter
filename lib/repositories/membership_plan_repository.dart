@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart';
+
 import '../database/app_database.dart';
 import '../database/daos/membership_plan_dao.dart';
 
@@ -39,16 +41,32 @@ class LocalMembershipPlanRepository implements MembershipPlanRepository {
         : 'PKR';
 
     if (name.isEmpty) {
-      throw ArgumentError.value(plan.name.value, 'name', 'Plan name is required.');
+      throw ArgumentError.value(
+        plan.name.value,
+        'name',
+        'Plan name is required.',
+      );
     }
     if (duration <= 0) {
-      throw ArgumentError.value(duration, 'durationDays', 'Duration must be positive.');
+      throw ArgumentError.value(
+        duration,
+        'durationDays',
+        'Duration must be positive.',
+      );
     }
     if (price < 0) {
-      throw ArgumentError.value(price, 'priceMinorUnits', 'Price cannot be negative.');
+      throw ArgumentError.value(
+        price,
+        'priceMinorUnits',
+        'Price cannot be negative.',
+      );
     }
     if (currency.length != 3) {
-      throw ArgumentError.value(currency, 'currencyCode', 'Use a 3-letter currency code.');
+      throw ArgumentError.value(
+        currency,
+        'currencyCode',
+        'Use a 3-letter currency code.',
+      );
     }
 
     return _dao.insertPlan(
