@@ -249,7 +249,7 @@ class StaffView extends StackedView<StaffViewModel> {
                 context: context,
                 firstDate: DateTime(2000),
                 lastDate: DateTime(2100),
-                initialDateRange: hasRange ? DateTimeRange(start: from, end: to) : null,
+                initialDateRange: hasRange ? DateTimeRange(start: from!, end: to!) : null,
               );
               if (picked != null) onSelected(picked);
             },
