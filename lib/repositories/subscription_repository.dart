@@ -18,6 +18,7 @@ class LocalSubscriptionRepository {
     required int planId,
     required DateTime startDate,
     int discountMinorUnits = 0,
+    int? renewedFromSubscriptionId,
   }) async {
     return _database.transaction(() async {
       final member = await (_database.select(_database.members)
@@ -39,6 +40,7 @@ class LocalSubscriptionRepository {
         SubscriptionsCompanion.insert(
           memberId: memberId,
           planId: planId,
+          renewedFromSubscriptionId: Value(renewedFromSubscriptionId),
           startDate: normalizedStart,
           endDate: endDate,
           priceMinorUnits: plan.priceMinorUnits,
@@ -58,6 +60,31 @@ class LocalSubscriptionRepository {
       );
       return id;
     });
+  }
+
+  Future<int> renew({
+    required int subscriptionId,
+    int discountMinorUnits = 0,
+    DateTime? requestedStartDate,
+  }) async {
+    final previous = await _database.subscriptionDao.getSubscriptionById(subscriptionId);
+    if (previous == null) throw StateError('Subscription not found.');
+    if (previous.status == 'paused') {
+      throw StateError('Resume a paused subscription before renewing it.');
+    }
+    final today = DateTime.now();
+    final normalizedToday = DateTime(today.year, today.month, today.day);
+    final nextStart = requestedStartDate ??
+        (previous.endDate.isAfter(normalizedToday)
+            ? previous.endDate
+            : normalizedToday);
+    return create(
+      memberId: previous.memberId,
+      planId: previous.planId,
+      startDate: nextStart,
+      discountMinorUnits: discountMinorUnits,
+      renewedFromSubscriptionId: previous.id,
+    );
   }
 
   Future<void> setStatus(int id, String status) async {
