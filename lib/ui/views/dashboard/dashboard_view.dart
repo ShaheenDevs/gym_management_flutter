@@ -8,6 +8,8 @@ import '../../common/app_theme.dart';
 import '../settings/gym_settings_view.dart';
 import '../auth/auth_gate_view.dart';
 import '../auth/users_view.dart';
+import '../members/members_view.dart';
+import '../memberships/membership_plans_view.dart';
 import 'dashboard_viewmodel.dart';
 
 class DashboardView extends StackedView<DashboardViewModel> {
@@ -42,6 +44,32 @@ class DashboardView extends StackedView<DashboardViewModel> {
                 );
               },
               icon: const Icon(Icons.manage_accounts_rounded),
+            ),
+          if (locator<AuthSessionService>()
+              .can(AppPermission.manageMembers))
+            IconButton(
+              tooltip: 'Members',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const MembersView(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.groups_rounded),
+            ),
+          if (locator<AuthSessionService>()
+              .can(AppPermission.manageMembershipPlans))
+            IconButton(
+              tooltip: 'Membership plans',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const MembershipPlansView(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.card_membership_rounded),
             ),
           if (locator<AuthSessionService>()
               .can(AppPermission.manageGymSettings))
