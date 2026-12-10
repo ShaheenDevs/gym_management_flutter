@@ -32,7 +32,7 @@ class LocalMembershipPlanRepository implements MembershipPlanRepository {
   Future<MembershipPlan?> getPlanById(int id) => _dao.getPlanById(id);
 
   @override
-  Future<int> addPlan(MembershipPlansCompanion plan) {
+  Future<int> addPlan(MembershipPlansCompanion plan) async {
     final name = plan.name.value.trim();
     final duration = plan.durationDays.value;
     final price = plan.priceMinorUnits.value;
@@ -79,7 +79,7 @@ class LocalMembershipPlanRepository implements MembershipPlanRepository {
   }
 
   @override
-  Future<bool> updatePlan(MembershipPlan plan) {
+  Future<bool> updatePlan(MembershipPlan plan) async {
     final name = plan.name.trim();
     if (name.isEmpty) {
       throw ArgumentError.value(name, 'name', 'Plan name is required.');
