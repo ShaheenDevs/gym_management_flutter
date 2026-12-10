@@ -13,7 +13,7 @@ void main() {
     await database.close();
   });
 
-  test('creates the complete version 2 schema on a fresh database', () async {
+  test('creates the complete version 3 schema on a fresh database', () async {
     final rows = await database.customSelect(
       "SELECT name FROM sqlite_master WHERE type = 'table'",
     ).get();
@@ -27,13 +27,14 @@ void main() {
         'members',
         'membership_plans',
         'subscriptions',
+        'invoices',
         'payments',
         'attendance_records',
       }),
     );
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 2);
+    expect(version.read<int>('user_version'), 3);
   });
 
   test('upgrades a version 1 database and preserves existing data', () async {
@@ -47,6 +48,8 @@ void main() {
         sqlite.execute(
           "INSERT INTO members (id, member_code) VALUES (1, 'GYM-LEGACY-001')",
         );
+        sqlite.execute('CREATE TABLE subscriptions (id INTEGER PRIMARY KEY)');
+        sqlite.execute('CREATE TABLE payments (id INTEGER PRIMARY KEY, member_id INTEGER, amount_minor_units INTEGER)');
         sqlite.execute('PRAGMA user_version = 1');
       },
     );
