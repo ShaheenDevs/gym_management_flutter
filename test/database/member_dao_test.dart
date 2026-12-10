@@ -67,6 +67,34 @@ void main() {
     expect(archived?.status, 'archived');
   });
 
+  test('persists optional gender and date of birth profile fields', () async {
+    final dateOfBirth = DateTime(2001, 5, 14);
+    final id = await dao.insertMember(
+      MembersCompanion.insert(
+        memberCode: 'GYM-PROFILE-001',
+        fullName: 'Sara Ahmed',
+        phone: '03001234567',
+        gender: const Value('female'),
+        dateOfBirth: Value(dateOfBirth),
+        registrationDate: DateTime(2026, 1, 1),
+      ),
+    );
+
+    final stored = await dao.getMemberById(id);
+    expect(stored?.gender, 'female');
+    expect(stored?.dateOfBirth, dateOfBirth);
+
+    await dao.updateMember(
+      stored!.copyWith(
+        gender: const Value('other'),
+        dateOfBirth: const Value(null),
+      ),
+    );
+    final updated = await dao.getMemberById(id);
+    expect(updated?.gender, 'other');
+    expect(updated?.dateOfBirth, isNull);
+  });
+
   test('watches member list updates', () async {
     await dao.insertMember(member());
 
