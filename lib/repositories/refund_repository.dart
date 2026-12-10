@@ -22,8 +22,9 @@ class LocalRefundRepository {
 
     return _database.transaction(() async {
       final payments = await _database.paymentDao.getAllPayments();
-      final payment = payments.where((row) => row.id == paymentId).firstOrNull;
-      if (payment == null) throw StateError('Payment not found.');
+      final matches = payments.where((row) => row.id == paymentId);
+      if (matches.isEmpty) throw StateError('Payment not found.');
+      final payment = matches.first;
       if (payment.status != 'completed') {
         throw StateError('Only completed payments can be refunded.');
       }
@@ -69,8 +70,9 @@ class LocalRefundRepository {
 
   Future<int> refundableBalance(int paymentId) async {
     final payments = await _database.paymentDao.getAllPayments();
-    final payment = payments.where((row) => row.id == paymentId).firstOrNull;
-    if (payment == null) throw StateError('Payment not found.');
+    final matches = payments.where((row) => row.id == paymentId);
+    if (matches.isEmpty) throw StateError('Payment not found.');
+    final payment = matches.first;
     final refunded = await _database.paymentDao.getPaymentRefundedTotal(paymentId);
     return payment.amountMinorUnits - refunded;
   }
