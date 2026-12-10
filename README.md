@@ -75,8 +75,8 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [ ] Dashboard: member totals, active/expired/expiring members, attendance, income, outstanding payments, expenses, profit, registrations, transactions, charts, and quick actions.
 - [~] Member management: offline member list, search by name/phone/code, registration, profile editing, emergency contacts, notes, archive, Active/Archived/All filters, and profile activity history (subscriptions, payments, attendance) are implemented; photos and PDF export remain pending verification.
 - [~] Membership plan definitions: create/edit, duration and price validation, activate/deactivate, and local persistence are implemented; discounts and subscription lifecycle operations are scheduled for Phase 4.
-- [ ] Subscriptions: member-plan assignments, status lifecycle, expiration calculation, renewal history, and alerts.
-- [ ] Payments: full/partial payments, installments, payment methods, balances, refunds, discounts, receipts, and collection reports.
+- [~] Subscriptions: member-plan assignments, status lifecycle, date calculation, and invoice creation are implemented; renewal history, expiry automation, and alerts remain pending.
+- [~] Payments: partial/full collection, cash/card/bank/online methods, balances, discount snapshots, and local receipt numbers are implemented; refunds, installments, collection reports, and printable receipt templates remain pending.
 - [ ] Attendance: manual/member-ID/QR check-in, check-out, duplicate prevention, history, filters, and reports.
 - [ ] Trainers: profiles, specialization, schedules, assigned members, attendance, salary/commission, and payment history.
 - [ ] Workout plans: exercise library, sets/reps/weights/duration/rest, weekly schedules, assignments, and progress history.
@@ -111,7 +111,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 
 - [x] Material 3 responsive UI, lavender/pink/blue palette, glassmorphism surfaces, light/dark themes, and animated 3D-style SVG fitness illustration (CI passed).
 - [ ] Stacked View/ViewModel separation and service locator.
-- [~] Drift schema v2, v1-to-v2 migration, foreign keys, member DAO/repository, membership-plan DAO/repository, and query indexes are implemented; Phase 3 CI verification is pending.
+- [~] Drift schema v3, v1-to-v3 migration, foreign keys, member/plan/subscription/payment DAOs and repositories, invoice records, and receipt identifiers are implemented; Phase 4 CI verification is in progress.
 - [ ] Repository implementations and dependency registration.
 - [ ] Local file storage abstraction.
 - [ ] Input validation and consistent error/loading/empty/success states.
@@ -197,9 +197,9 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Repository analysis, architecture, project setup, theme, navigation, database design | [x] Android scaffold, glass UI, six-table Drift schema, member DAO/repository, database tests, and successful Android CI build; user confirmed local mobile run |
-| 2 | Dashboard, gym settings, local authentication, roles and permissions | [~] CI including Android APK passed on retry; owner device verification of login, user creation, and role restrictions is pending |
-| 3 | Member management and membership plans | [~] Member list/search/create/edit/archive, status filters, profile details/history, and plan create/edit/activate/deactivate are implemented; latest CI and device verification pending |
-| 4 | Subscriptions, payments, invoices, and receipts | [ ] Pending |
+| 2 | Dashboard, gym settings, local authentication, roles and permissions | [x] CI passed and owner confirmed login, account creation, sign-out, and role restrictions on Android |
+| 3 | Member management and membership plans | [x] Member CRUD/archive, search/status filters, profile history, plan CRUD/activation, CI, and owner Android verification confirmed |
+| 4 | Subscriptions, payments, invoices, and receipts | [~] Subscription assignment, invoice creation, partial/full payment recording, balance calculation, and receipt numbers added; CI and Android acceptance pending |
 | 5 | Attendance and QR functionality | [ ] Pending |
 | 6 | Trainers, staff, salaries, and scheduling | [ ] Pending |
 | 7 | Workout plans, diet plans, and fitness progress | [ ] Pending |
@@ -217,8 +217,9 @@ This is a planning proposal, not a claim that these files already exist. Avoid d
 | New app setup | [~] | N/A | N/A | ☐ |
 | Local database | [x] Drift schema and member repository | [x] Six tables, member DAO, indexes, constraints | N/A | [x] Database/DAO tests and CI passed |
 | Dashboard and settings | [x] Dashboard and settings UI/ViewModels | [x] Offline summary queries and gym settings persistence | N/A | [x] Repository tests passed in CI |
-| Members and memberships | [~] Member CRUD, status filters, profile/history UI, and plan management UI/ViewModels | [~] Member/history and membership-plan DAO/repositories | N/A | [~] DAO/history and expanded plan validation tests added; latest CI pending |
-| Payments and attendance | ☐ | ☐ | N/A | ☐ |
+| Members and memberships | [x] Member CRUD, status filters, profile/history UI, and plan management UI/ViewModels | [x] Member/history and membership-plan DAO/repositories | N/A | [x] CI passed and owner Android verification confirmed |
+| Subscriptions and payments | [~] Finance screen for subscription, invoice, balance, and receipt review | [~] Schema v3, subscription/payment DAOs, repositories, invoice/receipt workflow | N/A | [~] Repository tests added; CI in progress |
+| Attendance | ☐ | ☐ | N/A | ☐ |
 | Remaining modules | ☐ | ☐ | N/A | ☐ |
 
 ## API Documentation
@@ -469,3 +470,14 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - GitHub Actions run `48488899452` completed successfully on commit `dab2b7b`: dependency installation, Stacked/Drift code generation, Flutter analysis, all tests, and Android debug APK build passed.
 - The member profile history, Active/Archived/All filters, and membership-plan validation test changes are now covered by a passing CI run.
 - Phase 3 is not yet closed: physical Android verification of authentication/roles, member registration/edit/archive/filter/history, and membership-plan create/edit/activate/deactivate remains required. Review and complete any remaining Phase 3 workflows before beginning subscription/payment implementation.
+
+
+### 2026-12-10 — Phase 4 subscriptions, invoices, payments, and receipts started
+- Owner confirmed Phase 3 Android acceptance. Phase 2 authentication/roles and Phase 3 member/plan workflows are marked accepted.
+- Added Drift schema version 3 with an invoices table and payment invoice/receipt references. Added the v2-to-v3 migration while preserving the v1-to-v2 account migration.
+- Added SubscriptionDao and PaymentDao; added local repositories for subscription assignment, plan price/discount snapshots, invoice creation, subscription status changes, partial/full payments, outstanding balance calculation, and generated receipt identifiers.
+- Added the Subscriptions & Payments screen, dashboard navigation, and permission checks using the existing managePayments role permission.
+- Added repository tests for subscription/invoice creation, partial and final payment collection, receipt identifiers, overpayment rejection, and archived-member rejection; added schema migration coverage.
+- Phase 4 implementation commits currently include: ddd0d1a, f32e2a7, 7ae0f59, da57384, 53d4e7c, 30af17c, 12742b6, b23667c, 865738b, 12a7ada, 91f47f9, and 1bdb405.
+- CI is running against the latest changes. Do not mark Phase 4 verified until code generation, analysis, all tests, and Android debug APK build pass, followed by owner-device acceptance.
+- Remaining Phase 4 work includes invoice/receipt printable templates, refund handling, renewal history/flows, and financial collection reports. These must be implemented and tested before closing the phase.
