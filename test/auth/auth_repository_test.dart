@@ -162,6 +162,13 @@ void main() {
       isTrue,
     );
     expect(
+      RolePermissions.allows(
+        UserRole.manager,
+        AppPermission.manageMembershipPlans,
+      ),
+      isTrue,
+    );
+    expect(
       RolePermissions.allows(UserRole.manager, AppPermission.manageUsers),
       isFalse,
     );
@@ -171,6 +178,13 @@ void main() {
     );
     expect(
       RolePermissions.allows(UserRole.staff, AppPermission.managePayments),
+      isFalse,
+    );
+    expect(
+      RolePermissions.allows(
+        UserRole.staff,
+        AppPermission.manageMembershipPlans,
+      ),
       isFalse,
     );
   });
