@@ -124,6 +124,12 @@ class Subscriptions extends Table {
         onDelete: KeyAction.restrict,
       )();
 
+  IntColumn get renewedFromSubscriptionId => integer().nullable().references(
+        Subscriptions,
+        #id,
+        onDelete: KeyAction.setNull,
+      )();
+
   DateTimeColumn get startDate => dateTime()();
 
   DateTimeColumn get endDate => dateTime()();
@@ -244,7 +250,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -262,6 +268,9 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4) {
             await migrator.createTable(refunds);
+          }
+          if (from < 5) {
+            await migrator.addColumn(subscriptions, subscriptions.renewedFromSubscriptionId);
           }
         },
         beforeOpen: (OpeningDetails details) async {
