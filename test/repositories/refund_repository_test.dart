@@ -54,8 +54,16 @@ void main() {
     );
     expect(refundId, greaterThan(0));
     expect(await refunds.refundableBalance(paymentId), 75000);
+    expect(await payments.remainingBalance(invoiceId), 25000);
     expect((await payments.getInvoices()).single.status, 'partial');
     expect(await refunds.getForPayment(paymentId), hasLength(1));
+    await payments.recordPayment(
+      invoiceId: invoiceId,
+      amountMinorUnits: 25000,
+      paymentMethod: 'cash',
+    );
+    expect(await payments.remainingBalance(invoiceId), 0);
+    expect((await payments.getInvoices()).single.status, 'paid');
   });
 
   test('records a full refund and marks invoice refunded', () async {
