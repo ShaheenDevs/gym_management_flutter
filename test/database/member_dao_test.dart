@@ -96,6 +96,53 @@ void main() {
     expect(updated?.dateOfBirth, isNull);
   });
 
+  test('filters active, archived, and all members', () async {
+    final activeId = await dao.insertMember(member());
+    final archivedId = await dao.insertMember(member(
+      code: 'GYM-002',
+      name: 'Usman Ali',
+    ));
+    await dao.archiveMember(archivedId);
+
+    expect((await dao.searchMembers('', status: 'active')).map((m) => m.id),
+        contains(activeId));
+    expect((await dao.searchMembers('', status: 'active')).map((m) => m.id),
+        isNot(contains(archivedId)));
+    expect((await dao.searchMembers('', status: 'archived')).single.id,
+        archivedId);
+    expect((await dao.searchMembers('')).length, 2);
+  });
+
+  test('returns member subscription, payment, and attendance history', () async {
+    final memberId = await dao.insertMember(member());
+    final planId = await database.into(database.membershipPlans).insert(
+      MembershipPlansCompanion.insert(
+        name: 'Monthly',
+        durationDays: 30,
+        priceMinorUnits: 500000,
+      ),
+    );
+    await database.into(database.subscriptions).insert(
+      SubscriptionsCompanion.insert(
+        memberId: memberId,
+        planId: planId,
+        startDate: DateTime(2026, 1, 1),
+        endDate: DateTime(2026, 1, 31),
+        priceMinorUnits: 500000,
+      ),
+    );
+    await database.into(database.payments).insert(
+      PaymentsCompanion.insert(memberId: memberId, amountMinorUnits: 500000),
+    );
+    await database.into(database.attendanceRecords).insert(
+      AttendanceRecordsCompanion.insert(memberId: memberId),
+    );
+
+    expect(await dao.getMemberSubscriptions(memberId), hasLength(1));
+    expect(await dao.getMemberPayments(memberId), hasLength(1));
+    expect(await dao.getMemberAttendance(memberId), hasLength(1));
+  });
+
   test('watches member list updates', () async {
     await dao.insertMember(member());
 
