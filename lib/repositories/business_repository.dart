@@ -95,6 +95,8 @@ class BusinessRepository {
       );
   Future<List<InventoryMovement>> getInventoryMovements(int itemId) =>
       _dao.getInventoryMovements(itemId);
+  Future<int> getCostOfGoodsSold({DateTime? from, DateTime? to}) =>
+      _dao.getCostOfGoodsSold(from: from, to: to);
 
   bool _inRange(DateTime value, DateTime? from, DateTime? to) =>
       (from == null || !value.isBefore(from)) &&
