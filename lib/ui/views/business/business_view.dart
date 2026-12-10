@@ -256,6 +256,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
     final notes = TextEditingController();
     int? categoryId;
     String method = 'cash';
+    DateTime spentAt = vm.defaultEntryDate;
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
@@ -264,6 +265,14 @@ class BusinessView extends StackedView<BusinessViewModel> {
           TextField(controller: title, decoration: const InputDecoration(labelText: 'Expense title')),
           const SizedBox(height: 10),
           TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount (PKR)')),
+          Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+            onPressed: () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: spentAt, firstDate: DateTime(2000), lastDate: DateTime.now());
+              if (picked != null) setState(() => spentAt = picked);
+            },
+            icon: const Icon(Icons.calendar_month_rounded),
+            label: Text('Expense date: ${_date(spentAt)}'),
+          )),
           const SizedBox(height: 10),
           DropdownButtonFormField<int?>(
             initialValue: categoryId,
@@ -295,7 +304,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
       }
       await _run(context, () => vm.addExpense(
         title: title.text, amountMinorUnits: parsed, categoryId: categoryId,
-        paymentMethod: method, vendor: vendor.text, notes: notes.text,
+        paymentMethod: method, vendor: vendor.text, notes: notes.text, spentAt: spentAt,
       ));
     }
   }
@@ -306,6 +315,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
     final reference = TextEditingController();
     String type = 'other';
     String method = 'cash';
+    DateTime receivedAt = vm.defaultEntryDate;
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
@@ -314,6 +324,14 @@ class BusinessView extends StackedView<BusinessViewModel> {
           TextField(controller: title, decoration: const InputDecoration(labelText: 'Income title')),
           const SizedBox(height: 10),
           TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount (PKR)')),
+          Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+            onPressed: () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: receivedAt, firstDate: DateTime(2000), lastDate: DateTime.now());
+              if (picked != null) setState(() => receivedAt = picked);
+            },
+            icon: const Icon(Icons.calendar_month_rounded),
+            label: Text('Income date: ${_date(receivedAt)}'),
+          )),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             initialValue: type,
@@ -345,7 +363,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
       }
       await _run(context, () => vm.addIncome(
         title: title.text, incomeType: type, amountMinorUnits: parsed,
-        paymentMethod: method, reference: reference.text,
+        paymentMethod: method, reference: reference.text, receivedAt: receivedAt,
       ));
     }
   }
