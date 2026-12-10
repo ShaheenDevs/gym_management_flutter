@@ -35,12 +35,13 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
   Future<int> insertEquipment(GymEquipmentCompanion item) {
     final name = item.name.value.trim();
     if (name.isEmpty) throw StateError('Equipment name is required.');
-    if (item.purchaseCostMinorUnits.value < 0) {
+    if (item.purchaseCostMinorUnits.present &&
+        item.purchaseCostMinorUnits.value < 0) {
       throw StateError('Purchase cost cannot be negative.');
     }
     _validateEquipmentValues(
-      condition: item.condition.value,
-      status: item.status.value,
+      condition: item.condition.present ? item.condition.value : 'good',
+      status: item.status.present ? item.status.value : 'active',
     );
     return into(gymEquipment).insert(
       item.copyWith(name: Value(name)),
@@ -108,7 +109,7 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
         maintenance.description.value.trim().isEmpty) {
       throw StateError('Maintenance type and description are required.');
     }
-    if (maintenance.costMinorUnits.value < 0) {
+    if (maintenance.costMinorUnits.present && maintenance.costMinorUnits.value < 0) {
       throw StateError('Maintenance cost cannot be negative.');
     }
     final equipment = await getEquipmentById(maintenance.equipmentId.value);
@@ -117,7 +118,7 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
     }
     return transaction(() async {
       final id = await into(equipmentMaintenance).insert(maintenance);
-      if (maintenance.status.value == 'in_progress') {
+      if ((maintenance.status.present ? maintenance.status.value : 'scheduled') == 'in_progress') {
         await setEquipmentStatus(equipment.id, 'maintenance');
       }
       return id;
@@ -298,7 +299,7 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
           .get();
       for (final item in lowStockItems) {
         created += await _insertIfMissing(
-          uniqueKey: 'low_stock:${item.id}',
+          uniqueKey: 'low_stock:${item.id}:${item.updatedAt.microsecondsSinceEpoch}',
           type: 'low_stock',
           title: 'Low inventory stock',
           message: '${item.name}: ${item.quantity} ${item.unit} remaining (reorder at ${item.reorderLevel}).',
@@ -315,7 +316,7 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
           equipmentMaintenance.status.isIn(['scheduled', 'in_progress']) &
           equipmentMaintenance.nextDueAt.isNotNull() &
           equipmentMaintenance.nextDueAt.isSmallerOrEqualValue(horizon) &
-          gymEquipment.status.equals('active').not(),
+          gymEquipment.status.equals('retired').not(),
         ))
           .get();
       for (final row in maintenanceDue) {
