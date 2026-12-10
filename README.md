@@ -87,7 +87,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [~] Income and profit: dated income entries for personal training, product sales and other income, monthly income-minus-expense summary and a dedicated Income screen are implemented; subscription collections stay in the Payments ledger to avoid double counting, while full P&L and receivables integration remain pending.
 - [~] Inventory: item catalog, units, opening stock, reorder levels, unit cost/selling price, stock-in/out adjustments, movement history and low-stock warnings are implemented; barcode workflows, stock valuation reports and richer sales integration remain pending.
 - [~] Equipment: equipment catalog with category, brand/model/serial, purchase date/cost, warranty end date, condition, availability/status, location, notes, maintenance history, technician, next-due dates, and maintenance costs; QR/barcode asset tagging remains pending.
-- [~] Notifications: offline in-app reminders are generated for membership expiry, unpaid invoice due dates, member birthdays, low stock, equipment warranty expiry, and equipment maintenance; custom reminders can be created, marked read, and dismissed. Scheduled Android OS notifications, renewals and notification preferences remain pending.
+- [~] Notifications: offline in-app reminders are generated for membership expiry, unpaid invoice due dates, member birthdays, low stock, equipment warranty expiry, and equipment maintenance; custom reminders can be created, marked read, and dismissed. Future unread reminders are now synchronized to Android scheduled notifications using the device timezone, inexact alarms, notification permission, and reboot restoration; owner-device acceptance and notification preferences remain pending.
 - [ ] Reports: member, membership, attendance, payment, income, expense, profit/loss, trainer, staff, inventory, and date-range reports.
 - [~] Documents: numbered invoices/receipts, PDF generation, and print workflows are implemented; sharing and owner-device verification remain pending.
 - [ ] Gym settings: business details, logo, currency, date/time formats, receipt settings, theme, and notification preferences.
@@ -115,7 +115,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [ ] Repository implementations and dependency registration.
 - [ ] Local file storage abstraction.
 - [ ] Input validation and consistent error/loading/empty/success states.
-- [~] Offline in-app notification records, due-event generation and custom reminders; scheduled Android OS notifications remain pending.
+- [~] Offline in-app notification records, due-event generation, custom reminders, Android scheduled notifications, local timezone handling, runtime permission request, and reboot restoration; owner-device acceptance and notification preferences remain pending.
 - [ ] PDF and Excel generation.
 - [ ] QR generation and scanning.
 - [ ] Role-based access and secure local session handling.
