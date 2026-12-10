@@ -13,7 +13,7 @@ void main() {
     await database.close();
   });
 
-  test('creates the complete version 7 schema on a fresh database', () async {
+  test('creates the complete version 8 schema on a fresh database', () async {
     final rows = await database.customSelect(
       "SELECT name FROM sqlite_master WHERE type = 'table'",
     ).get();
@@ -40,11 +40,16 @@ void main() {
         'diet_meals',
         'member_fitness_plans',
         'fitness_progress_records',
+        'expense_categories',
+        'expenses',
+        'income_entries',
+        'inventory_items',
+        'inventory_movements',
       }),
     );
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 7);
+    expect(version.read<int>('user_version'), 8);
   });
 
   test('upgrades a version 1 database and preserves existing data', () async {
