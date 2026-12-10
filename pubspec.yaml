@@ -17,6 +17,8 @@ dependencies:
   stacked: ^3.4.0
   stacked_services: ^1.1.0
   flutter_svg: ^2.0.10
+  pdf: ^3.11.3
+  printing: ^5.14.2
 
 dev_dependencies:
   flutter_test:
