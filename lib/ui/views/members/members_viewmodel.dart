@@ -57,6 +57,7 @@ class MembersViewModel extends BaseViewModel {
     String? emergencyContactPhone,
     String? notes,
   }) async {
+    if (!canManage) throw StateError('Member management is not permitted.');
     final now = DateTime.now();
     final code = 'GYM-${now.microsecondsSinceEpoch}';
     await _repository.addMember(
@@ -97,6 +98,7 @@ class MembersViewModel extends BaseViewModel {
     String? emergencyContactPhone,
     String? notes,
   }) async {
+    if (!canManage) throw StateError('Member management is not permitted.');
     await _repository.updateMember(
       member.copyWith(
         fullName: fullName.trim(),
@@ -121,6 +123,7 @@ class MembersViewModel extends BaseViewModel {
   }
 
   Future<void> archiveMember(int id) async {
+    if (!canManage) throw StateError('Member management is not permitted.');
     await _repository.archiveMember(id);
     await initialise();
   }
