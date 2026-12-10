@@ -3,6 +3,7 @@ import 'package:gym_management_flutter/app/app.locator.dart';
 import 'package:gym_management_flutter/auth/auth_session_service.dart';
 import 'package:gym_management_flutter/auth/role_permissions.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:gym_management_flutter/repositories/member_repository.dart';
 import 'package:stacked/stacked.dart';
 
 import '../../common/app_theme.dart';
