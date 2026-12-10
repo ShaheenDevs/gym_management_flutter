@@ -4,60 +4,70 @@ import '../app_database.dart';
 
 part 'member_dao.g.dart';
 
-@DriftAccessor(tables: [Members])
-class MemberDao extends DatabaseAccessor<AppDatabase>
-    with _$MemberDaoMixin {
+@DriftAccessor(tables: [Members, Subscriptions, Payments, AttendanceRecords])
+class MemberDao extends DatabaseAccessor<AppDatabase> with _$MemberDaoMixin {
   MemberDao(super.db);
 
-  Future<List<Member>> getAllMembers() {
-    return (select(members)..orderBy([(table) => OrderingTerm.asc(table.fullName)]))
-        .get();
+  Future<List<Member>> getAllMembers({String? status}) {
+    final query = select(members);
+    if (status != null) query.where((t) => t.status.equals(status));
+    query.orderBy([(t) => OrderingTerm.asc(t.fullName)]);
+    return query.get();
   }
 
-  Stream<List<Member>> watchAllMembers() {
-    return (select(members)..orderBy([(table) => OrderingTerm.asc(table.fullName)]))
-        .watch();
+  Stream<List<Member>> watchAllMembers() =>
+      (select(members)..orderBy([(t) => OrderingTerm.asc(t.fullName)])).watch();
+
+  Future<Member?> getMemberById(int id) =>
+      (select(members)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<Member?> getMemberByCode(String code) =>
+      (select(members)..where((t) => t.memberCode.equals(code))).getSingleOrNull();
+
+  Future<List<Member>> searchMembers(String query, {String? status}) {
+    final normalized = query.trim();
+    final statement = select(members);
+    statement.where((t) {
+      final matches = normalized.isEmpty
+          ? const Constant(true)
+          : t.fullName.contains(normalized) |
+              t.phone.contains(normalized) |
+              t.memberCode.contains(normalized);
+      return status == null ? matches : matches & t.status.equals(status);
+    });
+    statement.orderBy([(t) => OrderingTerm.asc(t.fullName)]);
+    return statement.get();
   }
 
-  Future<Member?> getMemberById(int id) {
-    return (select(members)..where((table) => table.id.equals(id)))
-        .getSingleOrNull();
-  }
+  Future<List<Subscription>> getMemberSubscriptions(int id) =>
+      (select(subscriptions)
+            ..where((t) => t.memberId.equals(id))
+            ..orderBy([(t) => OrderingTerm.desc(t.startDate)]))
+          .get();
 
-  Future<Member?> getMemberByCode(String code) {
-    return (select(members)..where((table) => table.memberCode.equals(code)))
-        .getSingleOrNull();
-  }
+  Future<List<Payment>> getMemberPayments(int id) =>
+      (select(payments)
+            ..where((t) => t.memberId.equals(id))
+            ..orderBy([(t) => OrderingTerm.desc(t.paidAt)]))
+          .get();
 
-  Future<List<Member>> searchMembers(String query) {
-    final normalizedQuery = query.trim();
-    if (normalizedQuery.isEmpty) return getAllMembers();
+  Future<List<AttendanceRecord>> getMemberAttendance(int id) =>
+      (select(attendanceRecords)
+            ..where((t) => t.memberId.equals(id))
+            ..orderBy([(t) => OrderingTerm.desc(t.checkInAt)]))
+          .get();
 
-    return (select(members)
-          ..where(
-            (table) =>
-                table.fullName.contains(normalizedQuery) |
-                table.phone.contains(normalizedQuery) |
-                table.memberCode.contains(normalizedQuery),
-          )
-          ..orderBy([(table) => OrderingTerm.asc(table.fullName)]))
-        .get();
-  }
+  Future<int> insertMember(MembersCompanion member) =>
+      into(members).insert(member);
 
-  Future<int> insertMember(MembersCompanion member) {
-    return into(members).insert(member);
-  }
+  Future<bool> updateMember(Member member) =>
+      update(members).replace(member);
 
-  Future<bool> updateMember(Member member) {
-    return update(members).replace(member);
-  }
-
-  Future<int> archiveMember(int id) {
-    return (update(members)..where((table) => table.id.equals(id))).write(
-      MembersCompanion(
-        status: const Value('archived'),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
-  }
+  Future<int> archiveMember(int id) =>
+      (update(members)..where((t) => t.id.equals(id))).write(
+        MembersCompanion(
+          status: const Value('archived'),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
 }
