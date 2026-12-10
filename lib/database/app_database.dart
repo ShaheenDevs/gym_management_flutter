@@ -452,7 +452,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -499,6 +499,8 @@ class AppDatabase extends _$AppDatabase {
             await migrator.createTable(recurringExpenseTemplates);
             await migrator.addColumn(expenses, expenses.recurringTemplateId);
             await migrator.addColumn(inventoryMovements, inventoryMovements.costOfGoodsSoldMinorUnits);
+          }
+          if (from >= 8 && from < 10) {
             await migrator.addColumn(inventoryMovements, inventoryMovements.purchaseCostTotalMinorUnits);
           }
         },

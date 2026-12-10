@@ -68,8 +68,8 @@ void main() {
     expect(item.quantity, 11);
     expect(item.costPerUnitMinorUnits, 23333);
     final movements = await repository.getInventoryMovements(itemId);
-    expect(movements.first.purchaseCostTotalMinorUnits, 150000);
-    expect(movements.last.costOfGoodsSoldMinorUnits, 93332);
+    expect(movements.singleWhere((row) => row.movementType == 'purchase').purchaseCostTotalMinorUnits, 150000);
+    expect(movements.singleWhere((row) => row.movementType == 'sale').costOfGoodsSoldMinorUnits, 93332);
     expect(await repository.getCostOfGoodsSold(
       from: DateTime(2000),
       to: DateTime(2100),
