@@ -1,0 +1,162 @@
+import 'package:drift/drift.dart';
+import 'package:gym_management_flutter/app/app.locator.dart';
+import 'package:gym_management_flutter/auth/auth_session_service.dart';
+import 'package:gym_management_flutter/auth/role_permissions.dart';
+import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:gym_management_flutter/repositories/staff_repository.dart';
+import 'package:stacked/stacked.dart';
+
+class StaffViewModel extends BaseViewModel {
+  StaffViewModel()
+      : _repository = StaffRepository(locator<AppDatabase>()),
+        _session = locator<AuthSessionService>();
+
+  final StaffRepository _repository;
+  final AuthSessionService _session;
+
+  List<StaffProfile> staff = [];
+  List<StaffSchedule> schedules = [];
+  List<StaffSalaryPayment> salaryPayments = [];
+  String? errorMessage;
+  String? successMessage;
+
+  bool get canManage => _session.can(AppPermission.manageStaff);
+
+  Future<void> initialise() async {
+    if (!canManage) {
+      errorMessage = 'You do not have permission to manage trainers and staff.';
+      notifyListeners();
+      return;
+    }
+    setBusy(true);
+    errorMessage = null;
+    try {
+      final results = await Future.wait([
+        _repository.getStaff(),
+        _repository.getSchedules(),
+        _repository.getSalaryPayments(),
+      ]);
+      staff = results[0] as List<StaffProfile>;
+      schedules = results[1] as List<StaffSchedule>;
+      salaryPayments = results[2] as List<StaffSalaryPayment>;
+    } catch (_) {
+      errorMessage = 'Staff data could not be loaded. Please retry.';
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  Future<void> addStaff({
+    required String fullName,
+    required String staffType,
+    required String designation,
+    required String phone,
+    String? email,
+    required int monthlySalaryMinorUnits,
+    required DateTime joiningDate,
+    String? notes,
+  }) async {
+    _requirePermission();
+    if (fullName.trim().isEmpty || phone.trim().isEmpty || designation.trim().isEmpty) {
+      throw StateError('Name, designation and phone are required.');
+    }
+    if (monthlySalaryMinorUnits < 0) throw StateError('Salary cannot be negative.');
+    await _repository.addStaff(StaffProfilesCompanion.insert(
+      fullName: fullName.trim(),
+      staffType: staffType,
+      designation: designation.trim(),
+      phone: phone.trim(),
+      email: email == null || email.trim().isEmpty ? const Value.absent() : Value(email.trim()),
+      monthlySalaryMinorUnits: Value(monthlySalaryMinorUnits),
+      joiningDate: joiningDate,
+      notes: notes == null || notes.trim().isEmpty ? const Value.absent() : Value(notes.trim()),
+    ));
+    successMessage = 'Staff profile added.';
+    await initialise();
+  }
+
+  Future<void> updateStaff({
+    required StaffProfile profile,
+    required String fullName,
+    required String staffType,
+    required String designation,
+    required String phone,
+    String? email,
+    required int monthlySalaryMinorUnits,
+    required DateTime joiningDate,
+    String? notes,
+  }) async {
+    _requirePermission();
+    if (fullName.trim().isEmpty || phone.trim().isEmpty || designation.trim().isEmpty) {
+      throw StateError('Name, designation and phone are required.');
+    }
+    if (monthlySalaryMinorUnits < 0) throw StateError('Salary cannot be negative.');
+    await _repository.updateStaff(profile.copyWith(
+      fullName: fullName.trim(),
+      staffType: staffType,
+      designation: designation.trim(),
+      phone: phone.trim(),
+      email: Value(email == null || email.trim().isEmpty ? null : email.trim()),
+      monthlySalaryMinorUnits: monthlySalaryMinorUnits,
+      joiningDate: joiningDate,
+      notes: Value(notes == null || notes.trim().isEmpty ? null : notes.trim()),
+      updatedAt: DateTime.now(),
+    ));
+    successMessage = 'Staff profile updated.';
+    await initialise();
+  }
+
+  Future<void> setStaffStatus(int id, String status) async {
+    _requirePermission();
+    await _repository.setStaffStatus(id, status);
+    successMessage = status == 'active' ? 'Staff member activated.' : 'Staff member deactivated.';
+    await initialise();
+  }
+
+  Future<void> addSchedule({
+    required int staffId,
+    required String title,
+    required DateTime startAt,
+    required DateTime endAt,
+    String? notes,
+  }) async {
+    _requirePermission();
+    if (title.trim().isEmpty) throw StateError('Shift title is required.');
+    await _repository.addSchedule(StaffSchedulesCompanion.insert(
+      staffId: staffId,
+      title: title.trim(),
+      startAt: startAt,
+      endAt: endAt,
+      notes: notes == null || notes.trim().isEmpty ? const Value.absent() : Value(notes.trim()),
+    ));
+    successMessage = 'Shift scheduled.';
+    await initialise();
+  }
+
+  Future<void> addSalaryPayment({
+    required int staffId,
+    required DateTime periodStart,
+    required DateTime periodEnd,
+    required int amountMinorUnits,
+    required String paymentMethod,
+    String? reference,
+    String? notes,
+  }) async {
+    _requirePermission();
+    await _repository.addSalaryPayment(StaffSalaryPaymentsCompanion.insert(
+      staffId: staffId,
+      periodStart: periodStart,
+      periodEnd: periodEnd,
+      amountMinorUnits: amountMinorUnits,
+      paymentMethod: Value(paymentMethod),
+      reference: reference == null || reference.trim().isEmpty ? const Value.absent() : Value(reference.trim()),
+      notes: notes == null || notes.trim().isEmpty ? const Value.absent() : Value(notes.trim()),
+    ));
+    successMessage = 'Salary payment recorded.';
+    await initialise();
+  }
+
+  void _requirePermission() {
+    if (!canManage) throw StateError('Staff management permission is required.');
+  }
+}
