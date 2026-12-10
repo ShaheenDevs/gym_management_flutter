@@ -537,3 +537,12 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added a salary overview with total recorded payments, active monthly payroll, and payment count; added date-range filters to both schedule and salary history screens, with refresh preserving selected ranges. The selected end date includes the full day.
 - Corrected the staff validation tests to assert synchronous validation exceptions correctly. CI for commit `508d44aa9cc3c04400ebee8163c2270d20eec34b` passed Flutter code generation, analysis, and automated tests; APK build remains intentionally ignored as a blocker.
 - Android APK build is intentionally not a blocker per owner instruction. Phase 6 is in progress pending Flutter code generation, analysis, automated tests, and follow-up workflow improvements.
+
+
+### 2026-12-10 — Phase 7 workout, diet, and fitness progress foundation
+- Started Phase 7 with Drift schema version 7 and a v6-to-v7 migration that adds workout plans, ordered workout exercises, diet plans, meal schedules, member plan assignments, and fitness progress measurements.
+- Added FitnessDao and FitnessRepository for local/offline workout and diet plan management, member plan assignment, and chronological fitness progress history.
+- Added validation for plan names, workout day numbers, sets/reps/rest values, diet meal types/calories, active-member assignment, plan date ranges, and positive fitness measurements/body-fat percentage limits.
+- Added automated repository tests for workout exercise ordering/validation, diet meal persistence, member plan assignment, and progress history/measurement validation.
+- Added a permission-gated Fitness workspace for Admin and Manager roles. Dashboard navigation opens Workout, Diet, and Progress tabs; users can create plans, add exercises/meals, assign workout/diet plans to active members, and record member weight/body-fat/waist measurements.
+- CI caught an optional rest-duration companion value being read when absent; corrected validation to respect Drift's default value. Final CI verification for the complete Phase 7 UI and data layer is pending.
