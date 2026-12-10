@@ -19,6 +19,10 @@ class StaffViewModel extends BaseViewModel {
   List<StaffSalaryPayment> salaryPayments = [];
   String? errorMessage;
   String? successMessage;
+  DateTime? scheduleFrom;
+  DateTime? scheduleTo;
+  DateTime? salaryFrom;
+  DateTime? salaryTo;
 
   bool get canManage => _session.can(AppPermission.manageStaff);
 
@@ -177,6 +181,42 @@ class StaffViewModel extends BaseViewModel {
     ));
     successMessage = 'Salary payment recorded.';
     await initialise();
+  }
+
+  Future<void> filterSchedules({DateTime? from, DateTime? to}) async {
+    _requirePermission();
+    scheduleFrom = from;
+    scheduleTo = to;
+    setBusy(true);
+    try {
+      schedules = await _repository.getSchedules(
+        from: from,
+        to: to == null ? null : DateTime(to.year, to.month, to.day, 23, 59, 59, 999),
+      );
+      errorMessage = null;
+    } catch (_) {
+      errorMessage = 'Schedule filter could not be applied.';
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  Future<void> filterSalaryPayments({DateTime? from, DateTime? to}) async {
+    _requirePermission();
+    salaryFrom = from;
+    salaryTo = to;
+    setBusy(true);
+    try {
+      salaryPayments = await _repository.getSalaryPayments(
+        from: from,
+        to: to == null ? null : DateTime(to.year, to.month, to.day, 23, 59, 59, 999),
+      );
+      errorMessage = null;
+    } catch (_) {
+      errorMessage = 'Salary date filter could not be applied.';
+    } finally {
+      setBusy(false);
+    }
   }
 
   void _requirePermission() {
