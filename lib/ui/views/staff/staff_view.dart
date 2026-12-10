@@ -1,0 +1,402 @@
+import 'package:flutter/material.dart';
+import 'package:gym_management_flutter/app/app.locator.dart';
+import 'package:gym_management_flutter/auth/auth_session_service.dart';
+import 'package:gym_management_flutter/auth/role_permissions.dart';
+import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:stacked/stacked.dart';
+
+import 'staff_viewmodel.dart';
+
+class StaffView extends StackedView<StaffViewModel> {
+  const StaffView({super.key});
+
+  @override
+  Widget builder(BuildContext context, StaffViewModel vm, Widget? child) {
+    if (!locator<AuthSessionService>().can(AppPermission.manageStaff)) {
+      return const Scaffold(body: Center(child: Text('You do not have permission to manage staff.')));
+    }
+    return DefaultTabController(
+      length: 3,
+      child: Builder(builder: (context) {
+        final tabs = DefaultTabController.of(context);
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Trainers & Staff'),
+            bottom: const TabBar(tabs: [
+              Tab(icon: Icon(Icons.groups_rounded), text: 'Profiles'),
+              Tab(icon: Icon(Icons.calendar_month_rounded), text: 'Schedule'),
+              Tab(icon: Icon(Icons.payments_rounded), text: 'Salary'),
+            ]),
+          ),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: vm.isBusy ? null : () {
+              if (tabs.index == 0) {
+                _showStaffForm(context, vm);
+              } else if (tabs.index == 1) {
+                _showScheduleForm(context, vm);
+              } else {
+                _showSalaryForm(context, vm);
+              }
+            },
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Add item'),
+          ),
+          body: Column(children: [
+            if (vm.errorMessage != null)
+              MaterialBanner(content: Text(vm.errorMessage!), actions: [
+                TextButton(onPressed: vm.initialise, child: const Text('Retry')),
+              ]),
+            if (vm.successMessage != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(vm.successMessage!, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+                ),
+              ),
+            Expanded(
+              child: vm.isBusy && vm.staff.isEmpty && vm.schedules.isEmpty && vm.salaryPayments.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : TabBarView(children: [
+                      _profiles(context, vm),
+                      _schedules(vm),
+                      _salary(vm),
+                    ]),
+            ),
+          ]),
+        );
+      }),
+    );
+  }
+
+  Widget _profiles(BuildContext context, StaffViewModel vm) {
+    if (vm.staff.isEmpty) return const _EmptyState('No trainers or staff profiles yet.');
+    return RefreshIndicator(
+      onRefresh: vm.initialise,
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+        itemCount: vm.staff.length,
+        itemBuilder: (context, index) {
+          final person = vm.staff[index];
+          return Card(
+            child: ListTile(
+              leading: CircleAvatar(child: Icon(person.staffType == 'trainer' ? Icons.fitness_center_rounded : Icons.badge_rounded)),
+              title: Text(person.fullName),
+              subtitle: Text(
+                person.designation + ' • ' + person.phone + '\n' +
+                (person.staffType == 'trainer' ? 'Trainer' : 'Staff') + ' • PKR ' +
+                (person.monthlySalaryMinorUnits / 100).toStringAsFixed(2) + ' / month • ' + person.status,
+              ),
+              isThreeLine: true,
+              trailing: PopupMenuButton<String>(
+                onSelected: (value) => vm.setStaffStatus(person.id, value),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: person.status == 'active' ? 'inactive' : 'active',
+                    child: Text(person.status == 'active' ? 'Deactivate' : 'Activate'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _schedules(StaffViewModel vm) {
+    if (vm.schedules.isEmpty) return const _EmptyState('No shifts scheduled yet.');
+    return RefreshIndicator(
+      onRefresh: vm.initialise,
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+        itemCount: vm.schedules.length,
+        itemBuilder: (context, index) {
+          final shift = vm.schedules[index];
+          final matches = vm.staff.where((item) => item.id == shift.staffId);
+          final personName = matches.isEmpty ? 'Staff #' + shift.staffId.toString() : matches.first.fullName;
+          return Card(
+            child: ListTile(
+              leading: const CircleAvatar(child: Icon(Icons.event_available_rounded)),
+              title: Text(shift.title),
+              subtitle: Text(personName + '\n' + _dateTime(shift.startAt) + ' – ' + _dateTime(shift.endAt)),
+              isThreeLine: true,
+              trailing: Text(shift.status),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _salary(StaffViewModel vm) {
+    if (vm.salaryPayments.isEmpty) return const _EmptyState('No salary payments recorded yet.');
+    return RefreshIndicator(
+      onRefresh: vm.initialise,
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+        itemCount: vm.salaryPayments.length,
+        itemBuilder: (context, index) {
+          final payment = vm.salaryPayments[index];
+          final matches = vm.staff.where((item) => item.id == payment.staffId);
+          final personName = matches.isEmpty ? 'Staff #' + payment.staffId.toString() : matches.first.fullName;
+          return Card(
+            child: ListTile(
+              leading: const CircleAvatar(child: Icon(Icons.account_balance_wallet_rounded)),
+              title: Text(personName),
+              subtitle: Text('Period: ' + _date(payment.periodStart) + ' – ' + _date(payment.periodEnd) +
+                  '\nPaid: ' + _date(payment.paidAt) + ' • ' + payment.paymentMethod),
+              isThreeLine: true,
+              trailing: Text('PKR ' + (payment.amountMinorUnits / 100).toStringAsFixed(2),
+                  style: const TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showStaffForm(BuildContext context, StaffViewModel vm) async {
+    final name = TextEditingController();
+    final designation = TextEditingController();
+    final phone = TextEditingController();
+    final email = TextEditingController();
+    final salary = TextEditingController();
+    final notes = TextEditingController();
+    var type = 'trainer';
+    var joiningDate = DateTime.now();
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
+        title: const Text('Add trainer / staff'),
+        content: SingleChildScrollView(
+          child: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: name, decoration: const InputDecoration(labelText: 'Full name *')),
+            DropdownButtonFormField<String>(
+              value: type,
+              decoration: const InputDecoration(labelText: 'Profile type'),
+              items: const [
+                DropdownMenuItem(value: 'trainer', child: Text('Trainer')),
+                DropdownMenuItem(value: 'staff', child: Text('Staff')),
+              ],
+              onChanged: (value) => setState(() => type = value ?? 'trainer'),
+            ),
+            TextField(controller: designation, decoration: const InputDecoration(labelText: 'Designation *')),
+            TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone *')),
+            TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email')),
+            TextField(controller: salary, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Monthly salary (PKR)')),
+            TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'Notes')),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () async {
+                  final picked = await showDatePicker(context: context, initialDate: joiningDate, firstDate: DateTime(2000), lastDate: DateTime.now());
+                  if (picked != null) setState(() => joiningDate = picked);
+                },
+                icon: const Icon(Icons.date_range_rounded),
+                label: Text('Joined: ' + _date(joiningDate)),
+              ),
+            ),
+          ])),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              final parsed = double.tryParse(salary.text.trim().isEmpty ? '0' : salary.text.trim());
+              if (name.text.trim().isEmpty || designation.text.trim().isEmpty || phone.text.trim().isEmpty || parsed == null || parsed < 0) return;
+              try {
+                await vm.addStaff(
+                  fullName: name.text, staffType: type, designation: designation.text,
+                  phone: phone.text, email: email.text,
+                  monthlySalaryMinorUnits: (parsed * 100).round(),
+                  joiningDate: joiningDate, notes: notes.text,
+                );
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+              } catch (error) {
+                if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text(error.toString())));
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      )),
+    );
+    name.dispose(); designation.dispose(); phone.dispose(); email.dispose(); salary.dispose(); notes.dispose();
+  }
+
+  Future<void> _showScheduleForm(BuildContext context, StaffViewModel vm) async {
+    final active = vm.staff.where((person) => person.status == 'active').toList();
+    if (active.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Add an active staff profile first.')));
+      return;
+    }
+    final title = TextEditingController(text: 'Training session');
+    final notes = TextEditingController();
+    var staffId = active.first.id;
+    var start = DateTime.now().add(const Duration(hours: 1));
+    var end = start.add(const Duration(hours: 1));
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
+        title: const Text('Schedule a shift'),
+        content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          DropdownButtonFormField<int>(
+            value: staffId,
+            decoration: const InputDecoration(labelText: 'Trainer / staff'),
+            items: active.map((person) => DropdownMenuItem(value: person.id, child: Text(person.fullName + ' — ' + person.designation))).toList(),
+            onChanged: (value) => setState(() => staffId = value ?? staffId),
+          ),
+          TextField(controller: title, decoration: const InputDecoration(labelText: 'Shift title')),
+          TextField(controller: notes, decoration: const InputDecoration(labelText: 'Notes')),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Starts'),
+            subtitle: Text(_dateTime(start)),
+            trailing: const Icon(Icons.edit_calendar_rounded),
+            onTap: () async {
+              final date = await showDatePicker(context: context, initialDate: start, firstDate: DateTime.now().subtract(const Duration(days: 365)), lastDate: DateTime.now().add(const Duration(days: 730)));
+              if (date == null || !context.mounted) return;
+              final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(start));
+              if (time != null) setState(() => start = DateTime(date.year, date.month, date.day, time.hour, time.minute));
+            },
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Ends'),
+            subtitle: Text(_dateTime(end)),
+            trailing: const Icon(Icons.edit_calendar_rounded),
+            onTap: () async {
+              final date = await showDatePicker(context: context, initialDate: end, firstDate: DateTime.now().subtract(const Duration(days: 365)), lastDate: DateTime.now().add(const Duration(days: 730)));
+              if (date == null || !context.mounted) return;
+              final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(end));
+              if (time != null) setState(() => end = DateTime(date.year, date.month, date.day, time.hour, time.minute));
+            },
+          ),
+        ]))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              try {
+                await vm.addSchedule(staffId: staffId, title: title.text, startAt: start, endAt: end, notes: notes.text);
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+              } catch (error) {
+                if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text(error.toString())));
+              }
+            },
+            child: const Text('Schedule'),
+          ),
+        ],
+      )),
+    );
+    title.dispose(); notes.dispose();
+  }
+
+  Future<void> _showSalaryForm(BuildContext context, StaffViewModel vm) async {
+    final active = vm.staff.where((person) => person.status == 'active').toList();
+    if (active.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Add an active staff profile first.')));
+      return;
+    }
+    final amount = TextEditingController();
+    final reference = TextEditingController();
+    final notes = TextEditingController();
+    var staffId = active.first.id;
+    final now = DateTime.now();
+    var periodStart = DateTime(now.year, now.month, 1);
+    var periodEnd = DateTime(now.year, now.month + 1, 0);
+    var method = 'cash';
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
+        title: const Text('Record salary payment'),
+        content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          DropdownButtonFormField<int>(
+            value: staffId,
+            decoration: const InputDecoration(labelText: 'Trainer / staff'),
+            items: active.map((person) => DropdownMenuItem(value: person.id, child: Text(person.fullName))).toList(),
+            onChanged: (value) => setState(() => staffId = value ?? staffId),
+          ),
+          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount paid (PKR)')),
+          DropdownButtonFormField<String>(
+            value: method,
+            decoration: const InputDecoration(labelText: 'Payment method'),
+            items: const [
+              DropdownMenuItem(value: 'cash', child: Text('Cash')),
+              DropdownMenuItem(value: 'bank', child: Text('Bank transfer')),
+              DropdownMenuItem(value: 'card', child: Text('Card')),
+              DropdownMenuItem(value: 'other', child: Text('Other')),
+            ],
+            onChanged: (value) => setState(() => method = value ?? 'cash'),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Salary period'),
+            subtitle: Text(_date(periodStart) + ' – ' + _date(periodEnd)),
+            trailing: const Icon(Icons.date_range_rounded),
+            onTap: () async {
+              final picked = await showDateRangePicker(
+                context: context, firstDate: DateTime(2000),
+                lastDate: DateTime.now().add(const Duration(days: 730)),
+                initialDateRange: DateTimeRange(start: periodStart, end: periodEnd),
+              );
+              if (picked != null) setState(() { periodStart = picked.start; periodEnd = picked.end; });
+            },
+          ),
+          TextField(controller: reference, decoration: const InputDecoration(labelText: 'Reference (optional)')),
+          TextField(controller: notes, decoration: const InputDecoration(labelText: 'Notes')),
+        ]))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              final parsed = double.tryParse(amount.text.trim());
+              if (parsed == null || parsed <= 0) return;
+              try {
+                await vm.addSalaryPayment(
+                  staffId: staffId, periodStart: periodStart, periodEnd: periodEnd,
+                  amountMinorUnits: (parsed * 100).round(), paymentMethod: method,
+                  reference: reference.text, notes: notes.text,
+                );
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+              } catch (error) {
+                if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text(error.toString())));
+              }
+            },
+            child: const Text('Save payment'),
+          ),
+        ],
+      )),
+    );
+    amount.dispose(); reference.dispose(); notes.dispose();
+  }
+
+  @override
+  StaffViewModel viewModelBuilder(BuildContext context) => StaffViewModel();
+
+  @override
+  void onViewModelReady(StaffViewModel viewModel) {
+    viewModel.initialise();
+    super.onViewModelReady(viewModel);
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState(this.message);
+  final String message;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.inbox_rounded, size: 42),
+        const SizedBox(height: 10),
+        Text(message, textAlign: TextAlign.center),
+      ]),
+    ),
+  );
+}
+
+String _date(DateTime value) => value.day.toString().padLeft(2, '0') + '/' + value.month.toString().padLeft(2, '0') + '/' + value.year.toString();
+String _dateTime(DateTime value) => _date(value) + ' ' + value.hour.toString().padLeft(2, '0') + ':' + value.minute.toString().padLeft(2, '0');
