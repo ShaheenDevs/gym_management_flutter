@@ -53,6 +53,8 @@ class MembersViewModel extends BaseViewModel {
     required String phone,
     String? email,
     String? address,
+    String? gender,
+    DateTime? dateOfBirth,
     String? emergencyContactName,
     String? emergencyContactPhone,
     String? notes,
@@ -71,6 +73,12 @@ class MembersViewModel extends BaseViewModel {
         address: address == null || address.trim().isEmpty
             ? const Value.absent()
             : Value(address.trim()),
+        gender: gender == null || gender.isEmpty
+            ? const Value.absent()
+            : Value(gender),
+        dateOfBirth: dateOfBirth == null
+            ? const Value.absent()
+            : Value(dateOfBirth),
         emergencyContactName:
             emergencyContactName == null || emergencyContactName.trim().isEmpty
                 ? const Value.absent()
@@ -105,6 +113,8 @@ class MembersViewModel extends BaseViewModel {
         phone: phone.trim(),
         email: Value(email == null || email.trim().isEmpty ? null : email.trim()),
         address: Value(address == null || address.trim().isEmpty ? null : address.trim()),
+        gender: Value(gender == null || gender.isEmpty ? null : gender),
+        dateOfBirth: Value(dateOfBirth),
         emergencyContactName: Value(
           emergencyContactName == null || emergencyContactName.trim().isEmpty
               ? null
