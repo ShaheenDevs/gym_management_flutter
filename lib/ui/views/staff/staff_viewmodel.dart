@@ -31,14 +31,9 @@ class StaffViewModel extends BaseViewModel {
     setBusy(true);
     errorMessage = null;
     try {
-      final results = await Future.wait([
-        _repository.getStaff(),
-        _repository.getSchedules(),
-        _repository.getSalaryPayments(),
-      ]);
-      staff = results[0] as List<StaffProfile>;
-      schedules = results[1] as List<StaffSchedule>;
-      salaryPayments = results[2] as List<StaffSalaryPayment>;
+      staff = await _repository.getStaff();
+      schedules = await _repository.getSchedules();
+      salaryPayments = await _repository.getSalaryPayments();
     } catch (_) {
       errorMessage = 'Staff data could not be loaded. Please retry.';
     } finally {
