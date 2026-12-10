@@ -126,4 +126,19 @@ void main() {
       throwsStateError,
     );
   });
+  test('creates a linked renewal and a new invoice', () async {
+    final originalId = await subscriptions.create(
+      memberId: memberId,
+      planId: planId,
+      startDate: DateTime.now(),
+    );
+    final original = await database.subscriptionDao.getSubscriptionById(originalId);
+    final renewedId = await subscriptions.renew(subscriptionId: originalId);
+    final renewed = await database.subscriptionDao.getSubscriptionById(renewedId);
+    expect(renewed, isNotNull);
+    expect(renewed!.renewedFromSubscriptionId, originalId);
+    expect(renewed.startDate, original!.endDate);
+    expect((await payments.getInvoices()), hasLength(2));
+  });
+
 }
