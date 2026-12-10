@@ -11,7 +11,7 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
   Future<List<StaffProfile>> getStaff({String? staffType, String? status}) {
     final query = select(staffProfiles);
     query.where((row) {
-      var condition = const Constant(true);
+      Expression<bool> condition = const Constant(true);
       if (staffType != null) condition = condition & row.staffType.equals(staffType);
       if (status != null) condition = condition & row.status.equals(status);
       return condition;
