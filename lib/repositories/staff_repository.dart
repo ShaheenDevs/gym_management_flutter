@@ -1,10 +1,10 @@
 import '../database/app_database.dart';
+import '../database/daos/staff_dao.dart';
 
 class StaffRepository {
-  StaffRepository(this._database) : _dao = _database.staffDao;
+  StaffRepository(AppDatabase database) : _dao = database.staffDao;
 
-  final AppDatabase _database;
-  final dynamic _dao;
+  final StaffDao _dao;
 
   Future<List<StaffProfile>> getStaff({String? staffType, String? status}) =>
       _dao.getStaff(staffType: staffType, status: status);
