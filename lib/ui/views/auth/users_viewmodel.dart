@@ -17,6 +17,7 @@ class UsersViewModel extends BaseViewModel {
   final formKey = GlobalKey<FormState>();
   final usernameController = TextEditingController();
   final displayNameController = TextEditingController();
+  final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
   List<ManagedAccount> accounts = [];
@@ -67,10 +68,12 @@ class UsersViewModel extends BaseViewModel {
         username: usernameController.text,
         displayName: displayNameController.text,
         password: passwordController.text,
+        email: emailController.text,
         role: selectedRole,
       );
       usernameController.clear();
       displayNameController.clear();
+      emailController.clear();
       passwordController.clear();
       accounts = await _repository.listAccounts();
       saved = true;
@@ -87,6 +90,7 @@ class UsersViewModel extends BaseViewModel {
   void dispose() {
     usernameController.dispose();
     displayNameController.dispose();
+    emailController.dispose();
     passwordController.dispose();
     super.dispose();
   }
