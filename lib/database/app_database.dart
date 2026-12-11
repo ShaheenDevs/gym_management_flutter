@@ -20,7 +20,7 @@ class UserAccounts extends Table {
 
   TextColumn get username => text().unique()();
 
-  TextColumn get email => text().nullable().unique()();
+  TextColumn get email => text().nullable()();
 
   BoolColumn get isSignedIn => boolean().withDefault(const Constant(false))();
 
@@ -615,7 +615,7 @@ class AppDatabase extends _$AppDatabase {
         await migrator.createTable(equipmentMaintenance);
         await migrator.createTable(localNotifications);
       }
-      if (from < 12) {
+      if (from >= 2 && from < 12) {
         await migrator.addColumn(userAccounts, userAccounts.email);
         await migrator.addColumn(userAccounts, userAccounts.isSignedIn);
       }
