@@ -104,6 +104,67 @@ void main() {
     expect(await repository.restoreSession(), isNull);
   });
 
+  test('admin can deactivate accounts and deactivation invalidates sessions', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+    await repository.createAccount(
+      actor: admin,
+      username: 'staff1',
+      displayName: 'Front Desk',
+      password: 'StaffPass123',
+      role: UserRole.staff,
+    );
+    final staff = await repository.login(
+      username: 'staff1',
+      password: 'StaffPass123',
+    );
+    expect(staff, isNotNull);
+    expect(await repository.restoreSession(), isNotNull);
+
+    await repository.setAccountActive(
+      actor: admin,
+      targetAccountId: staff!.id,
+      isActive: false,
+    );
+    expect(await repository.restoreSession(), isNull);
+    expect(
+      await repository.login(username: 'staff1', password: 'StaffPass123'),
+      isNull,
+    );
+
+    await repository.setAccountActive(
+      actor: admin,
+      targetAccountId: staff.id,
+      isActive: true,
+    );
+    expect(
+      (await repository.login(username: 'staff1', password: 'StaffPass123'))
+          ?.id,
+      staff.id,
+    );
+  });
+
+  test('administrator cannot deactivate their own account', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+
+    await expectLater(
+      repository.setAccountActive(
+        actor: admin,
+        targetAccountId: admin.id,
+        isActive: false,
+      ),
+      throwsA(isA<StateError>()),
+    );
+    expect(await repository.restoreSession(), isNotNull);
+  });
+
   test('administrator can assign email to an existing account', () async {
     final admin = await repository.createInitialAdmin(
       username: 'gym owner',
