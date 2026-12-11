@@ -9,15 +9,7 @@ import 'package:stacked/stacked.dart';
 import '../../common/app_theme.dart';
 import '../settings/gym_settings_view.dart';
 import '../auth/auth_gate_view.dart';
-import '../auth/users_view.dart';
-import '../members/members_view.dart';
-import '../memberships/membership_plans_view.dart';
-import '../finance/finance_view.dart';
-import '../attendance/attendance_view.dart';
-import '../staff/staff_view.dart';
-import '../fitness/fitness_view.dart';
-import '../business/business_view.dart';
-import '../operations/operations_view.dart';
+import 'dashboard_shortcuts.dart';
 import 'dashboard_viewmodel.dart';
 
 class DashboardView extends StackedView<DashboardViewModel> {
@@ -31,195 +23,29 @@ class DashboardView extends StackedView<DashboardViewModel> {
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final summary = viewModel.summary;
+    final session = locator<AuthSessionService>();
+    final selectedShortcuts = viewModel.shortcutIds
+        .map(
+          (id) =>
+              dashboardShortcutOptions.firstWhere((option) => option.id == id),
+        )
+        .where((option) => option.isAvailableFor(session))
+        .toList(growable: false);
+
+    void openDestination(Widget destination) {
+      Navigator.of(context).pop();
+      Navigator.of(context)
+          .push<void>(MaterialPageRoute<void>(builder: (_) => destination))
+          .whenComplete(viewModel.initialise);
+    }
 
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        // title: const Text(
-        //   'Gym Dashboard',
-        //   style: TextStyle(fontWeight: FontWeight.w800),
-        // ),
-        automaticallyImplyActions: false,
-        actions: [
-          SizedBox(
-            height: kToolbarHeight,
-            width: MediaQuery.of(context).size.width,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisSize: MainAxisSize.max,
-                children: [
-                  if (locator<AuthSessionService>().can(
-                    AppPermission.manageUsers,
-                  ))
-                    IconButton(
-                      tooltip: 'Manage users',
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const UsersView(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.manage_accounts_rounded),
-                    ),
-                  if (locator<AuthSessionService>().can(
-                    AppPermission.manageMembers,
-                  ))
-                    IconButton(
-                      tooltip: 'Members',
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const MembersView(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.groups_rounded),
-                    ),
-                  if (locator<AuthSessionService>().can(
-                    AppPermission.manageMembershipPlans,
-                  ))
-                    IconButton(
-                      tooltip: 'Membership plans',
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const MembershipPlansView(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.card_membership_rounded),
-                    ),
-                  if (locator<AuthSessionService>().can(
-                    AppPermission.managePayments,
-                  ))
-                    IconButton(
-                      tooltip: 'Subscriptions and payments',
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const FinanceView(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.receipt_long_rounded),
-                    ),
-                  if (locator<AuthSessionService>().can(
-                    AppPermission.manageStaff,
-                  ))
-                    IconButton(
-                      tooltip: 'Trainers & staff',
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const StaffView(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.badge_rounded),
-                    ),
-                  if (locator<AuthSessionService>().can(
-                    AppPermission.manageFitnessPlans,
-                  ))
-                    IconButton(
-                      tooltip: 'Workout, diet & progress',
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const FitnessView(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.fitness_center_rounded),
-                    ),
-                  if (locator<AuthSessionService>().can(
-                        AppPermission.manageBusinessFinance,
-                      ) ||
-                      locator<AuthSessionService>().can(
-                        AppPermission.manageInventory,
-                      ))
-                    IconButton(
-                      tooltip: 'Business finance & inventory',
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const BusinessView(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.inventory_2_rounded),
-                    ),
-                  if (locator<AuthSessionService>().can(
-                        AppPermission.manageEquipment,
-                      ) ||
-                      locator<AuthSessionService>().can(
-                        AppPermission.manageNotifications,
-                      ))
-                    IconButton(
-                      tooltip: 'Equipment & reminders',
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const OperationsView(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.notifications_active_rounded),
-                    ),
-                  if (locator<AuthSessionService>().can(
-                    AppPermission.markAttendance,
-                  ))
-                    IconButton(
-                      tooltip: 'Attendance',
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const AttendanceView(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.how_to_reg_rounded),
-                    ),
-                  if (locator<AuthSessionService>().can(
-                    AppPermission.manageGymSettings,
-                  ))
-                    IconButton(
-                      tooltip: 'Gym settings',
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const GymSettingsView(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.settings_rounded),
-                    ),
-                  IconButton(
-                    tooltip: 'Refresh dashboard',
-                    onPressed: viewModel.isBusy ? null : viewModel.initialise,
-                    icon: const Icon(Icons.refresh_rounded),
-                  ),
-                  IconButton(
-                    tooltip: 'Sign out',
-                    onPressed: () async {
-                      await AuthRepository(locator<AppDatabase>()).logout();
-                      locator<AuthSessionService>().end();
-                      Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const AuthGateView(),
-                        ),
-                        (route) => false,
-                      );
-                    },
-                    icon: const Icon(Icons.logout_rounded),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-              ),
-            ),
-          ),
-        ],
+        title: const Text(
+          'Gym Dashboard',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
       ),
       body: Stack(
         children: [
@@ -231,6 +57,14 @@ class DashboardView extends StackedView<DashboardViewModel> {
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
                 children: [
                   _WelcomePanel(isDark: isDark),
+                  if (viewModel.shortcutErrorMessage != null) ...[
+                    const SizedBox(height: 12),
+                    _ErrorPanel(
+                      message: viewModel.shortcutErrorMessage!,
+                      onRetry: viewModel.initialise,
+                      isDark: isDark,
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   Text(
                     'TODAY AT A GLANCE',
@@ -313,6 +147,126 @@ class DashboardView extends StackedView<DashboardViewModel> {
             ),
           ),
         ],
+      ),
+      drawer: Drawer(
+        child: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              DrawerHeader(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: isDark
+                        ? const [Color(0xFF332442), Color(0xFF202D4C)]
+                        : const [Color(0xFFD9D2FF), Color(0xFFF4D5F0)],
+                  ),
+                ),
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: Text(
+                    'Gym Dashboard',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+              for (final shortcut in dashboardShortcutOptions.where(
+                (option) => option.isAvailableFor(session),
+              ))
+                ListTile(
+                  leading: Icon(shortcut.icon),
+                  title: Text(shortcut.label),
+                  onTap: () => openDestination(shortcut.buildPage()),
+                ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.tune_rounded),
+                title: Text(
+                  session.can(AppPermission.manageGymSettings)
+                      ? 'Gym settings & shortcuts'
+                      : 'Dashboard shortcuts',
+                ),
+                onTap: () => openDestination(const GymSettingsView()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.refresh_rounded),
+                title: const Text('Refresh dashboard'),
+                enabled: !viewModel.isBusy,
+                onTap: viewModel.isBusy
+                    ? null
+                    : () {
+                        Navigator.of(context).pop();
+                        viewModel.initialise();
+                      },
+              ),
+              ListTile(
+                leading: const Icon(Icons.logout_rounded),
+                title: const Text('Sign out'),
+                onTap: () async {
+                  Navigator.of(context).pop();
+                  await AuthRepository(locator<AppDatabase>()).logout();
+                  session.end();
+                  if (!context.mounted) return;
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AuthGateView(),
+                    ),
+                    (route) => false,
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          height: 68,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            border: Border(
+              top: BorderSide(
+                color: Theme.of(context).dividerColor.withValues(alpha: 0.35),
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              for (final shortcut in selectedShortcuts)
+                Expanded(
+                  child: Tooltip(
+                    message: shortcut.label,
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.of(context)
+                            .push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => shortcut.buildPage(),
+                              ),
+                            )
+                            .whenComplete(viewModel.initialise);
+                      },
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(shortcut.icon, size: 22),
+                          const SizedBox(height: 3),
+                          Text(
+                            shortcut.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

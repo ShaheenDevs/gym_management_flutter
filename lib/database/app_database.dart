@@ -57,6 +57,18 @@ class GymSettings extends Table {
   DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
 }
 
+class DashboardShortcutPreferences extends Table {
+  IntColumn get id => integer()();
+
+  TextColumn get shortcutIds =>
+      text().withDefault(const Constant('members,attendance,payments,plans'))();
+
+  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @TableIndex(name: 'members_full_name_idx', columns: {#fullName})
 @TableIndex(name: 'members_phone_idx', columns: {#phone})
 class Members extends Table {
@@ -517,6 +529,7 @@ class LocalNotifications extends Table {
   tables: [
     UserAccounts,
     GymSettings,
+    DashboardShortcutPreferences,
     Members,
     MembershipPlans,
     Subscriptions,
@@ -551,7 +564,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -618,6 +631,9 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 2 && from < 12) {
         await migrator.addColumn(userAccounts, userAccounts.email);
         await migrator.addColumn(userAccounts, userAccounts.isSignedIn);
+      }
+      if (from < 13) {
+        await migrator.createTable(dashboardShortcutPreferences);
       }
     },
     beforeOpen: (OpeningDetails details) async {

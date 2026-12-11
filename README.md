@@ -269,7 +269,7 @@ GitHub Actions runs dependency resolution, Stacked/Drift code generation, `flutt
 - No backend repository was provided because backend functionality is not required for the offline core.
 - Multiple branches and cloud synchronization are future extensions; conflict-resolution and business rules must be designed before implementation.
 - Premium entitlement enforcement must never disable core offline data access.
-- The local Drift schema is currently version 7 and includes member, finance, attendance, staff, workout, diet, fitness assignment, and progress entities. Additional business entities and schema migrations will be added with their respective feature phases.
+- The local Drift schema is version 13 and covers authentication, gym profile and device-wide dashboard shortcut preferences, membership and finance, attendance, staff, fitness, business inventory, equipment, and reminders.
 
 
 ## Phase 1 Implementation Status — 2026-12-09

@@ -1,9 +1,12 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:gym_management_flutter/app/app.locator.dart';
+import 'package:gym_management_flutter/auth/auth_session_service.dart';
 import 'package:stacked/stacked.dart';
 
 import '../../common/app_theme.dart';
+import '../dashboard/dashboard_shortcuts.dart';
 import 'gym_settings_viewmodel.dart';
 
 class GymSettingsView extends StackedView<GymSettingsViewModel> {
@@ -16,12 +19,13 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
     Widget? child,
   ) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final session = locator<AuthSessionService>();
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text(
-          'Gym Settings',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        title: Text(
+          viewModel.canManageSettings ? 'Gym Settings' : 'Dashboard Settings',
+          style: const TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
       body: Stack(
@@ -53,8 +57,90 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              if (viewModel.canManageSettings) ...[
+                                Text(
+                                  'BUSINESS PROFILE',
+                                  style: Theme.of(context).textTheme.labelLarge
+                                      ?.copyWith(
+                                        color: dark
+                                            ? Colors.white70
+                                            : AppTheme.mutedInk,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 1.2,
+                                      ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'These details are saved locally and can be '
+                                  'used later on receipts and reports.',
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                ),
+                                const SizedBox(height: 22),
+                                _field(
+                                  controller: viewModel.gymNameController,
+                                  label: 'Gym name',
+                                  icon: Icons.fitness_center_rounded,
+                                  required: true,
+                                ),
+                                _field(
+                                  controller: viewModel.phoneController,
+                                  label: 'Phone number',
+                                  icon: Icons.phone_rounded,
+                                  keyboardType: TextInputType.phone,
+                                ),
+                                _field(
+                                  controller: viewModel.emailController,
+                                  label: 'Email address',
+                                  icon: Icons.email_rounded,
+                                  keyboardType: TextInputType.emailAddress,
+                                ),
+                                _field(
+                                  controller: viewModel.addressController,
+                                  label: 'Business address',
+                                  icon: Icons.location_on_rounded,
+                                  maxLines: 2,
+                                ),
+                                _field(
+                                  controller: viewModel.currencyController,
+                                  label: 'Currency code (e.g. PKR)',
+                                  icon: Icons.currency_exchange_rounded,
+                                  required: true,
+                                ),
+                                const SizedBox(height: 8),
+                                if (viewModel.feedbackMessage != null) ...[
+                                  Text(
+                                    viewModel.feedbackMessage!,
+                                    style: TextStyle(
+                                      color: viewModel.saved
+                                          ? const Color(0xFF23845E)
+                                          : Theme.of(context).colorScheme.error,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: FilledButton.icon(
+                                    onPressed: viewModel.isBusy
+                                        ? null
+                                        : viewModel.save,
+                                    icon: viewModel.isBusy
+                                        ? const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : const Icon(Icons.save_rounded),
+                                    label: const Text('Save gym settings'),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 28),
                               Text(
-                                'BUSINESS PROFILE',
+                                'DASHBOARD SHORTCUTS',
                                 style: Theme.of(context).textTheme.labelLarge
                                     ?.copyWith(
                                       color: dark
@@ -66,49 +152,88 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'These details are saved locally and can be '
-                                'used later on receipts and reports.',
+                                'Choose up to four shortcuts for the dashboard '
+                                'bottom bar. These choices apply to everyone '
+                                'using this device.',
                                 style: Theme.of(context).textTheme.bodyMedium,
                               ),
-                              const SizedBox(height: 22),
-                              _field(
-                                controller: viewModel.gymNameController,
-                                label: 'Gym name',
-                                icon: Icons.fitness_center_rounded,
-                                required: true,
-                              ),
-                              _field(
-                                controller: viewModel.phoneController,
-                                label: 'Phone number',
-                                icon: Icons.phone_rounded,
-                                keyboardType: TextInputType.phone,
-                              ),
-                              _field(
-                                controller: viewModel.emailController,
-                                label: 'Email address',
-                                icon: Icons.email_rounded,
-                                keyboardType: TextInputType.emailAddress,
-                              ),
-                              _field(
-                                controller: viewModel.addressController,
-                                label: 'Business address',
-                                icon: Icons.location_on_rounded,
-                                maxLines: 2,
-                              ),
-                              _field(
-                                controller: viewModel.currencyController,
-                                label: 'Currency code (e.g. PKR)',
-                                icon: Icons.currency_exchange_rounded,
-                                required: true,
-                              ),
-                              const SizedBox(height: 8),
-                              if (viewModel.feedbackMessage != null) ...[
+                              const SizedBox(height: 12),
+                              for (final option
+                                  in dashboardShortcutOptions) ...[
+                                Builder(
+                                  builder: (context) {
+                                    final selected = viewModel
+                                        .selectedShortcutIds
+                                        .contains(option.id);
+                                    final available = option.isAvailableFor(
+                                      session,
+                                    );
+                                    final availableSelectedCount =
+                                        dashboardShortcutOptions
+                                            .where(
+                                              (item) =>
+                                                  item.isAvailableFor(
+                                                    session,
+                                                  ) &&
+                                                  viewModel.selectedShortcutIds
+                                                      .contains(item.id),
+                                            )
+                                            .length;
+                                    return CheckboxListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      secondary: Icon(option.icon),
+                                      title: Text(option.label),
+                                      subtitle: available
+                                          ? null
+                                          : const Text(
+                                              'Not available for your account',
+                                            ),
+                                      value: selected,
+                                      onChanged:
+                                          !available ||
+                                              viewModel.isBusy ||
+                                              (selected &&
+                                                  availableSelectedCount <=
+                                                      1) ||
+                                              (!selected &&
+                                                  viewModel
+                                                          .selectedShortcutIds
+                                                          .length >=
+                                                      4)
+                                          ? null
+                                          : (value) {
+                                              viewModel.toggleShortcut(
+                                                option.id,
+                                                value ?? false,
+                                              );
+                                            },
+                                      controlAffinity:
+                                          ListTileControlAffinity.trailing,
+                                    );
+                                  },
+                                ),
+                              ],
+                              if (viewModel.selectedShortcutIds.length >= 4)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Text(
+                                    'You can select up to four shortcuts.',
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                  ),
+                                ),
+                              if (viewModel.shortcutFeedbackMessage !=
+                                  null) ...[
                                 Text(
-                                  viewModel.feedbackMessage!,
+                                  viewModel.shortcutFeedbackMessage!,
                                   style: TextStyle(
-                                    color: viewModel.saved
+                                    color: viewModel.shortcutsSaved
                                         ? const Color(0xFF23845E)
-                                        : Theme.of(context).colorScheme.error,
+                                        : viewModel.shortcutFeedbackMessage!
+                                              .contains('could not')
+                                        ? Theme.of(context).colorScheme.error
+                                        : AppTheme.mutedInk,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -117,9 +242,11 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                               SizedBox(
                                 width: double.infinity,
                                 child: FilledButton.icon(
-                                  onPressed: viewModel.isBusy
+                                  onPressed:
+                                      viewModel.isBusy ||
+                                          viewModel.selectedShortcutIds.isEmpty
                                       ? null
-                                      : viewModel.save,
+                                      : viewModel.saveShortcuts,
                                   icon: viewModel.isBusy
                                       ? const SizedBox(
                                           width: 18,
@@ -129,7 +256,7 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                                           ),
                                         )
                                       : const Icon(Icons.save_rounded),
-                                  label: const Text('Save gym settings'),
+                                  label: const Text('Save shortcuts'),
                                 ),
                               ),
                             ],

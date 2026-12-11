@@ -3,14 +3,17 @@ import 'package:gym_management_flutter/app/app.locator.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:gym_management_flutter/auth/auth_session_service.dart';
 import 'package:gym_management_flutter/auth/role_permissions.dart';
+import 'package:gym_management_flutter/repositories/dashboard_shortcut_repository.dart';
 import 'package:gym_management_flutter/repositories/gym_settings_repository.dart';
 import 'package:stacked/stacked.dart';
 
 class GymSettingsViewModel extends BaseViewModel {
   GymSettingsViewModel()
-    : _repository = GymSettingsRepository(locator<AppDatabase>());
+    : _repository = GymSettingsRepository(locator<AppDatabase>()),
+      _shortcutRepository = DashboardShortcutRepository(locator<AppDatabase>());
 
   final GymSettingsRepository _repository;
+  final DashboardShortcutRepository _shortcutRepository;
 
   bool get canManageSettings =>
       locator<AuthSessionService>().can(AppPermission.manageGymSettings);
@@ -23,22 +26,66 @@ class GymSettingsViewModel extends BaseViewModel {
 
   String? feedbackMessage;
   bool saved = false;
+  List<String> selectedShortcutIds =
+      DashboardShortcutRepository.defaultShortcutIds;
+  String? shortcutFeedbackMessage;
+  bool shortcutsSaved = false;
 
   Future<void> initialise() async {
-    if (!canManageSettings) {
-      feedbackMessage = 'You do not have permission to manage gym settings.';
-      return;
-    }
     setBusy(true);
     try {
-      final settings = await _repository.getSettings();
-      if (settings != null) {
-        gymNameController.text = settings.gymName;
-        phoneController.text = settings.phone ?? '';
-        emailController.text = settings.email ?? '';
-        addressController.text = settings.address ?? '';
-        currencyController.text = settings.currencyCode;
+      try {
+        selectedShortcutIds = await _shortcutRepository.getShortcutIds();
+      } catch (_) {
+        shortcutFeedbackMessage =
+            'Dashboard shortcuts could not be loaded. Please try again.';
       }
+
+      if (canManageSettings) {
+        try {
+          final settings = await _repository.getSettings();
+          if (settings != null) {
+            gymNameController.text = settings.gymName;
+            phoneController.text = settings.phone ?? '';
+            emailController.text = settings.email ?? '';
+            addressController.text = settings.address ?? '';
+            currencyController.text = settings.currencyCode;
+          }
+        } catch (_) {
+          feedbackMessage =
+              'Gym settings could not be loaded. Please try again.';
+        }
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  void toggleShortcut(String id, bool selected) {
+    final updated = [...selectedShortcutIds];
+    if (selected) {
+      if (updated.length >= 4 || updated.contains(id)) return;
+      updated.add(id);
+    } else {
+      updated.remove(id);
+    }
+    selectedShortcutIds = updated;
+    shortcutsSaved = false;
+    shortcutFeedbackMessage = null;
+    notifyListeners();
+  }
+
+  Future<void> saveShortcuts() async {
+    setBusy(true);
+    shortcutsSaved = false;
+    shortcutFeedbackMessage = null;
+    try {
+      await _shortcutRepository.saveShortcutIds(selectedShortcutIds);
+      shortcutsSaved = true;
+      shortcutFeedbackMessage = 'Dashboard shortcuts saved on this device.';
+    } catch (_) {
+      shortcutFeedbackMessage =
+          'Dashboard shortcuts could not be saved. Please try again.';
     } finally {
       setBusy(false);
     }

@@ -13,7 +13,7 @@ void main() {
     await database.close();
   });
 
-  test('creates the complete version 12 schema on a fresh database', () async {
+  test('creates the complete version 13 schema on a fresh database', () async {
     final rows = await database
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
         .get();
@@ -24,6 +24,7 @@ void main() {
       containsAll({
         'user_accounts',
         'gym_settings',
+        'dashboard_shortcut_preferences',
         'members',
         'membership_plans',
         'subscriptions',
@@ -55,13 +56,14 @@ void main() {
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 12);
+    expect(version.read<int>('user_version'), 13);
 
     final accountColumns = await database
         .customSelect('PRAGMA table_info(user_accounts)')
         .get();
-    final accountColumnNames =
-        accountColumns.map((row) => row.read<String>('name')).toSet();
+    final accountColumnNames = accountColumns
+        .map((row) => row.read<String>('name'))
+        .toSet();
     expect(accountColumnNames, containsAll({'email', 'is_signed_in'}));
   });
 
@@ -88,7 +90,7 @@ void main() {
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 12);
+    expect(version.read<int>('user_version'), 13);
 
     final legacyMember = await database
         .customSelect('SELECT member_code FROM members WHERE id = 1')
@@ -130,7 +132,7 @@ void main() {
       final version = await database
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 12);
+      expect(version.read<int>('user_version'), 13);
       final tables = await database
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
           .get();
@@ -141,6 +143,7 @@ void main() {
           'gym_equipment',
           'equipment_maintenance',
           'local_notifications',
+          'dashboard_shortcut_preferences',
         }),
       );
     },
