@@ -590,3 +590,15 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Android phone alerts use `flutter_local_notifications 19.5.0`, device-local timezone handling, and reboot restoration. The app requests notification permission when the owner selects **Enable phone alerts**.
 - Dependency constraints use the stable `flutter_local_notifications_windows 3.1.0` backend with `timezone 0.10.1`; the Windows backend is pinned to the stable release to keep its XML range compatible with the PDF dependency.
 - Latest dependency adjustment is commit `43d3aeb72b58fd731924e204f87a022ab8c11db6`. CI verification is pending; Android device acceptance (scheduled alert, reboot recovery, and cancellation after dismiss/read) is also pending.
+
+
+### Authentication improvements — December 2026
+
+- Usernames are normalized for case and outer whitespace while preserving internal spaces, so names such as `Ali Khan` can be used at account creation and sign-in.
+- Sign-in accepts either username or a registered email address. Unregistered email addresses receive a specific error instead of a generic password error.
+- Initial admin setup and staff account creation support an optional email address. Administrators can add or change an existing account email from User Management.
+- Email addresses are normalized to lowercase and checked for duplicates before being assigned.
+- The active account is persisted locally in the Drift database. On app startup, a valid signed-in account restores the session and returns to the dashboard; explicit sign-out clears the persisted session.
+- Drift schema v12 adds optional account email and the persisted sign-in flag, with migration support for existing databases.
+- Automated tests cover username-with-spaces, username/email sign-in, saved-session restoration, explicit logout, and schema migration.
+- CI verification is in progress for these changes. Owner-device verification is still required.
