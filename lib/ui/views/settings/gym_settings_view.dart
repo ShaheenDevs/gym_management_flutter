@@ -137,6 +137,8 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                                     label: const Text('Save gym settings'),
                                   ),
                                 ),
+                                const SizedBox(height: 28),
+                                _backupSection(context, viewModel),
                               ],
                               const SizedBox(height: 28),
                               Text(
@@ -193,11 +195,9 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                                           !available ||
                                               viewModel.isBusy ||
                                               (selected &&
-                                                  availableSelectedCount <=
-                                                      1) ||
+                                                  availableSelectedCount <= 1) ||
                                               (!selected &&
-                                                  viewModel
-                                                          .selectedShortcutIds
+                                                  viewModel.selectedShortcutIds
                                                           .length >=
                                                       4)
                                           ? null
@@ -223,8 +223,7 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                                     ).textTheme.bodySmall,
                                   ),
                                 ),
-                              if (viewModel.shortcutFeedbackMessage !=
-                                  null) ...[
+                              if (viewModel.shortcutFeedbackMessage != null) ...[
                                 Text(
                                   viewModel.shortcutFeedbackMessage!,
                                   style: TextStyle(
@@ -271,6 +270,68 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _backupSection(
+    BuildContext context,
+    GymSettingsViewModel viewModel,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'DATA BACKUP',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white70
+                : AppTheme.mutedInk,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Create a consistent, integrity-checked copy of your local gym '
+          'database. The backup is stored in this app\'s private documents '
+          'folder on this device.',
+        ),
+        const SizedBox(height: 12),
+        if (viewModel.backupFeedbackMessage != null) ...[
+          Text(
+            viewModel.backupFeedbackMessage!,
+            style: TextStyle(
+              color: viewModel.backupSaved
+                  ? const Color(0xFF23845E)
+                  : Theme.of(context).colorScheme.error,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (viewModel.backupFileName != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              '${viewModel.backupFileName} • '
+              '${(viewModel.backupFileSizeBytes! / 1024).toStringAsFixed(1)} KB',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+          const SizedBox(height: 12),
+        ],
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: viewModel.isBusy ? null : viewModel.createDatabaseBackup,
+            icon: viewModel.isBusy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.backup_rounded),
+            label: const Text('Create database backup'),
+          ),
+        ),
+      ],
     );
   }
 
