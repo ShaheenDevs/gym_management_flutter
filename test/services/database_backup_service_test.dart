@@ -103,4 +103,52 @@ void main() {
     await backup.file.writeAsBytes([1, 2, 3], mode: FileMode.append);
     expect(await service.verifyBackup(backup), isFalse);
   });
+  test('stages only a verified backup and creates a safety backup', () async {
+    await database.into(database.gymSettings).insert(
+      GymSettingsCompanion.insert(gymName: const Value('Current Gym')),
+    );
+    final service = DatabaseBackupService(
+      database,
+      directoryProvider: () async => temporaryDirectory,
+      clock: () => DateTime.utc(2026, 12, 12, 12, 0),
+    );
+    final backup = await service.createBackup();
+
+    await service.stageRestore(
+      backupFile: backup.file,
+      manifestFile: backup.manifestFile,
+    );
+
+    final pendingFile = File(
+      '${temporaryDirectory.path}/pending_restore.sqlite',
+    );
+    expect(await pendingFile.exists(), isTrue);
+    expect(await File('${pendingFile.path}.ready').exists(), isTrue);
+    expect(await File('${pendingFile.path}.json').exists(), isTrue);
+    expect(await service.listBackups(), hasLength(2));
+    final currentSettings = await database.select(database.gymSettings).getSingle();
+    expect(currentSettings.gymName, 'Current Gym');
+  });
+
+  test('rejects a backup with a tampered manifest before staging', () async {
+    final service = DatabaseBackupService(
+      database,
+      directoryProvider: () async => temporaryDirectory,
+      clock: () => DateTime.utc(2026, 12, 12, 13, 0),
+    );
+    final backup = await service.createBackup();
+    await backup.manifestFile.writeAsString('{"format":"invalid"}');
+
+    await expectLater(
+      service.stageRestore(
+        backupFile: backup.file,
+        manifestFile: backup.manifestFile,
+      ),
+      throwsA(isA<FormatException>()),
+    );
+    expect(
+      await File('${temporaryDirectory.path}/pending_restore.sqlite').exists(),
+      isFalse,
+    );
+  });
 }
