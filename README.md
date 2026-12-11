@@ -631,6 +631,7 @@ Financial amounts are stored as integer minor currency units rather than floatin
 
 ### 2026-12-12 — Backup history and export
 - Added backup history listing from valid backup/manifest pairs.
+- Automatically retains the latest 10 verified backups; only verified older pairs are eligible for cleanup. Incomplete, damaged, and schema-incompatible backups are preserved rather than auto-deleted.
 - Added verification of the SQLite header, schema compatibility, file size, and SHA-256 checksum before sharing.
 - Added native device share-sheet export for verified backup files; each backup remains available in the app-private backup folder.
 - Added a regression test that modifies a backup and confirms checksum verification rejects it.
@@ -645,4 +646,4 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - The imported backup must match the current schema version, file size, SQLite header, SHA-256 checksum, and SQLite integrity check.
 - A fresh safety backup is created before staging the selected database.
 - The app applies the staged restore on the next full launch, before registering/opening the Drift database. The prior database and WAL/SHM sidecars are retained with a pre-restore filename.
-- Added tests for staging a verified restore, safety backup creation, and rejection of a tampered manifest. CI and Android-device verification are pending.
+- Added tests for staging a verified restore, safety backup creation, and rejection of a tampered manifest. Automated tests exposed an invalid-manifest parsing edge case; the restore parser now rejects incomplete manifests with a clear format error. Latest CI rerun is pending; Android-device verification remains pending.
