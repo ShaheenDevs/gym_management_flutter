@@ -126,7 +126,7 @@ class DatabaseBackupService {
       );
     }
 
-    if (!validateDatabaseBackup(backupFile, _database.schemaVersion)) {
+    if (!validateDatabaseBackup(backupFile.path, _database.schemaVersion)) {
       throw StateError(
         'The selected database failed SQLite integrity or schema validation.',
       );
