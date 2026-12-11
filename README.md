@@ -91,7 +91,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [ ] Reports: member, membership, attendance, payment, income, expense, profit/loss, trainer, staff, inventory, and date-range reports.
 - [~] Documents: numbered invoices/receipts, PDF generation, and print workflows are implemented; sharing and owner-device verification remain pending.
 - [ ] Gym settings: business details, logo, currency, date/time formats, receipt settings, theme, and notification preferences.
-- [~] Roles and security: admin/manager/staff permissions, local salted password authentication, persistent sign-in, account activation controls, five-attempt/15-minute lockout, and single-session recovery are implemented; local PIN, inactivity auto-lock, and activity logs remain future work.
+- [~] Roles and security: admin/manager/staff permissions, local salted password authentication, persistent sign-in, account activation controls, five-attempt/15-minute lockout, single-session recovery, and admin-only security activity logs for successful/failed sign-ins, lockouts, account activation changes, and sign-outs are implemented; local PIN and inactivity auto-lock remain future work.
 - [x] Backup and restore: verified SQLite snapshots, SHA-256 manifests, backup history and retention, native export, staged startup restore with crash-recovery finalization, and password-protected AES-256-GCM export/restore are implemented; scheduled and cloud backups remain future work.
 - [ ] Member features: membership card, unique QR, attendance/payment history, trainer, workout/diet plans, and fitness progress.
 
@@ -111,7 +111,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 
 - [x] Material 3 responsive UI, lavender/pink/blue palette, glassmorphism surfaces, light/dark themes, and animated 3D-style SVG fitness illustration (CI passed).
 - [ ] Stacked View/ViewModel separation and service locator.
-- [~] Drift schema v11, v1-to-v11 migrations, foreign keys, indexed member/plan/subscription/payment/refund queries, invoices, receipts, refund records, linked subscription renewals, inventory, equipment, maintenance and local notifications are implemented; latest CI verification is pending.
+- [~] Drift schema v15, v1-to-v15 migrations, foreign keys, indexed member/plan/subscription/payment/refund queries, invoices, receipts, refund records, linked subscription renewals, inventory, equipment, maintenance and local notifications are implemented; latest CI verification is pending.
 - [ ] Repository implementations and dependency registration.
 - [ ] Local file storage abstraction.
 - [ ] Input validation and consistent error/loading/empty/success states.
@@ -122,6 +122,13 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [ ] Unit, widget, database, and integration tests.
 - [ ] Offline acceptance testing.
 - [ ] Performance, accessibility, and production build verification.
+
+## Security Activity Logging
+
+- Drift table `security_activity_logs` stores account ID when known, username snapshot, event type, short non-secret details, and event timestamp.
+- Recorded events: successful sign-in, failed sign-in (including unknown identifiers), lockout, blocked sign-in while locked, account activation/deactivation, and sign-out.
+- Passwords, password hashes, tokens, and other authentication secrets are never written to the activity log.
+- Only administrators can query the newest 200 events (hard maximum 500) from Gym Settings. Logs remain local/offline and are included in database backups.
 
 ## Local Database Plan
 
@@ -669,3 +676,12 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - The login screen displays the remaining lockout time without exposing password correctness for locked accounts.
 - Session restoration now resolves inconsistent multiple signed-in flags to the most recently active valid account and clears stale flags; normal login still replaces the previous device session.
 - Automated tests cover the five-attempt threshold, expiry/unlock, counter reset, legacy schema migration, and single-session restoration.
+
+
+### Security Activity Logging (2026-12-12)
+
+- Added schema v15 `security_activity_logs` and upgrade migration.
+- AuthRepository records sign-in success/failure, lockout and blocked-login events, account activation changes, and sign-outs.
+- Added admin-only security activity review in Gym Settings with refresh and newest-first ordering.
+- Added database migration and repository authorization/event coverage tests.
+- Testing status: GitHub Actions verification pending after commit; physical-device review remains with project owner.
