@@ -51,6 +51,9 @@ class AuthRepository {
 
     final normalizedUsername = username.trim().toLowerCase();
     final normalizedEmail = _normalizeEmail(email);
+    if (normalizedEmail != null && await isEmailRegistered(normalizedEmail)) {
+      throw ArgumentError('This email is already assigned to another account.');
+    }
     final salt = _createSalt();
     final hash = await Isolate.run(() => _derivePasswordHash(password, salt));
     final id = await _database
@@ -109,6 +112,9 @@ class AuthRepository {
     _validateCredentials(username, displayName, password, email: email);
     final normalizedUsername = username.trim().toLowerCase();
     final normalizedEmail = _normalizeEmail(email);
+    if (normalizedEmail != null && await isEmailRegistered(normalizedEmail)) {
+      throw ArgumentError('This email is already assigned to another account.');
+    }
     final salt = _createSalt();
     final hash = await Isolate.run(() => _derivePasswordHash(password, salt));
     await _database
