@@ -27,6 +27,16 @@ class ManagedAccount {
   final bool isActive;
 }
 
+class SecurityActivityEntry {
+  const SecurityActivityEntry({required this.id, required this.username,
+    required this.eventType, required this.details, required this.occurredAt});
+  final int id;
+  final String username;
+  final String eventType;
+  final String? details;
+  final DateTime occurredAt;
+}
+
 class AuthRepository {
   AuthRepository(this._database, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
@@ -148,10 +158,21 @@ class AuthRepository {
     final account = await (_database.select(_database.userAccounts)..where(
       (row) => row.username.equals(identifier) | row.email.equals(identifier),
     )).getSingleOrNull();
-    if (account == null || !account.isActive) return null;
+    if (account == null) {
+      await _recordActivity(accountId: null, username: identifier,
+          eventType: 'login_failed', details: 'Unknown account identifier.');
+      return null;
+    }
+    if (!account.isActive) {
+      await _recordActivity(accountId: account.id, username: account.username,
+          eventType: 'login_failed', details: 'Inactive account sign-in rejected.');
+      return null;
+    }
 
     final now = _clock();
     if (account.lockedUntil != null && account.lockedUntil!.isAfter(now)) {
+      await _recordActivity(accountId: account.id, username: account.username,
+          eventType: 'login_blocked', details: 'Account is temporarily locked.');
       return null;
     }
     if (account.lockedUntil != null) {
@@ -195,6 +216,14 @@ class AuthRepository {
             ),
           ),
         );
+        await _recordActivity(
+          accountId: account.id,
+          username: account.username,
+          eventType: shouldLock ? 'account_locked' : 'login_failed',
+          details: shouldLock
+              ? 'Locked for 15 minutes after $attempts failed attempts.'
+              : 'Incorrect password. Attempt $attempts of $maxFailedLoginAttempts.',
+        );
       });
       return null;
     }
@@ -226,6 +255,8 @@ class AuthRepository {
       return true;
     });
     if (!signedIn) return null;
+    await _recordActivity(accountId: account.id, username: account.username,
+        eventType: 'login_succeeded', details: 'Successful sign-in.');
 
     return AuthenticatedUser(
       id: account.id,
@@ -297,8 +328,14 @@ class AuthRepository {
       UserAccountsCompanion(
         isActive: Value(isActive),
         isSignedIn: isActive ? const Value.absent() : const Value(false),
-        updatedAt: Value(DateTime.now()),
+        updatedAt: Value(_clock()),
       ),
+    );
+    await _recordActivity(
+      accountId: target.id,
+      username: target.username,
+      eventType: isActive ? 'account_activated' : 'account_deactivated',
+      details: 'Changed by ${actor.username}.',
     );
   }
 
@@ -338,8 +375,47 @@ class AuthRepository {
   }
 
   Future<void> logout() async {
+    final signedIn = await (_database.select(_database.userAccounts)
+          ..where((row) => row.isSignedIn.equals(true)))
+        .get();
+    for (final account in signedIn) {
+      await _recordActivity(accountId: account.id, username: account.username,
+          eventType: 'signed_out', details: 'User signed out.');
+    }
     await (_database.update(_database.userAccounts)).write(
       const UserAccountsCompanion(isSignedIn: Value(false)),
+    );
+  }
+
+  Future<List<SecurityActivityEntry>> listSecurityActivity({
+    required AuthenticatedUser actor,
+    int limit = 200,
+  }) async {
+    if (actor.role != UserRole.admin) {
+      throw StateError('Only an administrator can review security activity.');
+    }
+    final rows = await (_database.select(_database.securityActivityLogs)
+          ..orderBy([(row) => OrderingTerm.desc(row.occurredAt),
+            (row) => OrderingTerm.desc(row.id)])
+          ..limit(limit.clamp(1, 500)))
+        .get();
+    return rows.map((row) => SecurityActivityEntry(
+      id: row.id, username: row.username, eventType: row.eventType,
+      details: row.details, occurredAt: row.occurredAt,
+    )).toList(growable: false);
+  }
+
+  Future<void> _recordActivity({
+    required int? accountId,
+    required String username,
+    required String eventType,
+    String? details,
+  }) async {
+    await _database.into(_database.securityActivityLogs).insert(
+      SecurityActivityLogsCompanion.insert(
+        accountId: Value(accountId), username: username,
+        eventType: eventType, details: Value(details), occurredAt: Value(_clock()),
+      ),
     );
   }
 
