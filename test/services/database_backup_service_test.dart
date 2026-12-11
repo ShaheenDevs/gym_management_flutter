@@ -107,10 +107,13 @@ void main() {
     await database.into(database.gymSettings).insert(
       GymSettingsCompanion.insert(gymName: const Value('Current Gym')),
     );
+    var tick = 0;
     final service = DatabaseBackupService(
       database,
       directoryProvider: () async => temporaryDirectory,
-      clock: () => DateTime.utc(2026, 12, 12, 12, 0),
+      clock: () => DateTime.utc(2026, 12, 12, 12, 0).add(
+        Duration(seconds: tick++),
+      ),
     );
     final backup = await service.createBackup();
 
