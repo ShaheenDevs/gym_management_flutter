@@ -602,3 +602,10 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Drift schema v12 adds optional account email and the persisted sign-in flag, with migration support for existing databases.
 - Automated tests cover username-with-spaces, username/email sign-in, saved-session restoration, explicit logout, and schema migration.
 - CI verification is in progress for these changes. Owner-device verification is still required.
+
+
+### 2026-12-11 — Dashboard shortcut preference hardening
+- Hardened local dashboard shortcut preference reads: malformed or stale saved IDs now fall back to the documented default shortcuts instead of surfacing a dashboard load error.
+- Shortcut writes now reject duplicate IDs explicitly rather than silently removing duplicates.
+- Added automated repository coverage for malformed saved preferences and duplicate selections.
+- CI verification for these changes is pending; dashboard shortcut device acceptance remains pending.
