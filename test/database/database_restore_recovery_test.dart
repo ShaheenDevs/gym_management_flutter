@@ -136,7 +136,7 @@ void main() {
 
   test('installs a verified pending database and retains the previous copy',
       () async {
-    final current = await createDatabase('gym_management.sqlite');
+    await createDatabase('gym_management.sqlite');
     final pending = await createDatabase('pending_restore.sqlite');
     await writeRestoreMetadata(pending);
 
