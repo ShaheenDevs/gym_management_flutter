@@ -217,6 +217,72 @@ class GymSettingsViewModel extends BaseViewModel {
       setBusy(false);
     }
   }
+
+  Future<void> shareEncryptedBackup(
+    DatabaseBackupResult backup, {
+    required String password,
+  }) async {
+    if (!canManageSettings) return;
+    setBusy(true);
+    backupSaved = false;
+    backupFeedbackMessage = null;
+    try {
+      final encryptedFile = await _backupService.createEncryptedExport(
+        backup,
+        password: password,
+      );
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(encryptedFile.path)],
+          subject: 'Encrypted Gym database backup',
+          text: 'Password-protected Gym Management System backup. Keep your password separately; it cannot be recovered.',
+        ),
+      );
+      backupSaved = true;
+      backupFeedbackMessage = 'Encrypted backup opened in the device share menu.';
+    } catch (error) {
+      backupFeedbackMessage =
+          'Encrypted export failed: ${error.toString().replaceFirst('Exception: ', '')}';
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  Future<void> selectAndStageEncryptedRestore({
+    required String password,
+  }) async {
+    if (!canManageSettings) return;
+    setBusy(true);
+    backupSaved = false;
+    backupFeedbackMessage = null;
+    try {
+      final selection = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['gymbackup'],
+        allowMultiple: false,
+        withData: false,
+      );
+      if (selection == null || selection.files.isEmpty) return;
+      final selected = selection.files.first;
+      final path = selected.path;
+      if (path == null) {
+        throw StateError('The selected backup file path is unavailable.');
+      }
+      await _backupService.stageEncryptedRestore(
+        encryptedFile: File(path),
+        password: password,
+      );
+      backupSaved = true;
+      backupFeedbackMessage =
+          'Encrypted restore is safely staged. Fully close and reopen the app to apply it. A safety backup was created first.';
+    } catch (error) {
+      backupFeedbackMessage =
+          'Encrypted restore failed: ${error.toString().replaceFirst('Exception: ', '')}';
+    } finally {
+      setBusy(false);
+    }
+  }
+
   Future<void> save() async {
     if (!canManageSettings) {
       feedbackMessage = 'You do not have permission to manage gym settings.';
