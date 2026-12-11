@@ -242,7 +242,8 @@ class AuthRepository {
     final account = await (_database.select(_database.userAccounts)..where(
       (row) => row.username.equals(normalized) | row.email.equals(normalized),
     )).getSingleOrNull();
-    final lockedUntil = account?.lockedUntil;
+    if (account == null || !account.isActive) return null;
+    final lockedUntil = account.lockedUntil;
     if (lockedUntil == null) return null;
     final remaining = lockedUntil.difference(_clock());
     return remaining.isNegative || remaining == Duration.zero ? null : remaining;
