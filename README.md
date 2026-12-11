@@ -92,7 +92,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [~] Documents: numbered invoices/receipts, PDF generation, and print workflows are implemented; sharing and owner-device verification remain pending.
 - [ ] Gym settings: business details, logo, currency, date/time formats, receipt settings, theme, and notification preferences.
 - [ ] Roles and security: admin, manager, receptionist, trainer, permissions, local PIN/password, session lock, and activity logs.
-- [~] Backup and restore: admin-triggered SQLite snapshots, integrity/header validation, SHA-256 manifests, backup history, checksum verification, native share-sheet export, and staged startup restore are implemented; scheduled backups and optional encryption remain pending.
+- [x] Backup and restore: verified SQLite snapshots, SHA-256 manifests, backup history and retention, native export, staged startup restore with crash-recovery finalization, and password-protected AES-256-GCM export/restore are implemented; scheduled and cloud backups remain future work.
 - [ ] Member features: membership card, unique QR, attendance/payment history, trainer, workout/diet plans, and fitness progress.
 
 ### Premium Feature Checklist
@@ -632,7 +632,6 @@ Financial amounts are stored as integer minor currency units rather than floatin
 ### 2026-12-12 — Backup history and export
 - Added backup history listing from valid backup/manifest pairs.
 - Automatically retains the latest 10 verified backups; only verified older pairs are eligible for cleanup. Incomplete, damaged, and schema-incompatible backups are preserved rather than auto-deleted.
-- Automatically retains the latest 10 verified backups; only verified older pairs are eligible for cleanup. Incomplete, damaged, and schema-incompatible backups are preserved rather than auto-deleted.
 - Added verification of the SQLite header, schema compatibility, file size, and SHA-256 checksum before sharing.
 - Added native device share-sheet export for verified backup files; each backup remains available in the app-private backup folder.
 - Added a regression test that modifies a backup and confirms checksum verification rejects it.
@@ -657,3 +656,9 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added automated coverage for successful encrypted restore and rejection of an incorrect password.
 - The password is not stored by the app and cannot be recovered. Existing plain .sqlite + .sqlite.json export/import remains available for compatibility.
 - CI and physical-device verification are pending.
+
+### 2026-12-12 — Restore crash-recovery hardening
+- Startup restore now detects when the replacement database was already installed before the app was terminated and safely completes the remaining manifest/marker cleanup after re-verifying file size, SHA-256, SQLite integrity, and schema version.
+- Recovery also handles termination after the manifest has been removed but before the ready marker is cleared; the marker's recorded checksum and schema version are sufficient to verify the installed database.
+- Exposed the current schema version as a static constant so startup can validate a staged restore without constructing an unused Drift database instance.
+- Added native SQLite tests for successful replacement, interrupted-finalization recovery, missing-manifest cleanup, and preservation of the recovery marker when the installed database is invalid.
