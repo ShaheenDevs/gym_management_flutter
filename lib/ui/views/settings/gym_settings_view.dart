@@ -343,6 +343,17 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
             label: const Text('Restore from backup'),
           ),
         ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: viewModel.isBusy
+                ? null
+                : () => _confirmEncryptedRestore(context, viewModel),
+            icon: const Icon(Icons.lock_rounded),
+            label: const Text('Restore encrypted backup'),
+          ),
+        ),
         if (viewModel.backupHistory.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(
@@ -366,12 +377,24 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              trailing: IconButton(
-                tooltip: 'Share verified backup',
-                onPressed: viewModel.isBusy
-                    ? null
-                    : () => viewModel.shareBackup(backup),
-                icon: const Icon(Icons.share_rounded),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Share verified backup (not encrypted)',
+                    onPressed: viewModel.isBusy
+                        ? null
+                        : () => viewModel.shareBackup(backup),
+                    icon: const Icon(Icons.share_rounded),
+                  ),
+                  IconButton(
+                    tooltip: 'Export password-protected backup',
+                    onPressed: viewModel.isBusy
+                        ? null
+                        : () => _promptEncryptedExport(context, viewModel, backup),
+                    icon: const Icon(Icons.lock_outline_rounded),
+                  ),
+                ],
               ),
             ),
         ],
@@ -379,6 +402,89 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
     );
   }
 
+
+
+  Future<String?> _requestBackupPassword(
+    BuildContext context, {
+    required String title,
+    required String actionLabel,
+  }) async {
+    final controller = TextEditingController();
+    var valid = false;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(title),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Use at least 10 characters. Keep this password safe; it cannot be recovered.',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                obscureText: true,
+                onChanged: (value) => setDialogState(() {
+                  valid = value.length >= 10;
+                }),
+                decoration: const InputDecoration(
+                  labelText: 'Backup password',
+                  prefixIcon: Icon(Icons.key_rounded),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: valid
+                  ? () => Navigator.of(dialogContext).pop(controller.text)
+                  : null,
+              child: Text(actionLabel),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
+  Future<void> _promptEncryptedExport(
+    BuildContext context,
+    GymSettingsViewModel viewModel,
+    DatabaseBackupResult backup,
+  ) async {
+    final password = await _requestBackupPassword(
+      context,
+      title: 'Encrypt backup',
+      actionLabel: 'Encrypt and share',
+    );
+    if (password != null && context.mounted) {
+      await viewModel.shareEncryptedBackup(backup, password: password);
+    }
+  }
+
+  Future<void> _confirmEncryptedRestore(
+    BuildContext context,
+    GymSettingsViewModel viewModel,
+  ) async {
+    final password = await _requestBackupPassword(
+      context,
+      title: 'Restore encrypted backup',
+      actionLabel: 'Choose backup',
+    );
+    if (password != null && context.mounted) {
+      await viewModel.selectAndStageEncryptedRestore(password: password);
+    }
+  }
 
   Future<void> _confirmRestore(
     BuildContext context,
