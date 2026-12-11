@@ -7,6 +7,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 LazyDatabase openDatabaseConnection() {
   return LazyDatabase(() async {
@@ -18,6 +19,20 @@ LazyDatabase openDatabaseConnection() {
 }
 
  
+bool validateDatabaseBackup(String path, int expectedSchemaVersion) {
+  final database = sqlite3.open(path, mode: OpenMode.readOnly);
+  try {
+    final integrity = database.select('PRAGMA integrity_check');
+    final version = database.select('PRAGMA user_version');
+    return integrity.isNotEmpty &&
+        integrity.first.values.first.toString().toLowerCase() == 'ok' &&
+        version.isNotEmpty &&
+        version.first.values.first == expectedSchemaVersion;
+  } finally {
+    database.dispose();
+  }
+}
+
 Future<bool> applyPendingDatabaseRestore({
   required int currentSchemaVersion,
 }) async {
@@ -59,6 +74,10 @@ Future<bool> applyPendingDatabaseRestore({
       manifest['sha256'] != expectedHash ||
       manifest['fileSizeBytes'] != expectedSize) {
     throw StateError('The staged restore manifest is invalid. The current database was not changed.');
+  }
+
+  if (!validateDatabaseBackup(pendingFile.path, currentSchemaVersion)) {
+    throw StateError('The staged restore failed SQLite integrity validation. The current database was not changed.');
   }
 
   final suffix = DateTime.now().millisecondsSinceEpoch.toString();
