@@ -104,6 +104,26 @@ void main() {
     expect(await repository.restoreSession(), isNull);
   });
 
+  test('administrator can assign email to an existing account', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'gym owner',
+      displayName: 'Gym Owner',
+      password: 'StrongPass123',
+    );
+
+    await repository.updateAccountEmail(
+      actor: admin,
+      targetAccountId: admin.id,
+      email: 'owner@example.com',
+    );
+
+    final user = await repository.login(
+      username: 'owner@example.com',
+      password: 'StrongPass123',
+    );
+    expect(user?.id, admin.id);
+  });
+
   test('administrator can create manager and staff accounts', () async {
     final admin = await repository.createInitialAdmin(
       username: 'owner',
