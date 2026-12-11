@@ -294,7 +294,8 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
         const Text(
           'Create a consistent, integrity-checked copy of your local gym '
           'database. The backup is stored in this app\'s private documents '
-          'folder on this device.',
+          'folder on this device. The latest 10 verified backups are kept '
+          'automatically; incomplete or damaged backups are never auto-deleted.',
         ),
         const SizedBox(height: 12),
         if (viewModel.backupFeedbackMessage != null) ...[
