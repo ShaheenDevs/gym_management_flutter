@@ -141,8 +141,17 @@ class DatabaseBackupService {
     required File backupFile,
     required File manifestFile,
   }) async {
-    final manifest =
-        jsonDecode(await manifestFile.readAsString()) as Map<String, dynamic>;
+    final decodedManifest = jsonDecode(await manifestFile.readAsString());
+    if (decodedManifest is! Map<String, dynamic> ||
+        decodedManifest['format'] != 'gym-management-sqlite-backup' ||
+        decodedManifest['fileName'] != p.basename(backupFile.path) ||
+        decodedManifest['createdAt'] is! String ||
+        decodedManifest['fileSizeBytes'] is! int ||
+        decodedManifest['sha256'] is! String ||
+        decodedManifest['schemaVersion'] is! int) {
+      throw const FormatException('The backup manifest is invalid or incomplete.');
+    }
+    final manifest = decodedManifest;
     final backup = DatabaseBackupResult(
       file: backupFile,
       manifestFile: manifestFile,
