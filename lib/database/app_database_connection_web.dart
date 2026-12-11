@@ -12,3 +12,7 @@ LazyDatabase openDatabaseConnection() {
     return result.resolvedExecutor;
   });
 }
+
+Future<bool> applyPendingDatabaseRestore({
+  required int currentSchemaVersion,
+}) async => false;
