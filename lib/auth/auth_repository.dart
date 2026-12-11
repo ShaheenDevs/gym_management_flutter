@@ -148,9 +148,8 @@ class AuthRepository {
     )).getSingleOrNull();
     if (account == null) return null;
 
-    final candidate = await Isolate.run(
-      () => _derivePasswordHash(password, account.passwordSalt),
-    );
+    final salt = account.passwordSalt;
+    final candidate = await Isolate.run(() => _derivePasswordHash(password, salt));
     if (!_constantTimeEquals(candidate, account.passwordHash)) return null;
 
     await _database.transaction(() async {
