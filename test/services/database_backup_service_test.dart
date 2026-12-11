@@ -103,6 +103,53 @@ void main() {
     await backup.file.writeAsBytes([1, 2, 3], mode: FileMode.append);
     expect(await service.verifyBackup(backup), isFalse);
   });
+
+  test('retains only the newest verified backups', () async {
+    var tick = 0;
+    final service = DatabaseBackupService(
+      database,
+      directoryProvider: () async => temporaryDirectory,
+      maxBackupsToKeep: 2,
+      clock: () => DateTime.utc(2026, 12, 12, 14, 0).add(
+        Duration(seconds: tick++),
+      ),
+    );
+
+    final first = await service.createBackup();
+    final second = await service.createBackup();
+    final third = await service.createBackup();
+
+    expect(await first.file.exists(), isFalse);
+    expect(await first.manifestFile.exists(), isFalse);
+    expect(await second.file.exists(), isTrue);
+    expect(await third.file.exists(), isTrue);
+    final history = await service.listBackups();
+    expect(history, hasLength(2));
+    expect(history.first.file.path, third.file.path);
+    expect(history.last.file.path, second.file.path);
+  });
+
+  test('does not prune a backup whose checksum is invalid', () async {
+    var tick = 0;
+    final service = DatabaseBackupService(
+      database,
+      directoryProvider: () async => temporaryDirectory,
+      maxBackupsToKeep: 1,
+      clock: () => DateTime.utc(2026, 12, 12, 15, 0).add(
+        Duration(seconds: tick++),
+      ),
+    );
+
+    final older = await service.createBackup();
+    await older.file.writeAsBytes([9], mode: FileMode.append);
+    final newer = await service.createBackup();
+
+    expect(await older.file.exists(), isTrue);
+    expect(await older.manifestFile.exists(), isTrue);
+    expect(await newer.file.exists(), isTrue);
+    expect(await service.pruneBackups(), 0);
+  });
+
   test('stages only a verified backup and creates a safety backup', () async {
     await database.into(database.gymSettings).insert(
       GymSettingsCompanion.insert(gymName: const Value('Current Gym')),
