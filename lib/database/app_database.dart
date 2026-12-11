@@ -43,6 +43,20 @@ class UserAccounts extends Table {
   DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
 }
 
+@TableIndex(name: 'security_activity_occurred_idx', columns: {#occurredAt})
+class SecurityActivityLogs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get accountId => integer().nullable().references(
+    UserAccounts,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  TextColumn get username => text()();
+  TextColumn get eventType => text()();
+  TextColumn get details => text().nullable()();
+  DateTimeColumn get occurredAt => dateTime().clientDefault(DateTime.now)();
+}
+
 class GymSettings extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -532,6 +546,7 @@ class LocalNotifications extends Table {
   ],
   tables: [
     UserAccounts,
+    SecurityActivityLogs,
     GymSettings,
     DashboardShortcutPreferences,
     Members,
@@ -562,7 +577,7 @@ class LocalNotifications extends Table {
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  static const int currentSchemaVersion = 14;
+  static const int currentSchemaVersion = 15;
 
   AppDatabase() : super(_openConnection());
 
@@ -644,6 +659,9 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 2 && from < 14) {
         await migrator.addColumn(userAccounts, userAccounts.failedLoginAttempts);
         await migrator.addColumn(userAccounts, userAccounts.lockedUntil);
+      }
+      if (from < 15) {
+        await migrator.createTable(securityActivityLogs);
       }
     },
     beforeOpen: (OpeningDetails details) async {
