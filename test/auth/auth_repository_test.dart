@@ -121,6 +121,11 @@ void main() {
       );
     }
     expect(await repository.getLoginLockoutRemaining('owner'), isNull);
+    final accountAfterFourFailures =
+        await (database.select(database.userAccounts)
+              ..where((row) => row.id.equals(admin.id)))
+            .getSingle();
+    expect(accountAfterFourFailures.failedLoginAttempts, 4);
 
     expect(
       await repository.login(username: 'owner', password: 'WrongPass123'),
