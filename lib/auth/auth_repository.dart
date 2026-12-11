@@ -208,47 +208,7 @@ class AuthRepository {
     }
     final normalizedEmail = _normalizeEmail(email);
     if (normalizedEmail != null &&
-        !RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+
-
-  String _createSalt() {
-    final random = Random.secure();
-    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
-    return base64UrlEncode(bytes);
-  }
-
-  bool _constantTimeEquals(String left, String right) {
-    final a = utf8.encode(left);
-    final b = utf8.encode(right);
-    var difference = a.length ^ b.length;
-    final length = max(a.length, b.length);
-    for (var i = 0; i < length; i++) {
-      difference |= (i < a.length ? a[i] : 0) ^ (i < b.length ? b[i] : 0);
-    }
-    return difference == 0;
-  }
-}
-
-String _derivePasswordHash(String password, String salt) {
-  const iterations = 120000;
-  const derivedLength = 32;
-  final passwordBytes = utf8.encode(password);
-  final saltBytes = base64Url.decode(salt);
-  final block = Uint8List(saltBytes.length + 4);
-  block.setRange(0, saltBytes.length, saltBytes);
-  block[block.length - 1] = 1;
-
-  final hmac = Hmac(sha256, passwordBytes);
-  var u = hmac.convert(block).bytes;
-  final output = Uint8List.fromList(u);
-  for (var iteration = 1; iteration < iterations; iteration++) {
-    u = hmac.convert(u).bytes;
-    for (var index = 0; index < output.length; index++) {
-      output[index] ^= u[index];
-    }
-  }
-  return base64UrlEncode(output.sublist(0, derivedLength));
-}
-).hasMatch(normalizedEmail)) {
+        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(normalizedEmail)) {
       throw ArgumentError('Enter a valid email address.');
     }
   }
