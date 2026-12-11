@@ -112,15 +112,10 @@ Future<bool> applyPendingDatabaseRestoreInDirectory({
     );
   }
 
-  final metadata =
-      jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
-  final schemaVersion = metadata['schemaVersion'] as int?;
-  final expectedSize = metadata['fileSizeBytes'] as int?;
-  final expectedHash = metadata['sha256'] as String?;
-  if (schemaVersion != currentSchemaVersion ||
-      expectedSize != await pendingFile.length() ||
-      expectedHash == null) {
-    throw StateError('The staged restore is incompatible or incomplete. The current database was not changed.');
+  if (expectedSize != await pendingFile.length()) {
+    throw StateError(
+      'The staged restore is incompatible or incomplete. The current database was not changed.',
+    );
   }
 
   final header = await pendingFile.openRead(0, 16).first;
