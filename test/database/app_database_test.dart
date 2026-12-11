@@ -13,7 +13,7 @@ void main() {
     await database.close();
   });
 
-  test('creates the complete version 14 schema on a fresh database', () async {
+  test('creates the complete version 15 schema on a fresh database', () async {
     final rows = await database
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
         .get();
@@ -50,13 +50,14 @@ void main() {
         'gym_equipment',
         'equipment_maintenance',
         'local_notifications',
+        'security_activity_logs',
       }),
     );
 
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 14);
+    expect(version.read<int>('user_version'), 15);
 
     final accountColumns = await database
         .customSelect('PRAGMA table_info(user_accounts)')
@@ -132,7 +133,7 @@ void main() {
       final version = await database
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 13);
+      expect(version.read<int>('user_version'), 15);
       final tables = await database
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
           .get();
@@ -182,7 +183,7 @@ void main() {
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 14);
+    expect(version.read<int>('user_version'), 15);
 
     final account = await (database.select(database.userAccounts)
           ..where((row) => row.username.equals('legacy-owner')))
