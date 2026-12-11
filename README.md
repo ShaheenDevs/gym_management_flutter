@@ -92,7 +92,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [~] Documents: numbered invoices/receipts, PDF generation, and print workflows are implemented; sharing and owner-device verification remain pending.
 - [ ] Gym settings: business details, logo, currency, date/time formats, receipt settings, theme, and notification preferences.
 - [ ] Roles and security: admin, manager, receptionist, trainer, permissions, local PIN/password, session lock, and activity logs.
-- [~] Backup and restore: admin-triggered local SQLite snapshot, integrity/header validation, SHA-256 manifest and backup metadata are implemented; user export, backup history UI, restore workflow, scheduled backups, and optional encryption remain pending.
+- [~] Backup and restore: admin-triggered local SQLite snapshots, integrity/header validation, SHA-256 manifests, backup history, checksum verification, and native share-sheet export are implemented; restore workflow, scheduled backups, and optional encryption remain pending.
 - [ ] Member features: membership card, unique QR, attendance/payment history, trainer, workout/diet plans, and fitness progress.
 
 ### Premium Feature Checklist
@@ -626,4 +626,13 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Each backup receives a SQLite header/size check and a JSON manifest containing schema version, UTC creation time, file size, and SHA-256 checksum.
 - Backups are stored under the app-private documents `backups` directory. The current step does not yet export files to shared storage or restore them; restore must safely coordinate database shutdown/reopening before it is enabled.
 - Added automated tests that reopen a generated snapshot and verify its saved data and manifest, plus a separate-backup regression test.
-- GitHub Actions analysis and tests are pending for the backup commits. Owner-device acceptance is also pending.
+- GitHub Actions analysis and tests passed for the initial backup foundation. The follow-up history/export changes are awaiting CI and owner-device acceptance.
+
+
+### 2026-12-12 — Backup history and export
+- Added backup history listing from valid backup/manifest pairs.
+- Added verification of the SQLite header, schema compatibility, file size, and SHA-256 checksum before sharing.
+- Added native device share-sheet export for verified backup files; each backup remains available in the app-private backup folder.
+- Added a regression test that modifies a backup and confirms checksum verification rejects it.
+- Restore is deliberately not enabled yet. A safe restore requires a staged import and a controlled app-startup database replacement so no live Drift connection can keep writing to the old database.
+- CI and physical-device testing for this increment are pending.
