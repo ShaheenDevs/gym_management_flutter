@@ -86,6 +86,37 @@ class UsersViewModel extends BaseViewModel {
     }
   }
 
+  Future<void> setAccountActive(int accountId, bool isActive) async {
+    final actor = _session.currentUser;
+    if (actor == null || !canManageUsers) {
+      feedbackMessage = 'Only administrators can manage user accounts.';
+      saved = false;
+      notifyListeners();
+      return;
+    }
+    setBusy(true);
+    feedbackMessage = null;
+    saved = false;
+    try {
+      await _repository.setAccountActive(
+        actor: actor,
+        targetAccountId: accountId,
+        isActive: isActive,
+      );
+      accounts = await _repository.listAccounts();
+      saved = true;
+      feedbackMessage = isActive
+          ? 'User account activated.'
+          : 'User account deactivated and signed out.';
+    } on StateError catch (error) {
+      feedbackMessage = error.message;
+    } catch (_) {
+      feedbackMessage = 'Could not update the user account.';
+    } finally {
+      setBusy(false);
+    }
+  }
+
   Future<void> updateEmail(int accountId, String email) async {
     final actor = _session.currentUser;
     if (actor == null || !canManageUsers) {
