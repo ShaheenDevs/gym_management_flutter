@@ -254,6 +254,22 @@ class UsersView extends StackedView<UsersViewModel> {
                                         },
                                   icon: const Icon(Icons.edit_outlined),
                                 ),
+                                IconButton(
+                                  tooltip: account.isActive
+                                      ? 'Deactivate account'
+                                      : 'Activate account',
+                                  onPressed: viewModel.isBusy
+                                      ? null
+                                      : () => viewModel.setAccountActive(
+                                          account.id,
+                                          !account.isActive,
+                                        ),
+                                  icon: Icon(
+                                    account.isActive
+                                        ? Icons.person_off_outlined
+                                        : Icons.person_outline_rounded,
+                                  ),
+                                ),
                                 Chip(label: Text(account.role.name)),
                                 if (!account.isActive)
                                   const Padding(
