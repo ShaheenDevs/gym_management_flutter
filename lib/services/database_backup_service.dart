@@ -163,14 +163,14 @@ class DatabaseBackupService {
       16,
       (_) => math.Random.secure().nextInt(256),
     );
-    final algorithm = AesGcm.with256bits();
+    final algorithm = crypt.AesGcm.with256bits();
     final nonce = algorithm.newNonce();
-    final key = await Pbkdf2(
-      macAlgorithm: Hmac.sha256(),
+    final key = await crypt.Pbkdf2(
+      macAlgorithm: crypt.Hmac.sha256(),
       iterations: _encryptionIterations,
       bits: 256,
     ).deriveKey(
-      secretKey: SecretKey(utf8.encode(password)),
+      secretKey: crypt.SecretKey(utf8.encode(password)),
       nonce: salt,
     );
     final encrypted = await algorithm.encrypt(
@@ -241,24 +241,24 @@ class DatabaseBackupService {
     final salt = base64Decode(decoded['salt'] as String);
     final nonce = base64Decode(decoded['nonce'] as String);
     final cipherText = base64Decode(decoded['cipherText'] as String);
-    final mac = Mac(base64Decode(decoded['mac'] as String));
-    final key = await Pbkdf2(
-      macAlgorithm: Hmac.sha256(),
+    final mac = crypt.Mac(base64Decode(decoded['mac'] as String));
+    final key = await crypt.Pbkdf2(
+      macAlgorithm: crypt.Hmac.sha256(),
       iterations: _encryptionIterations,
       bits: 256,
     ).deriveKey(
-      secretKey: SecretKey(utf8.encode(password)),
+      secretKey: crypt.SecretKey(utf8.encode(password)),
       nonce: salt,
     );
 
     late final List<int> plaintext;
     try {
-      plaintext = await AesGcm.with256bits().decrypt(
-        SecretBox(cipherText, nonce: nonce, mac: mac),
+      plaintext = await crypt.AesGcm.with256bits().decrypt(
+        crypt.SecretBox(cipherText, nonce: nonce, mac: mac),
         secretKey: key,
         aad: utf8.encode('$_encryptedBackupAad:${base64Encode(aad)}'),
       );
-    } on SecretBoxAuthenticationError {
+    } on crypt.crypt.SecretBoxAuthenticationError {
       throw StateError('The backup password is incorrect or the file was modified.');
     }
 
