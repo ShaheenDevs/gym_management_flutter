@@ -35,163 +35,191 @@ class DashboardView extends StackedView<DashboardViewModel> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text(
-          'Gym Dashboard',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
+        // title: const Text(
+        //   'Gym Dashboard',
+        //   style: TextStyle(fontWeight: FontWeight.w800),
+        // ),
+        automaticallyImplyActions: false,
         actions: [
           SizedBox(
             height: kToolbarHeight,
+            width: MediaQuery.of(context).size.width,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                mainAxisSize: MainAxisSize.min,
+                mainAxisSize: MainAxisSize.max,
                 children: [
-          if (locator<AuthSessionService>().can(AppPermission.manageUsers))
-            IconButton(
-              tooltip: 'Manage users',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const UsersView()),
-                );
-              },
-              icon: const Icon(Icons.manage_accounts_rounded),
-            ),
-          if (locator<AuthSessionService>().can(AppPermission.manageMembers))
-            IconButton(
-              tooltip: 'Members',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const MembersView()),
-                );
-              },
-              icon: const Icon(Icons.groups_rounded),
-            ),
-          if (locator<AuthSessionService>().can(
-            AppPermission.manageMembershipPlans,
-          ))
-            IconButton(
-              tooltip: 'Membership plans',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const MembershipPlansView(),
+                  if (locator<AuthSessionService>().can(
+                    AppPermission.manageUsers,
+                  ))
+                    IconButton(
+                      tooltip: 'Manage users',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const UsersView(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.manage_accounts_rounded),
+                    ),
+                  if (locator<AuthSessionService>().can(
+                    AppPermission.manageMembers,
+                  ))
+                    IconButton(
+                      tooltip: 'Members',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const MembersView(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.groups_rounded),
+                    ),
+                  if (locator<AuthSessionService>().can(
+                    AppPermission.manageMembershipPlans,
+                  ))
+                    IconButton(
+                      tooltip: 'Membership plans',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const MembershipPlansView(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.card_membership_rounded),
+                    ),
+                  if (locator<AuthSessionService>().can(
+                    AppPermission.managePayments,
+                  ))
+                    IconButton(
+                      tooltip: 'Subscriptions and payments',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const FinanceView(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.receipt_long_rounded),
+                    ),
+                  if (locator<AuthSessionService>().can(
+                    AppPermission.manageStaff,
+                  ))
+                    IconButton(
+                      tooltip: 'Trainers & staff',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const StaffView(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.badge_rounded),
+                    ),
+                  if (locator<AuthSessionService>().can(
+                    AppPermission.manageFitnessPlans,
+                  ))
+                    IconButton(
+                      tooltip: 'Workout, diet & progress',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const FitnessView(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.fitness_center_rounded),
+                    ),
+                  if (locator<AuthSessionService>().can(
+                        AppPermission.manageBusinessFinance,
+                      ) ||
+                      locator<AuthSessionService>().can(
+                        AppPermission.manageInventory,
+                      ))
+                    IconButton(
+                      tooltip: 'Business finance & inventory',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const BusinessView(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.inventory_2_rounded),
+                    ),
+                  if (locator<AuthSessionService>().can(
+                        AppPermission.manageEquipment,
+                      ) ||
+                      locator<AuthSessionService>().can(
+                        AppPermission.manageNotifications,
+                      ))
+                    IconButton(
+                      tooltip: 'Equipment & reminders',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const OperationsView(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.notifications_active_rounded),
+                    ),
+                  if (locator<AuthSessionService>().can(
+                    AppPermission.markAttendance,
+                  ))
+                    IconButton(
+                      tooltip: 'Attendance',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const AttendanceView(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.how_to_reg_rounded),
+                    ),
+                  if (locator<AuthSessionService>().can(
+                    AppPermission.manageGymSettings,
+                  ))
+                    IconButton(
+                      tooltip: 'Gym settings',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const GymSettingsView(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.settings_rounded),
+                    ),
+                  IconButton(
+                    tooltip: 'Refresh dashboard',
+                    onPressed: viewModel.isBusy ? null : viewModel.initialise,
+                    icon: const Icon(Icons.refresh_rounded),
                   ),
-                );
-              },
-              icon: const Icon(Icons.card_membership_rounded),
-            ),
-          if (locator<AuthSessionService>().can(AppPermission.managePayments))
-            IconButton(
-              tooltip: 'Subscriptions and payments',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const FinanceView()),
-                );
-              },
-              icon: const Icon(Icons.receipt_long_rounded),
-            ),
-          if (locator<AuthSessionService>().can(AppPermission.manageStaff))
-            IconButton(
-              tooltip: 'Trainers & staff',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const StaffView()),
-                );
-              },
-              icon: const Icon(Icons.badge_rounded),
-            ),
-          if (locator<AuthSessionService>().can(
-            AppPermission.manageFitnessPlans,
-          ))
-            IconButton(
-              tooltip: 'Workout, diet & progress',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const FitnessView()),
-                );
-              },
-              icon: const Icon(Icons.fitness_center_rounded),
-            ),
-          if (locator<AuthSessionService>().can(
-                AppPermission.manageBusinessFinance,
-              ) ||
-              locator<AuthSessionService>().can(AppPermission.manageInventory))
-            IconButton(
-              tooltip: 'Business finance & inventory',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const BusinessView()),
-                );
-              },
-              icon: const Icon(Icons.inventory_2_rounded),
-            ),
-          if (locator<AuthSessionService>().can(
-                AppPermission.manageEquipment,
-              ) ||
-              locator<AuthSessionService>().can(
-                AppPermission.manageNotifications,
-              ))
-            IconButton(
-              tooltip: 'Equipment & reminders',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const OperationsView(),
+                  IconButton(
+                    tooltip: 'Sign out',
+                    onPressed: () async {
+                      await AuthRepository(locator<AppDatabase>()).logout();
+                      locator<AuthSessionService>().end();
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AuthGateView(),
+                        ),
+                        (route) => false,
+                      );
+                    },
+                    icon: const Icon(Icons.logout_rounded),
                   ),
-                );
-              },
-              icon: const Icon(Icons.notifications_active_rounded),
-            ),
-          if (locator<AuthSessionService>().can(AppPermission.markAttendance))
-            IconButton(
-              tooltip: 'Attendance',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const AttendanceView(),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.how_to_reg_rounded),
-            ),
-          if (locator<AuthSessionService>().can(
-            AppPermission.manageGymSettings,
-          ))
-            IconButton(
-              tooltip: 'Gym settings',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const GymSettingsView(),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.settings_rounded),
-            ),
-          IconButton(
-            tooltip: 'Refresh dashboard',
-            onPressed: viewModel.isBusy ? null : viewModel.initialise,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-          IconButton(
-            tooltip: 'Sign out',
-            onPressed: () async {
-              await AuthRepository(locator<AppDatabase>()).logout();
-              locator<AuthSessionService>().end();
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute<void>(builder: (_) => const AuthGateView()),
-                (route) => false,
-              );
-            },
-            icon: const Icon(Icons.logout_rounded),
-          ),
-          const SizedBox(width: 8),
+                  const SizedBox(width: 8),
                 ],
               ),
             ),
           ),
-        ]
+        ],
       ),
       body: Stack(
         children: [
