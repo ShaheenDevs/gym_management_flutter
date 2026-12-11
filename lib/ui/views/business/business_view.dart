@@ -5,6 +5,15 @@ import 'package:stacked/stacked.dart';
 import '../../common/app_theme.dart';
 import 'business_viewmodel.dart';
 
+List<Widget> _withDialogFieldSpacing(List<Widget> fields) {
+  final spaced = <Widget>[];
+  for (var index = 0; index < fields.length; index++) {
+    if (index > 0) spaced.add(const SizedBox(height: 12));
+    spaced.add(fields[index]);
+  }
+  return spaced;
+}
+
 class BusinessView extends StackedView<BusinessViewModel> {
   const BusinessView({super.key});
 
@@ -953,7 +962,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: [
+              children: _withDialogFieldSpacing([
                 TextField(
                   controller: name,
                   decoration: const InputDecoration(labelText: 'Item name'),
@@ -994,7 +1003,7 @@ class BusinessView extends StackedView<BusinessViewModel> {
                     labelText: 'Selling price per unit (PKR)',
                   ),
                 ),
-              ],
+              ]),
             ),
           ),
         ),
