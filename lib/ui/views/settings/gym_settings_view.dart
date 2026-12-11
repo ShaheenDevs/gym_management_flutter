@@ -331,6 +331,38 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
             label: const Text('Create database backup'),
           ),
         ),
+        if (viewModel.backupHistory.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(
+            'BACKUP HISTORY',
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+            ),
+          ),
+          const SizedBox(height: 6),
+          for (final backup in viewModel.backupHistory)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.storage_rounded),
+              title: Text(
+                backup.createdAt.toLocal().toString().substring(0, 16),
+              ),
+              subtitle: Text(
+                '${backup.fileName} • '
+                '${(backup.fileSizeBytes / 1024).toStringAsFixed(1)} KB',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: IconButton(
+                tooltip: 'Share verified backup',
+                onPressed: viewModel.isBusy
+                    ? null
+                    : () => viewModel.shareBackup(backup),
+                icon: const Icon(Icons.share_rounded),
+              ),
+            ),
+        ],
       ],
     );
   }
