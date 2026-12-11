@@ -6,6 +6,7 @@ import 'package:stacked/stacked.dart';
 
 import '../../common/app_theme.dart';
 import '../auth/auth_gate_view.dart';
+import '../dashboard/dashboard_view.dart';
 import 'startup_viewmodel.dart';
 
 class StartupView extends StackedView<StartupViewModel> {
@@ -19,6 +20,14 @@ class StartupView extends StackedView<StartupViewModel> {
   ) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    if (viewModel.takeDashboardRedirect()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => const DashboardView()),
+        );
+      });
+    }
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -150,6 +159,12 @@ class StartupView extends StackedView<StartupViewModel> {
 
   @override
   StartupViewModel viewModelBuilder(BuildContext context) => StartupViewModel();
+
+  @override
+  void onViewModelReady(StartupViewModel viewModel) {
+    viewModel.initialise();
+    super.onViewModelReady(viewModel);
+  }
 }
 
 class _GradientBackdrop extends StatelessWidget {
