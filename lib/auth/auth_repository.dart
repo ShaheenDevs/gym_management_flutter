@@ -193,7 +193,6 @@ class AuthRepository {
             lockedUntil: Value(
               shouldLock ? currentTime.add(loginLockoutDuration) : null,
             ),
-            updatedAt: Value(currentTime),
           ),
         );
       });
