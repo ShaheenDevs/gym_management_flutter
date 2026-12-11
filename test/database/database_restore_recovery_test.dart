@@ -54,6 +54,13 @@ void main() {
     }));
   }
 
+  test('returns false for an unreadable SQLite backup', () async {
+    final invalid = File('${directory.path}/invalid.sqlite');
+    await invalid.writeAsString('not a sqlite database');
+
+    expect(validateDatabaseBackup(invalid.path, 13), isFalse);
+  });
+
   test('finishes cleanup after a crash just after database replacement', () async {
     final installed = await createDatabase('gym_management.sqlite');
     await writeRestoreMetadata(installed);
