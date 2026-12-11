@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:path/path.dart' as p;
@@ -103,6 +104,75 @@ class DatabaseBackupService {
     } catch (_) {
       return false;
     }
+  }
+
+  Future<void> stageRestore({
+    required File backupFile,
+    required File manifestFile,
+  }) async {
+    final manifest =
+        jsonDecode(await manifestFile.readAsString()) as Map<String, dynamic>;
+    final backup = DatabaseBackupResult(
+      file: backupFile,
+      manifestFile: manifestFile,
+      createdAt: DateTime.parse(manifest['createdAt'] as String).toLocal(),
+      fileSizeBytes: manifest['fileSizeBytes'] as int,
+      sha256: manifest['sha256'] as String,
+      schemaVersion: manifest['schemaVersion'] as int,
+    );
+    if (!await verifyBackup(backup)) {
+      throw StateError(
+        'Backup verification failed or the backup schema is incompatible.',
+      );
+    }
+
+    final validationDatabase = AppDatabase.forTesting(
+      NativeDatabase(backupFile),
+    );
+    try {
+      final integrity = await validationDatabase
+          .customSelect('PRAGMA integrity_check')
+          .getSingle();
+      if (integrity.read<String>('integrity_check').toLowerCase() != 'ok') {
+        throw StateError('The selected database failed SQLite integrity check.');
+      }
+      final version = await validationDatabase
+          .customSelect('PRAGMA user_version')
+          .getSingle();
+      if (version.read<int>('user_version') != _database.schemaVersion) {
+        throw StateError('The selected database schema version is incompatible.');
+      }
+    } finally {
+      await validationDatabase.close();
+    }
+
+    // Create a fresh safety snapshot before queuing any replacement.
+    await createBackup();
+    final documentsDirectory = await _directoryProvider();
+    final pendingFile = File(
+      p.join(documentsDirectory.path, 'pending_restore.sqlite'),
+    );
+    final pendingManifest = File('${pendingFile.path}.json');
+    final marker = File('${pendingFile.path}.ready');
+    final temporaryFile = File('${pendingFile.path}.tmp');
+    if (await temporaryFile.exists()) await temporaryFile.delete();
+    await backupFile.copy(temporaryFile.path);
+    final copiedChecksum = await sha256.bind(temporaryFile.openRead()).first;
+    if (copiedChecksum.toString() != backup.sha256) {
+      await temporaryFile.delete();
+      throw StateError('The staged backup copy failed checksum verification.');
+    }
+    if (await pendingFile.exists()) await pendingFile.delete();
+    await temporaryFile.rename(pendingFile.path);
+    await manifestFile.copy(pendingManifest.path);
+    await marker.writeAsString(
+      jsonEncode({
+        'schemaVersion': backup.schemaVersion,
+        'sha256': backup.sha256,
+        'fileSizeBytes': backup.fileSizeBytes,
+      }),
+      flush: true,
+    );
   }
   Future<DatabaseBackupResult> createBackup() async {
     if (kIsWeb) {
