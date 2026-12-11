@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:crypto/crypto.dart';
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:cryptography/cryptography.dart' as crypt;
 import 'package:flutter/foundation.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
@@ -42,7 +42,11 @@ class DatabaseBackupService {
            directoryProvider ?? getApplicationDocumentsDirectory,
        _clock = clock ?? DateTime.now {
     if (maxBackupsToKeep < 1) {
-      throw ArgumentError.value(maxBackupsToKeep, 'maxBackupsToKeep', 'Must be at least 1.');
+      throw ArgumentError.value(
+        maxBackupsToKeep,
+        'maxBackupsToKeep',
+        'Must be at least 1.',
+      );
     }
   }
 
@@ -66,12 +70,15 @@ class DatabaseBackupService {
       if (!await manifestFile.exists()) continue;
       try {
         final manifest =
-            jsonDecode(await manifestFile.readAsString()) as Map<String, dynamic>;
+            jsonDecode(await manifestFile.readAsString())
+                as Map<String, dynamic>;
         results.add(
           DatabaseBackupResult(
             file: entity,
             manifestFile: manifestFile,
-            createdAt: DateTime.parse(manifest['createdAt'] as String).toLocal(),
+            createdAt: DateTime.parse(
+              manifest['createdAt'] as String,
+            ).toLocal(),
             fileSizeBytes: manifest['fileSizeBytes'] as int,
             sha256: manifest['sha256'] as String,
             schemaVersion: manifest['schemaVersion'] as int,
@@ -114,7 +121,6 @@ class DatabaseBackupService {
     }
   }
 
-
   /// Removes only verified backups beyond the configured retention count.
   /// Incomplete, corrupt, or incompatible backups are deliberately preserved.
   Future<int> pruneBackups() async {
@@ -138,7 +144,6 @@ class DatabaseBackupService {
     }
     return removed;
   }
-
 
   static const _encryptionIterations = 210000;
   static const _encryptedBackupFormat = 'gym-management-encrypted-backup-v1';
@@ -169,10 +174,7 @@ class DatabaseBackupService {
       macAlgorithm: crypt.Hmac.sha256(),
       iterations: _encryptionIterations,
       bits: 256,
-    ).deriveKey(
-      secretKey: crypt.SecretKey(utf8.encode(password)),
-      nonce: salt,
-    );
+    ).deriveKey(secretKey: crypt.SecretKey(utf8.encode(password)), nonce: salt);
     final encrypted = await algorithm.encrypt(
       await backup.file.readAsBytes(),
       secretKey: key,
@@ -225,7 +227,9 @@ class DatabaseBackupService {
         decoded['nonce'] is! String ||
         decoded['cipherText'] is! String ||
         decoded['mac'] is! String) {
-      throw const FormatException('The encrypted backup file is invalid or unsupported.');
+      throw const FormatException(
+        'The encrypted backup file is invalid or unsupported.',
+      );
     }
 
     final manifest = decoded['manifest'] as Map<String, dynamic>;
@@ -234,7 +238,9 @@ class DatabaseBackupService {
         manifest['fileSizeBytes'] is! int ||
         manifest['sha256'] is! String ||
         manifest['createdAt'] is! String) {
-      throw const FormatException('The encrypted backup metadata is invalid or incompatible.');
+      throw const FormatException(
+        'The encrypted backup metadata is invalid or incompatible.',
+      );
     }
 
     final aad = utf8.encode(jsonEncode(manifest));
@@ -246,10 +252,7 @@ class DatabaseBackupService {
       macAlgorithm: crypt.Hmac.sha256(),
       iterations: _encryptionIterations,
       bits: 256,
-    ).deriveKey(
-      secretKey: crypt.SecretKey(utf8.encode(password)),
-      nonce: salt,
-    );
+    ).deriveKey(secretKey: crypt.SecretKey(utf8.encode(password)), nonce: salt);
 
     late final List<int> plaintext;
     try {
@@ -259,7 +262,9 @@ class DatabaseBackupService {
         aad: utf8.encode('$_encryptedBackupAad:${base64Encode(aad)}'),
       );
     } on crypt.SecretBoxAuthenticationError {
-      throw StateError('The backup password is incorrect or the file was modified.');
+      throw StateError(
+        'The backup password is incorrect or the file was modified.',
+      );
     }
 
     final documentsDirectory = await _directoryProvider();
@@ -306,7 +311,9 @@ class DatabaseBackupService {
         decodedManifest['fileSizeBytes'] is! int ||
         decodedManifest['sha256'] is! String ||
         decodedManifest['schemaVersion'] is! int) {
-      throw const FormatException('The backup manifest is invalid or incomplete.');
+      throw const FormatException(
+        'The backup manifest is invalid or incomplete.',
+      );
     }
     final manifest = decodedManifest;
     final backup = DatabaseBackupResult(
@@ -357,6 +364,7 @@ class DatabaseBackupService {
       flush: true,
     );
   }
+
   Future<DatabaseBackupResult> createBackup() async {
     if (kIsWeb) {
       throw UnsupportedError(
