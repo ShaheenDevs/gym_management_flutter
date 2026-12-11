@@ -44,7 +44,7 @@ Future<bool> applyPendingDatabaseRestore({
   }
 
   final header = await pendingFile.openRead(0, 16).first;
-  if (!_restoreBytesEqual(header, utf8.encode('SQLite format 3\\u0000'))) {
+  if (!_restoreBytesEqual(header, utf8.encode('SQLite format 3\u0000'))) {
     throw StateError('The staged restore is not a valid SQLite file. The current database was not changed.');
   }
   final checksum = await sha256.bind(pendingFile.openRead()).first;
