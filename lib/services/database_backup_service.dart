@@ -42,6 +42,68 @@ class DatabaseBackupService {
   final BackupDirectoryProvider _directoryProvider;
   final DateTime Function() _clock;
 
+  Future<List<DatabaseBackupResult>> listBackups() async {
+    if (kIsWeb) return const [];
+    final documentsDirectory = await _directoryProvider();
+    final backupDirectory = Directory(
+      p.join(documentsDirectory.path, 'backups'),
+    );
+    if (!await backupDirectory.exists()) return const [];
+
+    final results = <DatabaseBackupResult>[];
+    await for (final entity in backupDirectory.list()) {
+      if (entity is! File || !entity.path.endsWith('.sqlite')) continue;
+      final manifestFile = File('${entity.path}.json');
+      if (!await manifestFile.exists()) continue;
+      try {
+        final manifest =
+            jsonDecode(await manifestFile.readAsString()) as Map<String, dynamic>;
+        results.add(
+          DatabaseBackupResult(
+            file: entity,
+            manifestFile: manifestFile,
+            createdAt: DateTime.parse(manifest['createdAt'] as String).toLocal(),
+            fileSizeBytes: manifest['fileSizeBytes'] as int,
+            sha256: manifest['sha256'] as String,
+            schemaVersion: manifest['schemaVersion'] as int,
+          ),
+        );
+      } catch (_) {
+        // Ignore incomplete manifests; they are not safe export candidates.
+      }
+    }
+    results.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return results;
+  }
+
+  Future<bool> verifyBackup(DatabaseBackupResult backup) async {
+    if (kIsWeb ||
+        !await backup.file.exists() ||
+        !await backup.manifestFile.exists()) {
+      return false;
+    }
+    try {
+      final manifest =
+          jsonDecode(await backup.manifestFile.readAsString())
+              as Map<String, dynamic>;
+      if (manifest['format'] != 'gym-management-sqlite-backup' ||
+          manifest['fileName'] != backup.fileName ||
+          manifest['schemaVersion'] != backup.schemaVersion ||
+          manifest['schemaVersion'] != _database.schemaVersion ||
+          manifest['fileSizeBytes'] != await backup.file.length()) {
+        return false;
+      }
+      final header = await backup.file.openRead(0, 16).first;
+      if (!_bytesEqual(header, utf8.encode('SQLite format 3\\u0000'))) {
+        return false;
+      }
+      final checksum = await sha256.bind(backup.file.openRead()).first;
+      return checksum.toString() == manifest['sha256'] &&
+          checksum.toString() == backup.sha256;
+    } catch (_) {
+      return false;
+    }
+  }
   Future<DatabaseBackupResult> createBackup() async {
     if (kIsWeb) {
       throw UnsupportedError(
