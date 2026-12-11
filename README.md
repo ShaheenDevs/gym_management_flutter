@@ -653,7 +653,7 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Backup encryption derives a 256-bit key using PBKDF2-HMAC-SHA256 with a random salt and 210,000 iterations.
 - Encrypted exports use the .gymbackup format and include authenticated backup metadata; the database contents are not readable without the password.
 - Added password-protected restore with authentication and checksum validation before staging; a fresh safety backup is still created before replacement.
-- Added automated coverage for successful encrypted restore and rejection of an incorrect password.
+- Added automated coverage for successful encrypted restore, incorrect-password rejection, and tampered ciphertext/authenticated metadata rejection.
 - The password is not stored by the app and cannot be recovered. Existing plain .sqlite + .sqlite.json export/import remains available for compatibility.
 - CI and physical-device verification are pending.
 
