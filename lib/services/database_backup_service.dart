@@ -35,13 +35,19 @@ class DatabaseBackupService {
     this._database, {
     BackupDirectoryProvider? directoryProvider,
     DateTime Function()? clock,
+    this.maxBackupsToKeep = 10,
   }) : _directoryProvider =
            directoryProvider ?? getApplicationDocumentsDirectory,
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now {
+    if (maxBackupsToKeep < 1) {
+      throw ArgumentError.value(maxBackupsToKeep, 'maxBackupsToKeep', 'Must be at least 1.');
+    }
+  }
 
   final AppDatabase _database;
   final BackupDirectoryProvider _directoryProvider;
   final DateTime Function() _clock;
+  final int maxBackupsToKeep;
 
   Future<List<DatabaseBackupResult>> listBackups() async {
     if (kIsWeb) return const [];
@@ -104,6 +110,31 @@ class DatabaseBackupService {
     } catch (_) {
       return false;
     }
+  }
+
+
+  /// Removes only verified backups beyond the configured retention count.
+  /// Incomplete, corrupt, or incompatible backups are deliberately preserved.
+  Future<int> pruneBackups() async {
+    if (kIsWeb) return 0;
+    final backups = await listBackups();
+    final verified = <DatabaseBackupResult>[];
+    for (final backup in backups) {
+      if (await verifyBackup(backup)) verified.add(backup);
+    }
+    var removed = 0;
+    for (final backup in verified.skip(maxBackupsToKeep)) {
+      try {
+        await backup.file.delete();
+        if (await backup.manifestFile.exists()) {
+          await backup.manifestFile.delete();
+        }
+        removed++;
+      } catch (_) {
+        // A failed deletion must not prevent the remaining backups being used.
+      }
+    }
+    return removed;
   }
 
   Future<void> stageRestore({
@@ -226,6 +257,14 @@ class DatabaseBackupService {
         const JsonEncoder.withIndent('  ').convert(manifest),
         flush: true,
       );
+
+      // Retention is best-effort: a cleanup problem must never invalidate a
+      // successfully created backup.
+      try {
+        await pruneBackups();
+      } catch (_) {
+        // Preserve the newly created backup even if cleanup is unavailable.
+      }
 
       return DatabaseBackupResult(
         file: backupFile,
