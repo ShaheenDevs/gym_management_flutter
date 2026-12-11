@@ -331,6 +331,17 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
             label: const Text('Create database backup'),
           ),
         ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: viewModel.isBusy
+                ? null
+                : () => _confirmRestore(context, viewModel),
+            icon: const Icon(Icons.restore_rounded),
+            label: const Text('Restore from backup'),
+          ),
+        ),
         if (viewModel.backupHistory.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(
@@ -367,6 +378,36 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
     );
   }
 
+
+  Future<void> _confirmRestore(
+    BuildContext context,
+    GymSettingsViewModel viewModel,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Stage database restore?'),
+        content: const Text(
+          'Choose both a .sqlite backup and its matching .sqlite.json file. '
+          'The app will create a safety backup first. The selected database '
+          'will replace current data only after you fully close and reopen the app.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await viewModel.selectAndStageRestore();
+    }
+  }
   Widget _field({
     required TextEditingController controller,
     required String label,
