@@ -76,6 +76,30 @@ void main() {
     expect(validateDatabaseBackup(installed.path, 13), isTrue);
   });
 
+  test('finishes cleanup if manifest was deleted before a crash', () async {
+    final installed = await createDatabase('gym_management.sqlite');
+    final digest = await sha256.bind(installed.openRead()).first;
+    await File('${directory.path}/pending_restore.sqlite.ready')
+        .writeAsString(jsonEncode({
+      'schemaVersion': 13,
+      'fileSizeBytes': await installed.length(),
+      'sha256': digest.toString(),
+    }));
+
+    final applied = await applyPendingDatabaseRestoreInDirectory(
+      directory: directory,
+      currentSchemaVersion: 13,
+    );
+
+    expect(applied, isTrue);
+    expect(await installed.exists(), isTrue);
+    expect(
+      await File('${directory.path}/pending_restore.sqlite.ready').exists(),
+      isFalse,
+    );
+    expect(validateDatabaseBackup(installed.path, 13), isTrue);
+  });
+
   test('preserves recovery marker when installed database fails verification',
       () async {
     final installed = File('${directory.path}/gym_management.sqlite');
