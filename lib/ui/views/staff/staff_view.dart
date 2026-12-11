@@ -7,6 +7,15 @@ import 'package:stacked/stacked.dart';
 
 import 'staff_viewmodel.dart';
 
+List<Widget> _withDialogFieldSpacing(List<Widget> fields) {
+  final spaced = <Widget>[];
+  for (var index = 0; index < fields.length; index++) {
+    if (index > 0) spaced.add(const SizedBox(height: 12));
+    spaced.add(fields[index]);
+  }
+  return spaced;
+}
+
 class StaffView extends StackedView<StaffViewModel> {
   const StaffView({super.key});
 
@@ -575,7 +584,7 @@ class StaffView extends StackedView<StaffViewModel> {
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                children: [
+                children: _withDialogFieldSpacing([
                   DropdownButtonFormField<int>(
                     value: staffId,
                     decoration: const InputDecoration(
@@ -664,7 +673,7 @@ class StaffView extends StackedView<StaffViewModel> {
                         );
                     },
                   ),
-                ],
+                ]),
               ),
             ),
           ),
