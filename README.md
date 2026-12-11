@@ -92,7 +92,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [~] Documents: numbered invoices/receipts, PDF generation, and print workflows are implemented; sharing and owner-device verification remain pending.
 - [ ] Gym settings: business details, logo, currency, date/time formats, receipt settings, theme, and notification preferences.
 - [ ] Roles and security: admin, manager, receptionist, trainer, permissions, local PIN/password, session lock, and activity logs.
-- [~] Backup and restore: admin-triggered local SQLite snapshots, integrity/header validation, SHA-256 manifests, backup history, checksum verification, and native share-sheet export are implemented; restore workflow, scheduled backups, and optional encryption remain pending.
+- [~] Backup and restore: admin-triggered SQLite snapshots, integrity/header validation, SHA-256 manifests, backup history, checksum verification, native share-sheet export, and staged startup restore are implemented; scheduled backups and optional encryption remain pending.
 - [ ] Member features: membership card, unique QR, attendance/payment history, trainer, workout/diet plans, and fitness progress.
 
 ### Premium Feature Checklist
@@ -634,5 +634,15 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added verification of the SQLite header, schema compatibility, file size, and SHA-256 checksum before sharing.
 - Added native device share-sheet export for verified backup files; each backup remains available in the app-private backup folder.
 - Added a regression test that modifies a backup and confirms checksum verification rejects it.
-- Restore is deliberately not enabled yet. A safe restore requires a staged import and a controlled app-startup database replacement so no live Drift connection can keep writing to the old database.
+- Restore requires selecting both the .sqlite backup and matching .sqlite.json manifest. The app validates the checksum, schema version, SQLite integrity, and file size, creates a fresh safety backup, and stages the replacement.
+- The staged replacement is applied before the Drift database is opened on the next full app launch. The previous database file and any WAL/SHM sidecars are retained as pre-restore files for recovery.
 - CI and physical-device testing for this increment are pending.
+
+
+### 2026-12-12 — Staged database restore
+- Added a confirmed restore action in Gym Settings using the native file picker.
+- The restore flow requires the .sqlite backup and its matching .sqlite.json manifest; backup sharing now exports both files together.
+- The imported backup must match the current schema version, file size, SQLite header, SHA-256 checksum, and SQLite integrity check.
+- A fresh safety backup is created before staging the selected database.
+- The app applies the staged restore on the next full launch, before registering/opening the Drift database. The prior database and WAL/SHM sidecars are retained with a pre-restore filename.
+- Added tests for staging a verified restore, safety backup creation, and rejection of a tampered manifest. CI and Android-device verification are pending.
