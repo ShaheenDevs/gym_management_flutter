@@ -38,6 +38,13 @@ class DashboardView extends StackedView<DashboardViewModel> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
+          SizedBox(
+            height: kToolbarHeight,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
           if (locator<AuthSessionService>().can(AppPermission.manageUsers))
             IconButton(
               tooltip: 'Manage users',
@@ -177,7 +184,11 @@ class DashboardView extends StackedView<DashboardViewModel> {
             icon: const Icon(Icons.logout_rounded),
           ),
           const SizedBox(width: 8),
-        ],
+                ],
+              ),
+            ),
+          ),
+        ]
       ),
       body: Stack(
         children: [
