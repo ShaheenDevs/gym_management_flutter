@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
-import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:gym_management_flutter/database/app_database_connection.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -126,26 +126,10 @@ class DatabaseBackupService {
       );
     }
 
-    // This temporary connection is used only to validate an imported snapshot.
-    // ignore: invalid_use_of_visible_for_testing_member
-    final validationDatabase = AppDatabase.forTesting(
-      NativeDatabase(backupFile),
-    );
-    try {
-      final integrity = await validationDatabase
-          .customSelect('PRAGMA integrity_check')
-          .getSingle();
-      if (integrity.read<String>('integrity_check').toLowerCase() != 'ok') {
-        throw StateError('The selected database failed SQLite integrity check.');
-      }
-      final version = await validationDatabase
-          .customSelect('PRAGMA user_version')
-          .getSingle();
-      if (version.read<int>('user_version') != _database.schemaVersion) {
-        throw StateError('The selected database schema version is incompatible.');
-      }
-    } finally {
-      await validationDatabase.close();
+    if (!validateDatabaseBackup(backupFile, _database.schemaVersion)) {
+      throw StateError(
+        'The selected database failed SQLite integrity or schema validation.',
+      );
     }
 
     // Create a fresh safety snapshot before queuing any replacement.
