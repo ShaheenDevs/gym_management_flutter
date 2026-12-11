@@ -111,9 +111,13 @@ void main() {
       () async {
     final installed = File('${directory.path}/gym_management.sqlite');
     await installed.writeAsString('not a sqlite database');
-    final pending = File('${directory.path}/pending_restore.sqlite');
-    await pending.writeAsString('pending payload');
-    await writeRestoreMetadata(pending);
+    final digest = await sha256.bind(installed.openRead()).first;
+    await File('${directory.path}/pending_restore.sqlite.ready')
+        .writeAsString(jsonEncode({
+      'schemaVersion': 13,
+      'fileSizeBytes': await installed.length(),
+      'sha256': digest.toString(),
+    }));
 
     await expectLater(
       applyPendingDatabaseRestoreInDirectory(
