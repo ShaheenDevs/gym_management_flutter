@@ -49,6 +49,7 @@ class AuthGateViewModel extends BaseViewModel {
           username: usernameController.text,
           displayName: displayNameController.text,
           password: passwordController.text,
+          email: emailController.text,
         );
         _session.start(user);
       } else {
@@ -57,7 +58,13 @@ class AuthGateViewModel extends BaseViewModel {
           password: passwordController.text,
         );
         if (user == null) {
-          errorMessage = 'Username or password is incorrect.';
+          final identifier = usernameController.text.trim();
+          if (identifier.contains('@') &&
+              !await _repository.isEmailRegistered(identifier)) {
+            errorMessage = 'This email is not registered. Enter your username or use a registered email.';
+          } else {
+            errorMessage = 'Username/email or password is incorrect.';
+          }
           return false;
         }
         _session.start(user);
@@ -82,6 +89,7 @@ class AuthGateViewModel extends BaseViewModel {
   void dispose() {
     usernameController.dispose();
     displayNameController.dispose();
+    emailController.dispose();
     passwordController.dispose();
     confirmPasswordController.dispose();
     super.dispose();
