@@ -28,9 +28,14 @@ class ManagedAccount {
 }
 
 class AuthRepository {
-  AuthRepository(this._database);
+  AuthRepository(this._database, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+
+  static const int maxFailedLoginAttempts = 5;
+  static const Duration loginLockoutDuration = Duration(minutes: 15);
 
   final AppDatabase _database;
+  final DateTime Function() _clock;
 
   Future<bool> hasAccounts() async {
     final count = await _database
@@ -141,24 +146,84 @@ class AuthRepository {
     if (identifier.isEmpty || password.isEmpty) return null;
 
     final account = await (_database.select(_database.userAccounts)..where(
-      (row) =>
-          (row.username.equals(identifier) | row.email.equals(identifier)) &
-          row.isActive.equals(true),
+      (row) => row.username.equals(identifier) | row.email.equals(identifier),
     )).getSingleOrNull();
-    if (account == null) return null;
+    if (account == null || !account.isActive) return null;
 
-    final salt = account.passwordSalt;
-    final candidate = await _derivePasswordHashInBackground(password, salt);
-    if (!_constantTimeEquals(candidate, account.passwordHash)) return null;
+    final now = _clock();
+    if (account.lockedUntil != null && account.lockedUntil!.isAfter(now)) {
+      return null;
+    }
+    if (account.lockedUntil != null || account.failedLoginAttempts > 0) {
+      await (_database.update(_database.userAccounts)
+            ..where((row) => row.id.equals(account.id)))
+          .write(
+        UserAccountsCompanion(
+          failedLoginAttempts: const Value(0),
+          lockedUntil: const Value(null),
+        ),
+      );
+    }
 
-    await _database.transaction(() async {
+    final candidate = await _derivePasswordHashInBackground(
+      password,
+      account.passwordSalt,
+    );
+    if (!_constantTimeEquals(candidate, account.passwordHash)) {
+      await _database.transaction(() async {
+        final latest = await (_database.select(_database.userAccounts)
+              ..where((row) => row.id.equals(account.id)))
+            .getSingleOrNull();
+        if (latest == null || !latest.isActive) return;
+        final currentTime = _clock();
+        if (latest.lockedUntil != null &&
+            latest.lockedUntil!.isAfter(currentTime)) {
+          return;
+        }
+        final attempts = latest.failedLoginAttempts + 1;
+        final shouldLock = attempts >= maxFailedLoginAttempts;
+        await (_database.update(_database.userAccounts)
+              ..where((row) => row.id.equals(account.id)))
+            .write(
+          UserAccountsCompanion(
+            failedLoginAttempts: Value(attempts),
+            lockedUntil: Value(
+              shouldLock ? currentTime.add(loginLockoutDuration) : null,
+            ),
+            updatedAt: Value(currentTime),
+          ),
+        );
+      });
+      return null;
+    }
+
+    final signedIn = await _database.transaction(() async {
+      final latest = await (_database.select(_database.userAccounts)
+            ..where((row) => row.id.equals(account.id)))
+          .getSingleOrNull();
+      final currentTime = _clock();
+      if (latest == null ||
+          !latest.isActive ||
+          (latest.lockedUntil != null &&
+              latest.lockedUntil!.isAfter(currentTime))) {
+        return false;
+      }
       await (_database.update(_database.userAccounts)).write(
         const UserAccountsCompanion(isSignedIn: Value(false)),
       );
       await (_database.update(_database.userAccounts)
             ..where((row) => row.id.equals(account.id)))
-          .write(const UserAccountsCompanion(isSignedIn: Value(true)));
+          .write(
+        UserAccountsCompanion(
+          isSignedIn: const Value(true),
+          failedLoginAttempts: const Value(0),
+          lockedUntil: const Value(null),
+          updatedAt: Value(currentTime),
+        ),
+      );
+      return true;
     });
+    if (!signedIn) return null;
 
     return AuthenticatedUser(
       id: account.id,
@@ -166,6 +231,18 @@ class AuthRepository {
       displayName: account.displayName,
       role: RolePermissions.parse(account.role),
     );
+  }
+
+  Future<Duration?> getLoginLockoutRemaining(String identifier) async {
+    final normalized = identifier.trim().toLowerCase();
+    if (normalized.isEmpty) return null;
+    final account = await (_database.select(_database.userAccounts)..where(
+      (row) => row.username.equals(normalized) | row.email.equals(normalized),
+    )).getSingleOrNull();
+    final lockedUntil = account?.lockedUntil;
+    if (lockedUntil == null) return null;
+    final remaining = lockedUntil.difference(_clock());
+    return remaining.isNegative || remaining == Duration.zero ? null : remaining;
   }
 
   Future<void> updateAccountEmail({
@@ -232,12 +309,23 @@ class AuthRepository {
   }
 
   Future<AuthenticatedUser?> restoreSession() async {
-    final account =
-        await (_database.select(_database.userAccounts)..where(
-              (row) => row.isSignedIn.equals(true) & row.isActive.equals(true),
-            ))
-            .getSingleOrNull();
-    if (account == null) return null;
+    final accounts = await (_database.select(_database.userAccounts)
+          ..where((row) => row.isSignedIn.equals(true))
+          ..orderBy([(row) => OrderingTerm.desc(row.updatedAt)]))
+        .get();
+    final active = accounts.where((account) => account.isActive).toList();
+    if (active.isEmpty) {
+      if (accounts.isNotEmpty) await logout();
+      return null;
+    }
+    final account = active.first;
+    if (accounts.length > 1) {
+      await _database.transaction(() async {
+        await (_database.update(_database.userAccounts)
+              ..where((row) => row.isSignedIn.equals(true) & row.id.isNotValue(account.id)))
+            .write(const UserAccountsCompanion(isSignedIn: Value(false)));
+      });
+    }
     return AuthenticatedUser(
       id: account.id,
       username: account.username,
