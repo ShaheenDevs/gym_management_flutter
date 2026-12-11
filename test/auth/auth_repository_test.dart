@@ -75,6 +75,35 @@ void main() {
     },
   );
 
+  test('accepts spaced usernames and supports email login and saved sessions', () async {
+    await repository.createInitialAdmin(
+      username: 'Gym Owner',
+      displayName: 'Gym Owner',
+      email: 'Owner@Example.com',
+      password: 'StrongPass123',
+    );
+
+    final byUsername = await repository.login(
+      username: 'GYM OWNER',
+      password: 'StrongPass123',
+    );
+    expect(byUsername?.username, 'gym owner');
+
+    final byEmail = await repository.login(
+      username: 'OWNER@example.com',
+      password: 'StrongPass123',
+    );
+    expect(byEmail?.username, 'gym owner');
+    expect(await repository.isEmailRegistered('owner@example.com'), isTrue);
+    expect(await repository.isEmailRegistered('missing@example.com'), isFalse);
+
+    final restored = await repository.restoreSession();
+    expect(restored?.username, 'gym owner');
+
+    await repository.logout();
+    expect(await repository.restoreSession(), isNull);
+  });
+
   test('administrator can create manager and staff accounts', () async {
     final admin = await repository.createInitialAdmin(
       username: 'owner',
