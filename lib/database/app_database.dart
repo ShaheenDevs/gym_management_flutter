@@ -20,6 +20,10 @@ class UserAccounts extends Table {
 
   TextColumn get username => text().unique()();
 
+  TextColumn get email => text().nullable().unique()();
+
+  BoolColumn get isSignedIn => boolean().withDefault(const Constant(false))();
+
   TextColumn get displayName => text()();
 
   TextColumn get passwordHash => text()();
@@ -547,7 +551,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -610,6 +614,10 @@ class AppDatabase extends _$AppDatabase {
         await migrator.createTable(gymEquipment);
         await migrator.createTable(equipmentMaintenance);
         await migrator.createTable(localNotifications);
+      }
+      if (from < 12) {
+        await migrator.addColumn(userAccounts, userAccounts.email);
+        await migrator.addColumn(userAccounts, userAccounts.isSignedIn);
       }
     },
     beforeOpen: (OpeningDetails details) async {
