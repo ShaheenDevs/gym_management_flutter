@@ -86,6 +86,35 @@ class UsersViewModel extends BaseViewModel {
     }
   }
 
+  Future<void> updateEmail(int accountId, String email) async {
+    final actor = _session.currentUser;
+    if (actor == null || !canManageUsers) {
+      feedbackMessage = 'Only administrators can manage account emails.';
+      saved = false;
+      notifyListeners();
+      return;
+    }
+    setBusy(true);
+    feedbackMessage = null;
+    saved = false;
+    try {
+      await _repository.updateAccountEmail(
+        actor: actor,
+        targetAccountId: accountId,
+        email: email,
+      );
+      accounts = await _repository.listAccounts();
+      saved = true;
+      feedbackMessage = 'Account email updated successfully.';
+    } on ArgumentError catch (error) {
+      feedbackMessage = error.message.toString();
+    } catch (_) {
+      feedbackMessage = 'Could not update account email.';
+    } finally {
+      setBusy(false);
+    }
+  }
+
   @override
   void dispose() {
     usernameController.dispose();
