@@ -5,15 +5,18 @@ import 'package:gym_management_flutter/auth/auth_session_service.dart';
 import 'package:gym_management_flutter/auth/role_permissions.dart';
 import 'package:gym_management_flutter/repositories/dashboard_shortcut_repository.dart';
 import 'package:gym_management_flutter/repositories/gym_settings_repository.dart';
+import 'package:gym_management_flutter/services/database_backup_service.dart';
 import 'package:stacked/stacked.dart';
 
 class GymSettingsViewModel extends BaseViewModel {
   GymSettingsViewModel()
     : _repository = GymSettingsRepository(locator<AppDatabase>()),
-      _shortcutRepository = DashboardShortcutRepository(locator<AppDatabase>());
+      _shortcutRepository = DashboardShortcutRepository(locator<AppDatabase>()),
+      _backupService = DatabaseBackupService(locator<AppDatabase>());
 
   final GymSettingsRepository _repository;
   final DashboardShortcutRepository _shortcutRepository;
+  final DatabaseBackupService _backupService;
 
   bool get canManageSettings =>
       locator<AuthSessionService>().can(AppPermission.manageGymSettings);
@@ -30,6 +33,10 @@ class GymSettingsViewModel extends BaseViewModel {
       DashboardShortcutRepository.defaultShortcutIds;
   String? shortcutFeedbackMessage;
   bool shortcutsSaved = false;
+  String? backupFeedbackMessage;
+  String? backupFileName;
+  int? backupFileSizeBytes;
+  bool backupSaved = false;
 
   Future<void> initialise() async {
     setBusy(true);
@@ -86,6 +93,33 @@ class GymSettingsViewModel extends BaseViewModel {
     } catch (_) {
       shortcutFeedbackMessage =
           'Dashboard shortcuts could not be saved. Please try again.';
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  Future<void> createDatabaseBackup() async {
+    if (!canManageSettings) {
+      backupSaved = false;
+      backupFeedbackMessage =
+          'You do not have permission to create a database backup.';
+      notifyListeners();
+      return;
+    }
+
+    setBusy(true);
+    backupSaved = false;
+    backupFeedbackMessage = null;
+    try {
+      final result = await _backupService.createBackup();
+      backupSaved = true;
+      backupFileName = result.fileName;
+      backupFileSizeBytes = result.fileSizeBytes;
+      backupFeedbackMessage =
+          'Verified backup saved on this device. Keep a separate copy before changing or resetting the device.';
+    } catch (_) {
+      backupFeedbackMessage =
+          'Backup could not be created. Your existing database was not replaced.';
     } finally {
       setBusy(false);
     }
