@@ -87,4 +87,20 @@ void main() {
     expect(await first.file.exists(), isTrue);
     expect(await second.file.exists(), isTrue);
   });
+  test('lists backups and detects a modified backup checksum', () async {
+    final service = DatabaseBackupService(
+      database,
+      directoryProvider: () async => temporaryDirectory,
+      clock: () => DateTime.utc(2026, 12, 12, 11, 0),
+    );
+    final backup = await service.createBackup();
+
+    expect(await service.verifyBackup(backup), isTrue);
+    final history = await service.listBackups();
+    expect(history, hasLength(1));
+    expect(history.single.file.path, backup.file.path);
+
+    await backup.file.writeAsBytes([1, 2, 3], mode: FileMode.append);
+    expect(await service.verifyBackup(backup), isFalse);
+  });
 }
