@@ -194,6 +194,34 @@ class AuthRepository {
         .write(UserAccountsCompanion(email: Value(normalizedEmail)));
   }
 
+  Future<void> setAccountActive({
+    required AuthenticatedUser actor,
+    required int targetAccountId,
+    required bool isActive,
+  }) async {
+    if (actor.role != UserRole.admin) {
+      throw StateError('Only an administrator can manage user accounts.');
+    }
+    if (!isActive && actor.id == targetAccountId) {
+      throw StateError('You cannot deactivate your own signed-in account.');
+    }
+    final target = await (_database.select(_database.userAccounts)
+          ..where((row) => row.id.equals(targetAccountId)))
+        .getSingleOrNull();
+    if (target == null) {
+      throw StateError('The selected user account no longer exists.');
+    }
+    await (_database.update(_database.userAccounts)
+          ..where((row) => row.id.equals(targetAccountId)))
+        .write(
+      UserAccountsCompanion(
+        isActive: Value(isActive),
+        isSignedIn: isActive ? const Value.absent() : const Value(false),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
   Future<bool> isEmailRegistered(String email) async {
     final normalized = _normalizeEmail(email);
     if (normalized == null) return false;
