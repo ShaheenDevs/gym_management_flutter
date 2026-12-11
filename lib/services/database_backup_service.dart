@@ -258,7 +258,7 @@ class DatabaseBackupService {
         secretKey: key,
         aad: utf8.encode('$_encryptedBackupAad:${base64Encode(aad)}'),
       );
-    } on crypt.crypt.SecretBoxAuthenticationError {
+    } on crypt.SecretBoxAuthenticationError {
       throw StateError('The backup password is incorrect or the file was modified.');
     }
 
