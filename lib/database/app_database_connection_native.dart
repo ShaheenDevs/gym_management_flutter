@@ -73,8 +73,7 @@ Future<bool> applyPendingDatabaseRestoreInDirectory({
   // into place. In that case the replacement is already active; verify it
   // against the still-present marker, then finish the interrupted cleanup.
   if (!await pendingFile.exists()) {
-    if (!await pendingManifest.exists() ||
-        !await databaseFile.exists() ||
+    if (!await databaseFile.exists() ||
         await databaseFile.length() != expectedSize) {
       throw StateError(
         'A staged restore is incomplete. The current database was not changed.',
@@ -87,17 +86,22 @@ Future<bool> applyPendingDatabaseRestoreInDirectory({
         'The installed restore could not be verified. The recovery marker was preserved.',
       );
     }
-    final installedManifest =
-        jsonDecode(await pendingManifest.readAsString()) as Map<String, dynamic>;
-    if (installedManifest['format'] != 'gym-management-sqlite-backup' ||
-        installedManifest['schemaVersion'] != currentSchemaVersion ||
-        installedManifest['sha256'] != expectedHash ||
-        installedManifest['fileSizeBytes'] != expectedSize) {
-      throw StateError(
-        'The installed restore manifest is invalid. The recovery marker was preserved.',
-      );
+    // The process may also stop between deleting the manifest and marker.
+    // The marker contains the expected size/hash/schema needed to verify the
+    // installed database, so a missing manifest is safe to finalize here.
+    if (await pendingManifest.exists()) {
+      final installedManifest =
+          jsonDecode(await pendingManifest.readAsString()) as Map<String, dynamic>;
+      if (installedManifest['format'] != 'gym-management-sqlite-backup' ||
+          installedManifest['schemaVersion'] != currentSchemaVersion ||
+          installedManifest['sha256'] != expectedHash ||
+          installedManifest['fileSizeBytes'] != expectedSize) {
+        throw StateError(
+          'The installed restore manifest is invalid. The recovery marker was preserved.',
+        );
+      }
+      await pendingManifest.delete();
     }
-    await pendingManifest.delete();
     await marker.delete();
     return true;
   }
