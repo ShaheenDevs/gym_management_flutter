@@ -140,6 +140,8 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                                 ),
                                 const SizedBox(height: 28),
                                 _backupSection(context, viewModel),
+                                const SizedBox(height: 26),
+                                _securityActivitySection(context, viewModel),
                               ],
                               const SizedBox(height: 28),
                               Text(
@@ -274,6 +276,22 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
     );
   }
 
+  Widget _securityActivitySection(BuildContext context, GymSettingsViewModel viewModel) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('SECURITY ACTIVITY', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+      const SizedBox(height: 6),
+      const Text('Recent sign-ins, failed attempts, lockouts, account status changes and sign-outs. Passwords are never recorded.'),
+      Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: viewModel.isBusy ? null : viewModel.loadSecurityActivity, icon: const Icon(Icons.refresh_rounded), label: const Text('Refresh'))),
+      if (viewModel.securityActivityError != null) Text(viewModel.securityActivityError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+      if (viewModel.securityActivity.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('No security events recorded yet.'))
+      else for (final event in viewModel.securityActivity) ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(event.eventType == 'login_succeeded' ? Icons.verified_user_rounded : event.eventType == 'account_locked' ? Icons.lock_clock_rounded : (event.eventType == 'login_failed' || event.eventType == 'login_blocked') ? Icons.warning_amber_rounded : Icons.security_rounded),
+        title: Text('${event.eventType.replaceAll('_', ' ').toUpperCase()} • ${event.username}', maxLines: 2, overflow: TextOverflow.ellipsis),
+        subtitle: Text([if (event.details != null) event.details!, event.occurredAt.toLocal().toString().substring(0, 16)].join(' • ')),
+      ),
+    ]);
+  }
   Widget _backupSection(
     BuildContext context,
     GymSettingsViewModel viewModel,
