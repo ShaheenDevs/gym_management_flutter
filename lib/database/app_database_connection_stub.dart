@@ -5,3 +5,7 @@ LazyDatabase openDatabaseConnection() {
     'No database connection is available for this platform.',
   );
 }
+
+Future<bool> applyPendingDatabaseRestore({
+  required int currentSchemaVersion,
+}) async => false;
