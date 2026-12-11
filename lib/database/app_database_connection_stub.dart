@@ -9,3 +9,5 @@ LazyDatabase openDatabaseConnection() {
 Future<bool> applyPendingDatabaseRestore({
   required int currentSchemaVersion,
 }) async => false;
+
+bool validateDatabaseBackup(String path, int expectedSchemaVersion) => false;
