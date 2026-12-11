@@ -57,7 +57,7 @@ class AuthRepository {
       throw ArgumentError('This email is already assigned to another account.');
     }
     final salt = _createSalt();
-    final hash = await Isolate.run(() => _derivePasswordHash(password, salt));
+    final hash = await _derivePasswordHashInBackground(password, salt);
     final id = await _database
         .into(_database.userAccounts)
         .insert(
@@ -119,7 +119,7 @@ class AuthRepository {
       throw ArgumentError('This email is already assigned to another account.');
     }
     final salt = _createSalt();
-    final hash = await Isolate.run(() => _derivePasswordHash(password, salt));
+    final hash = await _derivePasswordHashInBackground(password, salt);
     await _database
         .into(_database.userAccounts)
         .insert(
@@ -149,7 +149,7 @@ class AuthRepository {
     if (account == null) return null;
 
     final salt = account.passwordSalt;
-    final candidate = await Isolate.run(() => _derivePasswordHash(password, salt));
+    final candidate = await _derivePasswordHashInBackground(password, salt);
     if (!_constantTimeEquals(candidate, account.passwordHash)) return null;
 
     await _database.transaction(() async {
@@ -268,6 +268,10 @@ class AuthRepository {
     }
     return difference == 0;
   }
+}
+
+Future<String> _derivePasswordHashInBackground(String password, String salt) {
+  return Isolate.run(() => _derivePasswordHash(password, salt));
 }
 
 String _derivePasswordHash(String password, String salt) {
