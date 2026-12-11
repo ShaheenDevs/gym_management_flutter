@@ -81,7 +81,8 @@ class AuthGateView extends StackedView<AuthGateViewModel> {
                                                 'This account controls gym settings '
                                                 'and staff access.'
                                           : 'Sign in to access your gym dashboard. '
-                                                'Your account stays signed in on this device until you sign out.',
+                                                'Your account stays signed in on this device until you sign out. '
+                                                'Five incorrect passwords temporarily lock the account for 15 minutes.',
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodyMedium
