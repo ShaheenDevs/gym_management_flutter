@@ -180,6 +180,69 @@ void main() {
     expect(currentSettings.gymName, 'Current Gym');
   });
 
+
+  test('encrypted backup export restores only with the correct password', () async {
+    await database.into(database.gymSettings).insert(
+      GymSettingsCompanion.insert(gymName: const Value('Encrypted Gym')),
+    );
+    var tick = 0;
+    final service = DatabaseBackupService(
+      database,
+      directoryProvider: () async => temporaryDirectory,
+      clock: () => DateTime.utc(2026, 12, 12, 16, 0).add(
+        Duration(seconds: tick++),
+      ),
+    );
+    final backup = await service.createBackup();
+    final encrypted = await service.createEncryptedExport(
+      backup,
+      password: 'StrongBackupPass123!',
+    );
+
+    expect(encrypted.path, endsWith('.gymbackup'));
+    final contents = await encrypted.readAsString();
+    expect(contents, contains('AES-256-GCM'));
+    expect(contents, isNot(contains('Encrypted Gym')));
+
+    await service.stageEncryptedRestore(
+      encryptedFile: encrypted,
+      password: 'StrongBackupPass123!',
+    );
+    expect(
+      await File('${temporaryDirectory.path}/pending_restore.sqlite').exists(),
+      isTrue,
+    );
+    expect(
+      await File('${temporaryDirectory.path}/pending_restore.sqlite.ready').exists(),
+      isTrue,
+    );
+  });
+
+  test('encrypted backup rejects an incorrect password', () async {
+    final service = DatabaseBackupService(
+      database,
+      directoryProvider: () async => temporaryDirectory,
+      clock: () => DateTime.utc(2026, 12, 12, 17, 0),
+    );
+    final backup = await service.createBackup();
+    final encrypted = await service.createEncryptedExport(
+      backup,
+      password: 'CorrectBackupPassword!',
+    );
+
+    await expectLater(
+      service.stageEncryptedRestore(
+        encryptedFile: encrypted,
+        password: 'WrongBackupPassword!',
+      ),
+      throwsA(isA<StateError>()),
+    );
+    expect(
+      await File('${temporaryDirectory.path}/pending_restore.sqlite').exists(),
+      isFalse,
+    );
+  });
+
   test('rejects a backup with a tampered manifest before staging', () async {
     final service = DatabaseBackupService(
       database,
