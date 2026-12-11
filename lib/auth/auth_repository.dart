@@ -397,7 +397,7 @@ class AuthRepository {
     final rows = await (_database.select(_database.securityActivityLogs)
           ..orderBy([(row) => OrderingTerm.desc(row.occurredAt),
             (row) => OrderingTerm.desc(row.id)])
-          ..limit(limit.clamp(1, 500)))
+          ..limit(limit.clamp(1, 500).toInt()))
         .get();
     return rows.map((row) => SecurityActivityEntry(
       id: row.id, username: row.username, eventType: row.eventType,
