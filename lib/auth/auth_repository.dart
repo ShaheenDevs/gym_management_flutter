@@ -154,13 +154,16 @@ class AuthRepository {
     if (account.lockedUntil != null && account.lockedUntil!.isAfter(now)) {
       return null;
     }
-    if (account.lockedUntil != null || account.failedLoginAttempts > 0) {
+    if (account.lockedUntil != null) {
+      // An expired lockout starts a fresh attempt window. Do not reset
+      // ordinary failed attempts before every retry, or the threshold
+      // could never be reached.
       await (_database.update(_database.userAccounts)
             ..where((row) => row.id.equals(account.id)))
           .write(
-        UserAccountsCompanion(
-          failedLoginAttempts: const Value(0),
-          lockedUntil: const Value(null),
+        const UserAccountsCompanion(
+          failedLoginAttempts: Value(0),
+          lockedUntil: Value(null),
         ),
       );
     }
