@@ -63,11 +63,14 @@ class StartupView extends StackedView<StartupViewModel> {
                                   const SizedBox(height: 9),
                                   Text(
                                     'Your gym, managed offline.',
-                                    style: theme.textTheme.headlineSmall?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                      height: 1.12,
-                                      color: isDark ? Colors.white : AppTheme.ink,
-                                    ),
+                                    style: theme.textTheme.headlineSmall
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                          height: 1.12,
+                                          color: isDark
+                                              ? Colors.white
+                                              : AppTheme.ink,
+                                        ),
                                   ),
                                 ],
                               ),
@@ -82,9 +85,7 @@ class StartupView extends StackedView<StartupViewModel> {
                           'membership, attendance, and finance modules. '
                           'Core business data will be stored locally on this device.',
                           style: theme.textTheme.bodyLarge?.copyWith(
-                            color: isDark
-                                ? Colors.white70
-                                : AppTheme.mutedInk,
+                            color: isDark ? Colors.white70 : AppTheme.mutedInk,
                             height: 1.55,
                           ),
                         ),
@@ -99,9 +100,7 @@ class StartupView extends StackedView<StartupViewModel> {
                         Text(
                           'APPLICATION FOUNDATION',
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: isDark
-                                ? Colors.white60
-                                : AppTheme.mutedInk,
+                            color: isDark ? Colors.white60 : AppTheme.mutedInk,
                             letterSpacing: 1.35,
                             fontWeight: FontWeight.w700,
                           ),
@@ -150,8 +149,7 @@ class StartupView extends StackedView<StartupViewModel> {
   }
 
   @override
-  StartupViewModel viewModelBuilder(BuildContext context) =>
-      StartupViewModel();
+  StartupViewModel viewModelBuilder(BuildContext context) => StartupViewModel();
 }
 
 class _GradientBackdrop extends StatelessWidget {
@@ -333,16 +331,16 @@ class _StatusTile extends StatelessWidget {
                 Text(
                   title,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white : AppTheme.ink,
-                      ),
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white : AppTheme.ink,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   subtitle,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: isDark ? Colors.white60 : AppTheme.mutedInk,
-                      ),
+                    color: isDark ? Colors.white60 : AppTheme.mutedInk,
+                  ),
                 ),
               ],
             ),

@@ -8,8 +8,8 @@ import 'package:stacked/stacked.dart';
 
 class BusinessViewModel extends BaseViewModel {
   BusinessViewModel()
-      : _database = locator<AppDatabase>(),
-        _session = locator<AuthSessionService>() {
+    : _database = locator<AppDatabase>(),
+      _session = locator<AuthSessionService>() {
     _repository = BusinessRepository(_database);
   }
 
@@ -29,13 +29,19 @@ class BusinessViewModel extends BaseViewModel {
   String? successMessage;
   DateTime selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
 
-  String get monthLabel => _monthNames[selectedMonth.month - 1] + ' ${selectedMonth.year}';
+  String get monthLabel =>
+      _monthNames[selectedMonth.month - 1] + ' ${selectedMonth.year}';
   DateTime get defaultEntryDate {
     final now = DateTime.now();
-    final lastDay = DateTime(selectedMonth.year, selectedMonth.month + 1, 0).day;
+    final lastDay = DateTime(
+      selectedMonth.year,
+      selectedMonth.month + 1,
+      0,
+    ).day;
     final day = now.day > lastDay ? lastDay : now.day;
     return DateTime(selectedMonth.year, selectedMonth.month, day);
   }
+
   bool get canAdvanceMonth {
     final now = DateTime.now();
     return selectedMonth.year < now.year ||
@@ -43,8 +49,18 @@ class BusinessViewModel extends BaseViewModel {
   }
 
   static const _monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
 
   Future<void> changeMonth(int offset) async {
@@ -58,8 +74,7 @@ class BusinessViewModel extends BaseViewModel {
 
   bool get canManageFinance =>
       _session.can(AppPermission.manageBusinessFinance);
-  bool get canManageInventory =>
-      _session.can(AppPermission.manageInventory);
+  bool get canManageInventory => _session.can(AppPermission.manageInventory);
 
   Future<void> initialise() async {
     if (!canManageFinance && !canManageInventory) {
@@ -132,17 +147,23 @@ class BusinessViewModel extends BaseViewModel {
     String? notes,
   }) async {
     _requireFinancePermission();
-    await _repository.addRecurringExpenseTemplate(RecurringExpenseTemplatesCompanion.insert(
-      title: title.trim(),
-      amountMinorUnits: amountMinorUnits,
-      frequency: frequency,
-      nextDueAt: nextDueAt,
-      dayOfMonth: Value(nextDueAt.day),
-      categoryId: Value.absentIfNull(categoryId),
-      paymentMethod: Value(paymentMethod),
-      vendor: Value.absentIfNull(vendor?.trim().isEmpty == true ? null : vendor?.trim()),
-      notes: Value.absentIfNull(notes?.trim().isEmpty == true ? null : notes?.trim()),
-    ));
+    await _repository.addRecurringExpenseTemplate(
+      RecurringExpenseTemplatesCompanion.insert(
+        title: title.trim(),
+        amountMinorUnits: amountMinorUnits,
+        frequency: frequency,
+        nextDueAt: nextDueAt,
+        dayOfMonth: Value(nextDueAt.day),
+        categoryId: Value.absentIfNull(categoryId),
+        paymentMethod: Value(paymentMethod),
+        vendor: Value.absentIfNull(
+          vendor?.trim().isEmpty == true ? null : vendor?.trim(),
+        ),
+        notes: Value.absentIfNull(
+          notes?.trim().isEmpty == true ? null : notes?.trim(),
+        ),
+      ),
+    );
     successMessage = 'Recurring expense schedule created.';
     await initialise();
   }
@@ -163,19 +184,23 @@ class BusinessViewModel extends BaseViewModel {
     DateTime? spentAt,
   }) async {
     _requireFinancePermission();
-    await _repository.addExpense(ExpensesCompanion.insert(
-      title: title.trim(),
-      amountMinorUnits: amountMinorUnits,
-      categoryId: categoryId == null ? const Value.absent() : Value(categoryId),
-      paymentMethod: Value(paymentMethod),
-      vendor: vendor == null || vendor.trim().isEmpty
-          ? const Value.absent()
-          : Value(vendor.trim()),
-      notes: notes == null || notes.trim().isEmpty
-          ? const Value.absent()
-          : Value(notes.trim()),
-      spentAt: spentAt == null ? const Value.absent() : Value(spentAt),
-    ));
+    await _repository.addExpense(
+      ExpensesCompanion.insert(
+        title: title.trim(),
+        amountMinorUnits: amountMinorUnits,
+        categoryId: categoryId == null
+            ? const Value.absent()
+            : Value(categoryId),
+        paymentMethod: Value(paymentMethod),
+        vendor: vendor == null || vendor.trim().isEmpty
+            ? const Value.absent()
+            : Value(vendor.trim()),
+        notes: notes == null || notes.trim().isEmpty
+            ? const Value.absent()
+            : Value(notes.trim()),
+        spentAt: spentAt == null ? const Value.absent() : Value(spentAt),
+      ),
+    );
     successMessage = 'Expense saved.';
     await initialise();
   }
@@ -190,19 +215,23 @@ class BusinessViewModel extends BaseViewModel {
     DateTime? receivedAt,
   }) async {
     _requireFinancePermission();
-    await _repository.addIncome(IncomeEntriesCompanion.insert(
-      title: title.trim(),
-      incomeType: Value(incomeType),
-      amountMinorUnits: amountMinorUnits,
-      paymentMethod: Value(paymentMethod),
-      reference: reference == null || reference.trim().isEmpty
-          ? const Value.absent()
-          : Value(reference.trim()),
-      notes: notes == null || notes.trim().isEmpty
-          ? const Value.absent()
-          : Value(notes.trim()),
-      receivedAt: receivedAt == null ? const Value.absent() : Value(receivedAt),
-    ));
+    await _repository.addIncome(
+      IncomeEntriesCompanion.insert(
+        title: title.trim(),
+        incomeType: Value(incomeType),
+        amountMinorUnits: amountMinorUnits,
+        paymentMethod: Value(paymentMethod),
+        reference: reference == null || reference.trim().isEmpty
+            ? const Value.absent()
+            : Value(reference.trim()),
+        notes: notes == null || notes.trim().isEmpty
+            ? const Value.absent()
+            : Value(notes.trim()),
+        receivedAt: receivedAt == null
+            ? const Value.absent()
+            : Value(receivedAt),
+      ),
+    );
     successMessage = 'Income saved.';
     await initialise();
   }
@@ -216,14 +245,16 @@ class BusinessViewModel extends BaseViewModel {
     required int sellingMinorUnits,
   }) async {
     _requireInventoryPermission();
-    await _repository.addInventoryItem(InventoryItemsCompanion.insert(
-      name: name.trim(),
-      unit: Value(unit.trim().isEmpty ? 'pcs' : unit.trim()),
-      quantity: Value(quantity),
-      reorderLevel: Value(reorderLevel),
-      costPerUnitMinorUnits: Value(costMinorUnits),
-      sellingPriceMinorUnits: Value(sellingMinorUnits),
-    ));
+    await _repository.addInventoryItem(
+      InventoryItemsCompanion.insert(
+        name: name.trim(),
+        unit: Value(unit.trim().isEmpty ? 'pcs' : unit.trim()),
+        quantity: Value(quantity),
+        reorderLevel: Value(reorderLevel),
+        costPerUnitMinorUnits: Value(costMinorUnits),
+        sellingPriceMinorUnits: Value(sellingMinorUnits),
+      ),
+    );
     successMessage = 'Inventory item created.';
     await initialise();
   }

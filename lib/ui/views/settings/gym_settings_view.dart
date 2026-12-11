@@ -19,8 +19,10 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('Gym Settings',
-            style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text(
+          'Gym Settings',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
       ),
       body: Stack(
         children: [
@@ -53,9 +55,7 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                             children: [
                               Text(
                                 'BUSINESS PROFILE',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelLarge
+                                style: Theme.of(context).textTheme.labelLarge
                                     ?.copyWith(
                                       color: dark
                                           ? Colors.white70
@@ -117,8 +117,9 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                               SizedBox(
                                 width: double.infinity,
                                 child: FilledButton.icon(
-                                  onPressed:
-                                      viewModel.isBusy ? null : viewModel.save,
+                                  onPressed: viewModel.isBusy
+                                      ? null
+                                      : viewModel.save,
                                   icon: viewModel.isBusy
                                       ? const SizedBox(
                                           width: 18,
@@ -163,14 +164,11 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
         textCapitalization: label == 'Currency code (e.g. PKR)'
             ? TextCapitalization.characters
             : TextCapitalization.sentences,
-        decoration: InputDecoration(
-          labelText: label,
-          prefixIcon: Icon(icon),
-        ),
+        decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
         validator: required
             ? (value) => value == null || value.trim().isEmpty
-                ? 'This field is required'
-                : null
+                  ? 'This field is required'
+                  : null
             : null,
       ),
     );
@@ -200,7 +198,11 @@ class _SettingsBackdrop extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: dark
-                ? const [Color(0xFF211D3B), Color(0xFF332442), Color(0xFF202D4C)]
+                ? const [
+                    Color(0xFF211D3B),
+                    Color(0xFF332442),
+                    Color(0xFF202D4C),
+                  ]
                 : const [
                     Color(0xFFD9D2FF),
                     Color(0xFFF4D5F0),

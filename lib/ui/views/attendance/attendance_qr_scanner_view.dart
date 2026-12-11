@@ -5,7 +5,8 @@ class AttendanceQrScannerView extends StatefulWidget {
   const AttendanceQrScannerView({super.key});
 
   @override
-  State<AttendanceQrScannerView> createState() => _AttendanceQrScannerViewState();
+  State<AttendanceQrScannerView> createState() =>
+      _AttendanceQrScannerViewState();
 }
 
 class _AttendanceQrScannerViewState extends State<AttendanceQrScannerView> {

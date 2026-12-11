@@ -8,8 +8,9 @@ class GymSettingsRepository {
   final AppDatabase _database;
 
   Future<GymSetting?> getSettings() async {
-    return (_database.select(_database.gymSettings)..limit(1))
-        .getSingleOrNull();
+    return (_database.select(
+      _database.gymSettings,
+    )..limit(1)).getSingleOrNull();
   }
 
   Future<void> saveSettings({
@@ -32,9 +33,9 @@ class GymSettingsRepository {
     if (existing == null) {
       await _database.into(_database.gymSettings).insert(values);
     } else {
-      await (_database.update(_database.gymSettings)
-            ..where((table) => table.id.equals(existing.id)))
-          .write(values);
+      await (_database.update(
+        _database.gymSettings,
+      )..where((table) => table.id.equals(existing.id))).write(values);
     }
   }
 }

@@ -20,12 +20,15 @@ class MembersView extends StackedView<MembersViewModel> {
     Widget? child,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final canManage = locator<AuthSessionService>()
-        .can(AppPermission.manageMembers);
+    final canManage = locator<AuthSessionService>().can(
+      AppPermission.manageMembers,
+    );
 
     if (!canManage) {
       return const Scaffold(
-        body: Center(child: Text('You do not have permission to manage members.')),
+        body: Center(
+          child: Text('You do not have permission to manage members.'),
+        ),
       );
     }
 
@@ -51,8 +54,16 @@ class MembersView extends StackedView<MembersViewModel> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: isDark
-                ? const [Color(0xFF211D3B), Color(0xFF332442), Color(0xFF202D4C)]
-                : const [Color(0xFFD9D2FF), Color(0xFFF4D5F0), Color(0xFFD5E3FF)],
+                ? const [
+                    Color(0xFF211D3B),
+                    Color(0xFF332442),
+                    Color(0xFF202D4C),
+                  ]
+                : const [
+                    Color(0xFFD9D2FF),
+                    Color(0xFFF4D5F0),
+                    Color(0xFFD5E3FF),
+                  ],
           ),
         ),
         child: SafeArea(
@@ -80,9 +91,18 @@ class MembersView extends StackedView<MembersViewModel> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                 child: SegmentedButton<MemberStatusFilter>(
                   segments: const [
-                    ButtonSegment(value: MemberStatusFilter.active, label: Text('Active')),
-                    ButtonSegment(value: MemberStatusFilter.archived, label: Text('Archived')),
-                    ButtonSegment(value: MemberStatusFilter.all, label: Text('All')),
+                    ButtonSegment(
+                      value: MemberStatusFilter.active,
+                      label: Text('Active'),
+                    ),
+                    ButtonSegment(
+                      value: MemberStatusFilter.archived,
+                      label: Text('Archived'),
+                    ),
+                    ButtonSegment(
+                      value: MemberStatusFilter.all,
+                      label: Text('All'),
+                    ),
                   ],
                   selected: {viewModel.statusFilter},
                   onSelectionChanged: (selection) =>
@@ -93,123 +113,118 @@ class MembersView extends StackedView<MembersViewModel> {
                 child: viewModel.isBusy && viewModel.members.isEmpty
                     ? const Center(child: CircularProgressIndicator())
                     : viewModel.errorMessage != null
-                        ? Center(child: Text(viewModel.errorMessage!))
-                        : viewModel.members.isEmpty
-                            ? const _EmptyMembers()
-                            : ListView.separated(
-                                padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
-                                itemCount: viewModel.members.length,
-                                separatorBuilder: (_, __) =>
-                                    const SizedBox(height: 10),
-                                itemBuilder: (context, index) {
-                                  final member = viewModel.members[index];
-                                  return Card(
-                                    elevation: 0,
-                                    color: isDark
-                                        ? const Color(0xFF302B49)
-                                            .withValues(alpha: 0.82)
-                                        : Colors.white.withValues(alpha: 0.78),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(20),
-                                      side: BorderSide(
-                                        color: Colors.white.withValues(
-                                          alpha: isDark ? 0.12 : 0.75,
+                    ? Center(child: Text(viewModel.errorMessage!))
+                    : viewModel.members.isEmpty
+                    ? const _EmptyMembers()
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                        itemCount: viewModel.members.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final member = viewModel.members[index];
+                          return Card(
+                            elevation: 0,
+                            color: isDark
+                                ? const Color(
+                                    0xFF302B49,
+                                  ).withValues(alpha: 0.82)
+                                : Colors.white.withValues(alpha: 0.78),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                              side: BorderSide(
+                                color: Colors.white.withValues(
+                                  alpha: isDark ? 0.12 : 0.75,
+                                ),
+                              ),
+                            ),
+                            child: ListTile(
+                              onTap: () => _showMemberProfile(
+                                context,
+                                viewModel,
+                                member,
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              leading: CircleAvatar(
+                                backgroundColor: AppTheme.lavender.withValues(
+                                  alpha: 0.25,
+                                ),
+                                child: Text(
+                                  member.fullName.isEmpty
+                                      ? '?'
+                                      : member.fullName[0].toUpperCase(),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              title: Text(
+                                member.fullName,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${member.memberCode} • ${member.phone}\n${member.gender ?? 'Gender not set'} • ${member.dateOfBirth == null ? 'DOB not set' : '${member.dateOfBirth!.day}/${member.dateOfBirth!.month}/${member.dateOfBirth!.year}'}\n${member.status.toUpperCase()}',
+                              ),
+                              isThreeLine: true,
+                              trailing: PopupMenuButton<String>(
+                                onSelected: (value) async {
+                                  if (value == 'edit') {
+                                    await _showMemberDialog(
+                                      context,
+                                      viewModel,
+                                      member: member,
+                                    );
+                                  } else if (value == 'archive') {
+                                    final confirmed = await showDialog<bool>(
+                                      context: context,
+                                      builder: (dialogContext) => AlertDialog(
+                                        title: const Text('Archive member?'),
+                                        content: Text(
+                                          'Archive ${member.fullName}? '
+                                          'Their history will remain stored.',
                                         ),
-                                      ),
-                                    ),
-                                    child: ListTile(
-                                      onTap: () => _showMemberProfile(
-                                        context,
-                                        viewModel,
-                                        member,
-                                      ),
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 8,
-                                      ),
-                                      leading: CircleAvatar(
-                                        backgroundColor:
-                                            AppTheme.lavender.withValues(alpha: 0.25),
-                                        child: Text(
-                                          member.fullName.isEmpty
-                                              ? '?'
-                                              : member.fullName[0].toUpperCase(),
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w800,
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(
+                                              dialogContext,
+                                              false,
+                                            ),
+                                            child: const Text('Cancel'),
                                           ),
-                                        ),
-                                      ),
-                                      title: Text(
-                                        member.fullName,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      subtitle: Text(
-                                        '${member.memberCode} • ${member.phone}\n${member.gender ?? 'Gender not set'} • ${member.dateOfBirth == null ? 'DOB not set' : '${member.dateOfBirth!.day}/${member.dateOfBirth!.month}/${member.dateOfBirth!.year}'}\n${member.status.toUpperCase()}',
-                                      ),
-                                      isThreeLine: true,
-                                      trailing: PopupMenuButton<String>(
-                                        onSelected: (value) async {
-                                          if (value == 'edit') {
-                                            await _showMemberDialog(
-                                              context,
-                                              viewModel,
-                                              member: member,
-                                            );
-                                          } else if (value == 'archive') {
-                                            final confirmed =
-                                                await showDialog<bool>(
-                                              context: context,
-                                              builder: (dialogContext) =>
-                                                  AlertDialog(
-                                                title: const Text('Archive member?'),
-                                                content: Text(
-                                                  'Archive ${member.fullName}? '
-                                                  'Their history will remain stored.',
-                                                ),
-                                                actions: [
-                                                  TextButton(
-                                                    onPressed: () =>
-                                                        Navigator.pop(
-                                                      dialogContext,
-                                                      false,
-                                                    ),
-                                                    child: const Text('Cancel'),
-                                                  ),
-                                                  FilledButton(
-                                                    onPressed: () =>
-                                                        Navigator.pop(
-                                                      dialogContext,
-                                                      true,
-                                                    ),
-                                                    child: const Text('Archive'),
-                                                  ),
-                                                ],
-                                              ),
-                                            );
-                                            if (confirmed == true) {
-                                              await viewModel
-                                                  .archiveMember(member.id);
-                                            }
-                                          }
-                                        },
-                                        itemBuilder: (_) => const [
-                                          PopupMenuItem(
-                                            value: 'edit',
-                                            child: Text('Edit member'),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'archive',
-                                            child: Text('Archive member'),
+                                          FilledButton(
+                                            onPressed: () => Navigator.pop(
+                                              dialogContext,
+                                              true,
+                                            ),
+                                            child: const Text('Archive'),
                                           ),
                                         ],
                                       ),
-                                    ),
-                                  );
+                                    );
+                                    if (confirmed == true) {
+                                      await viewModel.archiveMember(member.id);
+                                    }
+                                  }
                                 },
+                                itemBuilder: (_) => const [
+                                  PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text('Edit member'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'archive',
+                                    child: Text('Archive member'),
+                                  ),
+                                ],
                               ),
+                            ),
+                          );
+                        },
+                      ),
               ),
             ],
           ),
@@ -236,74 +251,110 @@ class MembersView extends StackedView<MembersViewModel> {
               child: snapshot.connectionState != ConnectionState.done
                   ? const Center(child: CircularProgressIndicator())
                   : snapshot.hasError
-                      ? const Text('Member history could not be loaded.')
-                      : SingleChildScrollView(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Center(
-                                child: Column(
-                                  children: [
-                                    QrImageView(
-                                      data: member.memberCode,
-                                      version: QrVersions.auto,
-                                      size: 180,
-                                      backgroundColor: Colors.white,
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      member.memberCode,
-                                      style: const TextStyle(fontWeight: FontWeight.w800),
-                                    ),
-                                    const SizedBox(height: 12),
-                                  ],
+                  ? const Text('Member history could not be loaded.')
+                  : SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Center(
+                            child: Column(
+                              children: [
+                                QrImageView(
+                                  data: member.memberCode,
+                                  version: QrVersions.auto,
+                                  size: 180,
+                                  backgroundColor: Colors.white,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  member.memberCode,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                            ),
+                          ),
+                          Text('Member code: ${member.memberCode}'),
+                          Text('Status: ${member.status.toUpperCase()}'),
+                          Text('Phone: ${member.phone}'),
+                          Text('Email: ${member.email ?? 'Not set'}'),
+                          Text('Address: ${member.address ?? 'Not set'}'),
+                          Text('Gender: ${member.gender ?? 'Not set'}'),
+                          Text(
+                            'Date of birth: ${member.dateOfBirth?.toLocal().toString().split(' ').first ?? 'Not set'}',
+                          ),
+                          Text(
+                            'Emergency contact: ${member.emergencyContactName ?? 'Not set'}',
+                          ),
+                          Text(
+                            'Emergency phone: ${member.emergencyContactPhone ?? 'Not set'}',
+                          ),
+                          Text(
+                            'Registered: ${member.registrationDate.toLocal().toString().split(' ').first}',
+                          ),
+                          Text('Notes: ${member.notes ?? 'None'}'),
+                          const Divider(height: 28),
+                          Text(
+                            'Subscriptions (${history!.subscriptions.length})',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          if (history.subscriptions.isEmpty)
+                            const Text('No subscription records yet.')
+                          else
+                            ...history.subscriptions.map(
+                              (item) => ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  'Subscription #${item.id} • ${item.status}',
+                                ),
+                                subtitle: Text(
+                                  '${item.startDate.toLocal().toString().split(' ').first} – ${item.endDate.toLocal().toString().split(' ').first}',
                                 ),
                               ),
-                              Text('Member code: ${member.memberCode}'),
-                              Text('Status: ${member.status.toUpperCase()}'),
-                              Text('Phone: ${member.phone}'),
-                              Text('Email: ${member.email ?? 'Not set'}'),
-                              Text('Address: ${member.address ?? 'Not set'}'),
-                              Text('Gender: ${member.gender ?? 'Not set'}'),
-                              Text('Date of birth: ${member.dateOfBirth?.toLocal().toString().split(' ').first ?? 'Not set'}'),
-                              Text('Emergency contact: ${member.emergencyContactName ?? 'Not set'}'),
-                              Text('Emergency phone: ${member.emergencyContactPhone ?? 'Not set'}'),
-                              Text('Registered: ${member.registrationDate.toLocal().toString().split(' ').first}'),
-                              Text('Notes: ${member.notes ?? 'None'}'),
-                              const Divider(height: 28),
-                              Text('Subscriptions (${history!.subscriptions.length})',
-                                  style: const TextStyle(fontWeight: FontWeight.bold)),
-                              if (history.subscriptions.isEmpty)
-                                const Text('No subscription records yet.')
-                              else
-                                ...history.subscriptions.map((item) => ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: Text('Subscription #${item.id} • ${item.status}'),
-                                  subtitle: Text('${item.startDate.toLocal().toString().split(' ').first} – ${item.endDate.toLocal().toString().split(' ').first}'),
-                                )),
-                              Text('Payments (${history.payments.length})',
-                                  style: const TextStyle(fontWeight: FontWeight.bold)),
-                              if (history.payments.isEmpty)
-                                const Text('No payment records yet.')
-                              else
-                                ...history.payments.map((item) => ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: Text('Payment #${item.id} • ${item.status}'),
-                                  subtitle: Text('${item.amountMinorUnits} minor units • ${item.paymentMethod} • ${item.paidAt.toLocal().toString().split(' ').first}'),
-                                )),
-                              Text('Attendance (${history.attendance.length})',
-                                  style: const TextStyle(fontWeight: FontWeight.bold)),
-                              if (history.attendance.isEmpty)
-                                const Text('No attendance records yet.')
-                              else
-                                ...history.attendance.map((item) => ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: Text('Check-in • ${item.checkInAt.toLocal()}'),
-                                  subtitle: Text(item.checkOutAt == null ? 'Not checked out' : 'Check-out • ${item.checkOutAt!.toLocal()}'),
-                                )),
-                            ],
+                            ),
+                          Text(
+                            'Payments (${history.payments.length})',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                        ),
+                          if (history.payments.isEmpty)
+                            const Text('No payment records yet.')
+                          else
+                            ...history.payments.map(
+                              (item) => ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  'Payment #${item.id} • ${item.status}',
+                                ),
+                                subtitle: Text(
+                                  '${item.amountMinorUnits} minor units • ${item.paymentMethod} • ${item.paidAt.toLocal().toString().split(' ').first}',
+                                ),
+                              ),
+                            ),
+                          Text(
+                            'Attendance (${history.attendance.length})',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          if (history.attendance.isEmpty)
+                            const Text('No attendance records yet.')
+                          else
+                            ...history.attendance.map(
+                              (item) => ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  'Check-in • ${item.checkInAt.toLocal()}',
+                                ),
+                                subtitle: Text(
+                                  item.checkOutAt == null
+                                      ? 'Not checked out'
+                                      : 'Check-out • ${item.checkOutAt!.toLocal()}',
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
             ),
             actions: [
               TextButton(
@@ -324,10 +375,7 @@ class MembersView extends StackedView<MembersViewModel> {
   }) async {
     final result = await showDialog<bool>(
       context: context,
-      builder: (_) => _MemberFormDialog(
-        viewModel: viewModel,
-        member: member,
-      ),
+      builder: (_) => _MemberFormDialog(viewModel: viewModel, member: member),
     );
     if (result == true) {
       await viewModel.initialise();
@@ -335,8 +383,7 @@ class MembersView extends StackedView<MembersViewModel> {
   }
 
   @override
-  MembersViewModel viewModelBuilder(BuildContext context) =>
-      MembersViewModel();
+  MembersViewModel viewModelBuilder(BuildContext context) => MembersViewModel();
 
   @override
   void onViewModelReady(MembersViewModel viewModel) {
@@ -372,10 +419,7 @@ class _EmptyMembers extends StatelessWidget {
 }
 
 class _MemberFormDialog extends StatefulWidget {
-  const _MemberFormDialog({
-    required this.viewModel,
-    this.member,
-  });
+  const _MemberFormDialog({required this.viewModel, this.member});
 
   final MembersViewModel viewModel;
   final Member? member;
@@ -405,8 +449,12 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     _phone = TextEditingController(text: member?.phone ?? '');
     _email = TextEditingController(text: member?.email ?? '');
     _address = TextEditingController(text: member?.address ?? '');
-    _emergencyName = TextEditingController(text: member?.emergencyContactName ?? '');
-    _emergencyPhone = TextEditingController(text: member?.emergencyContactPhone ?? '');
+    _emergencyName = TextEditingController(
+      text: member?.emergencyContactName ?? '',
+    );
+    _emergencyPhone = TextEditingController(
+      text: member?.emergencyContactPhone ?? '',
+    );
     _notes = TextEditingController(text: member?.notes ?? '');
     _gender = member?.gender;
     _dateOfBirth = member?.dateOfBirth;
@@ -447,7 +495,10 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
                     DropdownMenuItem(value: 'female', child: Text('Female')),
                     DropdownMenuItem(value: 'male', child: Text('Male')),
                     DropdownMenuItem(value: 'other', child: Text('Other')),
-                    DropdownMenuItem(value: 'prefer_not_to_say', child: Text('Prefer not to say')),
+                    DropdownMenuItem(
+                      value: 'prefer_not_to_say',
+                      child: Text('Prefer not to say'),
+                    ),
                   ],
                   onChanged: (value) => setState(() => _gender = value),
                 ),
@@ -455,9 +506,11 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Date of birth'),
-                  subtitle: Text(_dateOfBirth == null
-                      ? 'Not set'
-                      : '${_dateOfBirth!.day.toString().padLeft(2, '0')}/${_dateOfBirth!.month.toString().padLeft(2, '0')}/${_dateOfBirth!.year}'),
+                  subtitle: Text(
+                    _dateOfBirth == null
+                        ? 'Not set'
+                        : '${_dateOfBirth!.day.toString().padLeft(2, '0')}/${_dateOfBirth!.month.toString().padLeft(2, '0')}/${_dateOfBirth!.year}',
+                  ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -518,8 +571,8 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
         decoration: InputDecoration(labelText: label),
         validator: required
             ? (value) => value == null || value.trim().isEmpty
-                ? '$label is required'
-                : null
+                  ? '$label is required'
+                  : null
             : null,
       ),
     );

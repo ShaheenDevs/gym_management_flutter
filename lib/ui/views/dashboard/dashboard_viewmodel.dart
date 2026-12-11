@@ -5,7 +5,7 @@ import 'package:stacked/stacked.dart';
 
 class DashboardViewModel extends BaseViewModel {
   DashboardViewModel()
-      : _repository = DashboardRepository(locator<AppDatabase>());
+    : _repository = DashboardRepository(locator<AppDatabase>());
 
   final DashboardRepository _repository;
 

@@ -23,8 +23,7 @@ class StaffRepository {
     int? staffId,
     DateTime? from,
     DateTime? to,
-  }) =>
-      _dao.getSchedules(staffId: staffId, from: from, to: to);
+  }) => _dao.getSchedules(staffId: staffId, from: from, to: to);
 
   Future<int> addSchedule(StaffSchedulesCompanion schedule) =>
       _dao.insertSchedule(schedule);
@@ -39,8 +38,7 @@ class StaffRepository {
     int? staffId,
     DateTime? from,
     DateTime? to,
-  }) =>
-      _dao.getSalaryPayments(staffId: staffId, from: from, to: to);
+  }) => _dao.getSalaryPayments(staffId: staffId, from: from, to: to);
 
   Future<int> addSalaryPayment(StaffSalaryPaymentsCompanion payment) =>
       _dao.insertSalaryPayment(payment);

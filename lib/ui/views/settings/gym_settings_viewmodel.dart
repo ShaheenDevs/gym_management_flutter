@@ -8,7 +8,7 @@ import 'package:stacked/stacked.dart';
 
 class GymSettingsViewModel extends BaseViewModel {
   GymSettingsViewModel()
-      : _repository = GymSettingsRepository(locator<AppDatabase>());
+    : _repository = GymSettingsRepository(locator<AppDatabase>());
 
   final GymSettingsRepository _repository;
 

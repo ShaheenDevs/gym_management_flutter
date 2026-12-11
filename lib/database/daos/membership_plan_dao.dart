@@ -10,9 +10,9 @@ class MembershipPlanDao extends DatabaseAccessor<AppDatabase>
   MembershipPlanDao(super.db);
 
   Future<List<MembershipPlan>> getAllPlans() {
-    return (select(membershipPlans)
-          ..orderBy([(table) => OrderingTerm.asc(table.name)]))
-        .get();
+    return (select(
+      membershipPlans,
+    )..orderBy([(table) => OrderingTerm.asc(table.name)])).get();
   }
 
   Future<List<MembershipPlan>> getActivePlans() {
@@ -23,14 +23,15 @@ class MembershipPlanDao extends DatabaseAccessor<AppDatabase>
   }
 
   Stream<List<MembershipPlan>> watchAllPlans() {
-    return (select(membershipPlans)
-          ..orderBy([(table) => OrderingTerm.asc(table.name)]))
-        .watch();
+    return (select(
+      membershipPlans,
+    )..orderBy([(table) => OrderingTerm.asc(table.name)])).watch();
   }
 
   Future<MembershipPlan?> getPlanById(int id) {
-    return (select(membershipPlans)..where((table) => table.id.equals(id)))
-        .getSingleOrNull();
+    return (select(
+      membershipPlans,
+    )..where((table) => table.id.equals(id))).getSingleOrNull();
   }
 
   Future<int> insertPlan(MembershipPlansCompanion plan) {
@@ -38,14 +39,15 @@ class MembershipPlanDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<bool> updatePlan(MembershipPlan plan) {
-    return update(membershipPlans).replace(
-      plan.copyWith(updatedAt: DateTime.now()),
-    );
+    return update(
+      membershipPlans,
+    ).replace(plan.copyWith(updatedAt: DateTime.now()));
   }
 
   Future<int> setPlanActive(int id, bool isActive) {
-    return (update(membershipPlans)..where((table) => table.id.equals(id)))
-        .write(
+    return (update(
+      membershipPlans,
+    )..where((table) => table.id.equals(id))).write(
       MembershipPlansCompanion(
         isActive: Value(isActive),
         updatedAt: Value(DateTime.now()),

@@ -3,13 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_management_flutter/ui/views/startup/startup_view.dart';
 
 void main() {
-  testWidgets('startup screen keeps offline foundation content',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: StartupView(),
-      ),
-    );
+  testWidgets('startup screen keeps offline foundation content', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: StartupView()));
 
     expect(find.text('Gym Management System'), findsOneWidget);
     expect(find.text('Your gym, managed offline.'), findsOneWidget);

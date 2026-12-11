@@ -21,9 +21,9 @@ class LocalSubscriptionRepository {
     int? renewedFromSubscriptionId,
   }) async {
     return _database.transaction(() async {
-      final member = await (_database.select(_database.members)
-            ..where((t) => t.id.equals(memberId)))
-          .getSingleOrNull();
+      final member = await (_database.select(
+        _database.members,
+      )..where((t) => t.id.equals(memberId))).getSingleOrNull();
       if (member == null || member.status != 'active') {
         throw StateError('Select an active member.');
       }
@@ -34,7 +34,11 @@ class LocalSubscriptionRepository {
       if (discountMinorUnits < 0 || discountMinorUnits > plan.priceMinorUnits) {
         throw ArgumentError.value(discountMinorUnits, 'discountMinorUnits');
       }
-      final normalizedStart = DateTime(startDate.year, startDate.month, startDate.day);
+      final normalizedStart = DateTime(
+        startDate.year,
+        startDate.month,
+        startDate.day,
+      );
       final endDate = normalizedStart.add(Duration(days: plan.durationDays));
       final id = await _database.subscriptionDao.insertSubscription(
         SubscriptionsCompanion.insert(
@@ -67,19 +71,23 @@ class LocalSubscriptionRepository {
     int discountMinorUnits = 0,
     DateTime? requestedStartDate,
   }) async {
-    final previous = await _database.subscriptionDao.getSubscriptionById(subscriptionId);
+    final previous = await _database.subscriptionDao.getSubscriptionById(
+      subscriptionId,
+    );
     if (previous == null) throw StateError('Subscription not found.');
     if (previous.status == 'paused') {
       throw StateError('Resume a paused subscription before renewing it.');
     }
-    final existingRenewal =
-        await _database.subscriptionDao.getRenewalFor(previous.id);
+    final existingRenewal = await _database.subscriptionDao.getRenewalFor(
+      previous.id,
+    );
     if (existingRenewal != null) {
       throw StateError('A renewal already exists for this subscription.');
     }
     final today = DateTime.now();
     final normalizedToday = DateTime(today.year, today.month, today.day);
-    final nextStart = requestedStartDate ??
+    final nextStart =
+        requestedStartDate ??
         (previous.endDate.isAfter(normalizedToday)
             ? previous.endDate
             : normalizedToday);

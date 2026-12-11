@@ -5,8 +5,7 @@ import '../app_database.dart';
 part 'payment_dao.g.dart';
 
 @DriftAccessor(tables: [Payments, Invoices, Members, Subscriptions, Refunds])
-class PaymentDao extends DatabaseAccessor<AppDatabase>
-    with _$PaymentDaoMixin {
+class PaymentDao extends DatabaseAccessor<AppDatabase> with _$PaymentDaoMixin {
   PaymentDao(super.db);
 
   Future<List<Payment>> getAllPayments() =>
@@ -33,24 +32,27 @@ class PaymentDao extends DatabaseAccessor<AppDatabase>
   Future<int> insertPayment(PaymentsCompanion value) =>
       into(payments).insert(value);
 
-  Future<bool> receiptNumberExists(String value) async =>
-      (await (select(payments)..where((t) => t.receiptNumber.equals(value))).get()).isNotEmpty;
+  Future<bool> receiptNumberExists(String value) async => (await (select(
+    payments,
+  )..where((t) => t.receiptNumber.equals(value))).get()).isNotEmpty;
 
   Future<int> updateInvoiceStatus(int id, String status) =>
       (update(invoices)..where((t) => t.id.equals(id))).write(
         InvoicesCompanion(status: Value(status)),
       );
 
-
   Future<int> insertRefund(RefundsCompanion value) =>
       into(refunds).insert(value);
 
   Future<List<Refund>> getRefundsForPayment(int paymentId) =>
-      (select(refunds)..where((t) => t.paymentId.equals(paymentId))
-        ..orderBy([(t) => OrderingTerm.desc(t.processedAt)])).get();
+      (select(refunds)
+            ..where((t) => t.paymentId.equals(paymentId))
+            ..orderBy([(t) => OrderingTerm.desc(t.processedAt)]))
+          .get();
 
-  Future<List<Refund>> getAllRefunds() =>
-      (select(refunds)..orderBy([(t) => OrderingTerm.desc(t.processedAt)])).get();
+  Future<List<Refund>> getAllRefunds() => (select(
+    refunds,
+  )..orderBy([(t) => OrderingTerm.desc(t.processedAt)])).get();
 
   Future<int> getPaymentRefundedTotal(int paymentId) async {
     final total = refunds.amountMinorUnits.sum();
@@ -64,17 +66,22 @@ class PaymentDao extends DatabaseAccessor<AppDatabase>
     final paidTotal = payments.amountMinorUnits.sum();
     final paidQuery = selectOnly(payments)
       ..addColumns([paidTotal])
-      ..where(payments.invoiceId.equals(invoiceId) &
-          payments.status.equals('completed'));
+      ..where(
+        payments.invoiceId.equals(invoiceId) &
+            payments.status.equals('completed'),
+      );
     final grossPaid = (await paidQuery.getSingle()).read(paidTotal) ?? 0;
 
     final refundTotal = refunds.amountMinorUnits.sum();
-    final refundQuery = selectOnly(refunds).join([
-      innerJoin(payments, payments.id.equalsExp(refunds.paymentId)),
-    ])
-      ..addColumns([refundTotal])
-      ..where(payments.invoiceId.equals(invoiceId) &
-          payments.status.equals('completed'));
+    final refundQuery =
+        selectOnly(refunds).join([
+            innerJoin(payments, payments.id.equalsExp(refunds.paymentId)),
+          ])
+          ..addColumns([refundTotal])
+          ..where(
+            payments.invoiceId.equals(invoiceId) &
+                payments.status.equals('completed'),
+          );
     final refunded = (await refundQuery.getSingle()).read(refundTotal) ?? 0;
     return grossPaid - refunded;
   }

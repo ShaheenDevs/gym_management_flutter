@@ -17,9 +17,7 @@ class OperationsRepository {
   Future<int> setEquipmentStatus(int id, String status) =>
       _dao.setEquipmentStatus(id, status);
 
-  Future<List<EquipmentMaintenanceData>> getMaintenance({
-    int? equipmentId,
-  }) =>
+  Future<List<EquipmentMaintenanceData>> getMaintenance({int? equipmentId}) =>
       _dao.getMaintenance(equipmentId: equipmentId);
 
   Future<int> addMaintenance(EquipmentMaintenanceCompanion maintenance) =>
@@ -31,35 +29,28 @@ class OperationsRepository {
   Future<List<LocalNotification>> getNotifications({
     bool includeDismissed = false,
     bool unreadOnly = false,
-  }) =>
-      _dao.getNotifications(
-        includeDismissed: includeDismissed,
-        unreadOnly: unreadOnly,
-      );
+  }) => _dao.getNotifications(
+    includeDismissed: includeDismissed,
+    unreadOnly: unreadOnly,
+  );
 
   Future<int> generateSystemNotifications({
     DateTime? now,
     int lookaheadDays = 7,
   }) =>
-      _dao.generateSystemNotifications(
-        now: now,
-        lookaheadDays: lookaheadDays,
-      );
+      _dao.generateSystemNotifications(now: now, lookaheadDays: lookaheadDays);
 
   Future<int> createCustomReminder({
     required String title,
     required String message,
     required DateTime scheduledAt,
-  }) =>
-      _dao.createCustomReminder(
-        title: title,
-        message: message,
-        scheduledAt: scheduledAt,
-      );
+  }) => _dao.createCustomReminder(
+    title: title,
+    message: message,
+    scheduledAt: scheduledAt,
+  );
 
-  Future<int> markNotificationRead(int id) =>
-      _dao.markNotificationRead(id);
+  Future<int> markNotificationRead(int id) => _dao.markNotificationRead(id);
 
-  Future<int> dismissNotification(int id) =>
-      _dao.dismissNotification(id);
+  Future<int> dismissNotification(int id) => _dao.dismissNotification(id);
 }

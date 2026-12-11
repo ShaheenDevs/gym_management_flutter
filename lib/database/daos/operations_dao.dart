@@ -28,9 +28,9 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
     return query.get();
   }
 
-  Future<GymEquipmentData?> getEquipmentById(int id) =>
-      (select(gymEquipment)..where((row) => row.id.equals(id)))
-          .getSingleOrNull();
+  Future<GymEquipmentData?> getEquipmentById(int id) => (select(
+    gymEquipment,
+  )..where((row) => row.id.equals(id))).getSingleOrNull();
 
   Future<int> insertEquipment(GymEquipmentCompanion item) {
     final name = item.name.value.trim();
@@ -43,9 +43,7 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
       condition: item.condition.present ? item.condition.value : 'good',
       status: item.status.present ? item.status.value : 'active',
     );
-    return into(gymEquipment).insert(
-      item.copyWith(name: Value(name)),
-    );
+    return into(gymEquipment).insert(item.copyWith(name: Value(name)));
   }
 
   Future<bool> updateEquipment(GymEquipmentData item) {
@@ -56,12 +54,9 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
       throw StateError('Purchase cost cannot be negative.');
     }
     _validateEquipmentValues(condition: item.condition, status: item.status);
-    return update(gymEquipment).replace(
-      item.copyWith(
-        name: item.name.trim(),
-        updatedAt: DateTime.now(),
-      ),
-    );
+    return update(
+      gymEquipment,
+    ).replace(item.copyWith(name: item.name.trim(), updatedAt: DateTime.now()));
   }
 
   Future<int> setEquipmentStatus(int id, String status) {
@@ -88,9 +83,7 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
     }
   }
 
-  Future<List<EquipmentMaintenanceData>> getMaintenance({
-    int? equipmentId,
-  }) {
+  Future<List<EquipmentMaintenanceData>> getMaintenance({int? equipmentId}) {
     final query = select(equipmentMaintenance);
     if (equipmentId != null) {
       query.where((row) => row.equipmentId.equals(equipmentId));
@@ -109,7 +102,8 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
         maintenance.description.value.trim().isEmpty) {
       throw StateError('Maintenance type and description are required.');
     }
-    if (maintenance.costMinorUnits.present && maintenance.costMinorUnits.value < 0) {
+    if (maintenance.costMinorUnits.present &&
+        maintenance.costMinorUnits.value < 0) {
       throw StateError('Maintenance cost cannot be negative.');
     }
     final equipment = await getEquipmentById(maintenance.equipmentId.value);
@@ -118,7 +112,10 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
     }
     return transaction(() async {
       final id = await into(equipmentMaintenance).insert(maintenance);
-      if ((maintenance.status.present ? maintenance.status.value : 'scheduled') == 'in_progress') {
+      if ((maintenance.status.present
+              ? maintenance.status.value
+              : 'scheduled') ==
+          'in_progress') {
         await setEquipmentStatus(equipment.id, 'maintenance');
       }
       return id;
@@ -126,18 +123,23 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<int> setMaintenanceStatus(int id, String status) async {
-    if (!const {'scheduled', 'in_progress', 'completed', 'cancelled'}
-        .contains(status)) {
+    if (!const {
+      'scheduled',
+      'in_progress',
+      'completed',
+      'cancelled',
+    }.contains(status)) {
       throw StateError('Invalid maintenance status.');
     }
-    final record = await (select(equipmentMaintenance)
-          ..where((row) => row.id.equals(id)))
-        .getSingleOrNull();
+    final record = await (select(
+      equipmentMaintenance,
+    )..where((row) => row.id.equals(id))).getSingleOrNull();
     if (record == null) throw StateError('Maintenance record was not found.');
     return transaction(() async {
-      final changed = await (update(equipmentMaintenance)
-            ..where((row) => row.id.equals(id)))
-          .write(EquipmentMaintenanceCompanion(status: Value(status)));
+      final changed =
+          await (update(equipmentMaintenance)
+                ..where((row) => row.id.equals(id)))
+              .write(EquipmentMaintenanceCompanion(status: Value(status)));
       final equipment = await getEquipmentById(record.equipmentId);
       if (equipment != null && equipment.status != 'retired') {
         if (status == 'in_progress') {
@@ -145,12 +147,14 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
         } else {
           // Leaving in_progress (including reverting to scheduled) releases
           // the equipment only when no other maintenance job is active.
-          final otherActive = await (select(equipmentMaintenance)
-                ..where((row) =>
-                    row.equipmentId.equals(equipment.id) &
-                    row.id.equals(id).not() &
-                    row.status.equals('in_progress')))
-              .get();
+          final otherActive =
+              await (select(equipmentMaintenance)..where(
+                    (row) =>
+                        row.equipmentId.equals(equipment.id) &
+                        row.id.equals(id).not() &
+                        row.status.equals('in_progress'),
+                  ))
+                  .get();
           if (otherActive.isEmpty) {
             await setEquipmentStatus(equipment.id, 'active');
           }
@@ -228,14 +232,18 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
     var created = 0;
 
     return transaction(() async {
-      final subscriptionsDue = await (select(subscriptions).join([
-        innerJoin(members, members.id.equalsExp(subscriptions.memberId)),
-      ])..where(
-          subscriptions.status.equals('active') &
-          subscriptions.endDate.isBiggerOrEqualValue(windowStart) &
-          subscriptions.endDate.isSmallerOrEqualValue(horizon),
-        ))
-          .get();
+      final subscriptionsDue =
+          await (select(subscriptions).join([
+                innerJoin(
+                  members,
+                  members.id.equalsExp(subscriptions.memberId),
+                ),
+              ])..where(
+                subscriptions.status.equals('active') &
+                    subscriptions.endDate.isBiggerOrEqualValue(windowStart) &
+                    subscriptions.endDate.isSmallerOrEqualValue(horizon),
+              ))
+              .get();
       for (final row in subscriptionsDue) {
         final subscription = row.readTable(subscriptions);
         final member = row.readTable(members);
@@ -244,21 +252,23 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
           uniqueKey: 'subscription:${subscription.id}:$date',
           type: 'membership_expiry',
           title: 'Membership expiring',
-          message: '${member.fullName} — membership ends on ${_displayDate(subscription.endDate)}.',
+          message:
+              '${member.fullName} — membership ends on ${_displayDate(subscription.endDate)}.',
           scheduledAt: subscription.endDate,
           entityType: 'subscription',
           entityId: subscription.id,
         );
       }
 
-      final invoicesDue = await (select(invoices).join([
-        innerJoin(members, members.id.equalsExp(invoices.memberId)),
-      ])..where(
-          invoices.status.isNotIn(['paid', 'cancelled']) &
-          invoices.dueAt.isNotNull() &
-          invoices.dueAt.isSmallerOrEqualValue(horizon),
-        ))
-          .get();
+      final invoicesDue =
+          await (select(invoices).join([
+                innerJoin(members, members.id.equalsExp(invoices.memberId)),
+              ])..where(
+                invoices.status.isNotIn(['paid', 'cancelled']) &
+                    invoices.dueAt.isNotNull() &
+                    invoices.dueAt.isSmallerOrEqualValue(horizon),
+              ))
+              .get();
       for (final row in invoicesDue) {
         final invoice = row.readTable(invoices);
         final member = row.readTable(members);
@@ -267,17 +277,20 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
           uniqueKey: 'invoice:${invoice.id}:${_dateKey(dueAt)}',
           type: 'payment_due',
           title: 'Invoice payment due',
-          message: '${invoice.invoiceNumber} for ${member.fullName} is due ${_displayDate(dueAt)}.',
+          message:
+              '${invoice.invoiceNumber} for ${member.fullName} is due ${_displayDate(dueAt)}.',
           scheduledAt: dueAt,
           entityType: 'invoice',
           entityId: invoice.id,
         );
       }
 
-      final activeMembers = await (select(members)
-            ..where((row) =>
-                row.status.equals('active') & row.dateOfBirth.isNotNull()))
-          .get();
+      final activeMembers =
+          await (select(members)..where(
+                (row) =>
+                    row.status.equals('active') & row.dateOfBirth.isNotNull(),
+              ))
+              .get();
       for (final member in activeMembers) {
         final birthday = _nextBirthday(member.dateOfBirth!, today);
         if (!birthday.isAfter(horizon)) {
@@ -285,7 +298,8 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
             uniqueKey: 'birthday:${member.id}:${birthday.year}',
             type: 'birthday',
             title: 'Member birthday',
-            message: 'Wish ${member.fullName} a happy birthday on ${_displayDate(birthday)}.',
+            message:
+                'Wish ${member.fullName} a happy birthday on ${_displayDate(birthday)}.',
             scheduledAt: birthday,
             entityType: 'member',
             entityId: member.id,
@@ -293,54 +307,65 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
         }
       }
 
-      final lowStockItems = await (select(inventoryItems)
-            ..where((row) =>
-                row.isActive.equals(true) &
-                row.reorderLevel.isBiggerThanValue(0) &
-                row.quantity.isSmallerOrEqual(row.reorderLevel)))
-          .get();
+      final lowStockItems =
+          await (select(inventoryItems)..where(
+                (row) =>
+                    row.isActive.equals(true) &
+                    row.reorderLevel.isBiggerThanValue(0) &
+                    row.quantity.isSmallerOrEqual(row.reorderLevel),
+              ))
+              .get();
       for (final item in lowStockItems) {
         created += await _insertIfMissing(
           uniqueKey: 'low_stock:${item.id}:${_dateKey(today)}',
           type: 'low_stock',
           title: 'Low inventory stock',
-          message: '${item.name}: ${item.quantity} ${item.unit} remaining (reorder at ${item.reorderLevel}).',
+          message:
+              '${item.name}: ${item.quantity} ${item.unit} remaining (reorder at ${item.reorderLevel}).',
           scheduledAt: today,
           entityType: 'inventory_item',
           entityId: item.id,
         );
       }
 
-      final warrantiesDue = await (select(gymEquipment)
-            ..where((row) =>
-                row.status.equals('retired').not() &
-                row.warrantyEndDate.isNotNull() &
-                row.warrantyEndDate.isBiggerOrEqualValue(windowStart) &
-                row.warrantyEndDate.isSmallerOrEqualValue(horizon)))
-          .get();
+      final warrantiesDue =
+          await (select(gymEquipment)..where(
+                (row) =>
+                    row.status.equals('retired').not() &
+                    row.warrantyEndDate.isNotNull() &
+                    row.warrantyEndDate.isBiggerOrEqualValue(windowStart) &
+                    row.warrantyEndDate.isSmallerOrEqualValue(horizon),
+              ))
+              .get();
       for (final item in warrantiesDue) {
         final warrantyEnd = item.warrantyEndDate!;
         created += await _insertIfMissing(
           uniqueKey: 'warranty:${item.id}:${_dateKey(warrantyEnd)}',
           type: 'warranty_expiry',
           title: 'Equipment warranty ending',
-          message: '${item.name} warranty ends on ${_displayDate(warrantyEnd)}.',
+          message:
+              '${item.name} warranty ends on ${_displayDate(warrantyEnd)}.',
           scheduledAt: warrantyEnd,
           entityType: 'equipment',
           entityId: item.id,
         );
       }
 
-      final maintenanceDue = await (select(equipmentMaintenance).join([
-        innerJoin(gymEquipment,
-            gymEquipment.id.equalsExp(equipmentMaintenance.equipmentId)),
-      ])..where(
-          equipmentMaintenance.status.isIn(['scheduled', 'in_progress']) &
-          equipmentMaintenance.nextDueAt.isNotNull() &
-          equipmentMaintenance.nextDueAt.isSmallerOrEqualValue(horizon) &
-          gymEquipment.status.equals('retired').not(),
-        ))
-          .get();
+      final maintenanceDue =
+          await (select(equipmentMaintenance).join([
+                innerJoin(
+                  gymEquipment,
+                  gymEquipment.id.equalsExp(equipmentMaintenance.equipmentId),
+                ),
+              ])..where(
+                equipmentMaintenance.status.isIn(['scheduled', 'in_progress']) &
+                    equipmentMaintenance.nextDueAt.isNotNull() &
+                    equipmentMaintenance.nextDueAt.isSmallerOrEqualValue(
+                      horizon,
+                    ) &
+                    gymEquipment.status.equals('retired').not(),
+              ))
+              .get();
       for (final row in maintenanceDue) {
         final maintenance = row.readTable(equipmentMaintenance);
         final equipment = row.readTable(gymEquipment);
@@ -349,7 +374,8 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
           uniqueKey: 'maintenance:${maintenance.id}:${_dateKey(dueAt)}',
           type: 'maintenance_due',
           title: 'Equipment maintenance due',
-          message: '${equipment.name}: ${maintenance.maintenanceType} due ${_displayDate(dueAt)}.',
+          message:
+              '${equipment.name}: ${maintenance.maintenanceType} due ${_displayDate(dueAt)}.',
           scheduledAt: dueAt,
           entityType: 'equipment_maintenance',
           entityId: maintenance.id,
@@ -368,9 +394,9 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
     required String entityType,
     required int entityId,
   }) async {
-    final existing = await (select(localNotifications)
-          ..where((row) => row.uniqueKey.equals(uniqueKey)))
-        .getSingleOrNull();
+    final existing = await (select(
+      localNotifications,
+    )..where((row) => row.uniqueKey.equals(uniqueKey))).getSingleOrNull();
     if (existing != null) return 0;
     await into(localNotifications).insert(
       LocalNotificationsCompanion.insert(

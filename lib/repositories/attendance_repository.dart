@@ -13,8 +13,7 @@ class AttendanceRepository {
     required int memberId,
     String source = 'manual',
     String? notes,
-  }) =>
-      _dao.insertCheckIn(memberId: memberId, source: source, notes: notes);
+  }) => _dao.insertCheckIn(memberId: memberId, source: source, notes: notes);
 
   Future<void> checkOut(int recordId) => _dao.closeAttendance(recordId);
 
@@ -22,6 +21,5 @@ class AttendanceRepository {
     DateTime? from,
     DateTime? to,
     int? memberId,
-  }) =>
-      _dao.getAttendanceHistory(from: from, to: to, memberId: memberId);
+  }) => _dao.getAttendanceHistory(from: from, to: to, memberId: memberId);
 }

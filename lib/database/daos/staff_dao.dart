@@ -12,7 +12,8 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
     final query = select(staffProfiles);
     query.where((row) {
       Expression<bool> condition = const Constant(true);
-      if (staffType != null) condition = condition & row.staffType.equals(staffType);
+      if (staffType != null)
+        condition = condition & row.staffType.equals(staffType);
       if (status != null) condition = condition & row.status.equals(status);
       return condition;
     });
@@ -20,8 +21,9 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
     return query.get();
   }
 
-  Future<StaffProfile?> getStaffById(int id) =>
-      (select(staffProfiles)..where((row) => row.id.equals(id))).getSingleOrNull();
+  Future<StaffProfile?> getStaffById(int id) => (select(
+    staffProfiles,
+  )..where((row) => row.id.equals(id))).getSingleOrNull();
 
   Future<int> insertStaff(StaffProfilesCompanion profile) {
     if (profile.fullName.value.trim().isEmpty ||
@@ -58,11 +60,11 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
       throw StateError('Invalid staff status.');
     }
     return (update(staffProfiles)..where((row) => row.id.equals(id))).write(
-        StaffProfilesCompanion(
-          status: Value(status),
-          updatedAt: Value(DateTime.now()),
-        ),
-      );
+      StaffProfilesCompanion(
+        status: Value(status),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
   }
 
   Future<List<StaffSchedule>> getSchedules({
@@ -74,8 +76,10 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
     query.where((row) {
       Expression<bool> condition = const Constant(true);
       if (staffId != null) condition = condition & row.staffId.equals(staffId);
-      if (from != null) condition = condition & row.endAt.isBiggerOrEqualValue(from);
-      if (to != null) condition = condition & row.startAt.isSmallerOrEqualValue(to);
+      if (from != null)
+        condition = condition & row.endAt.isBiggerOrEqualValue(from);
+      if (to != null)
+        condition = condition & row.startAt.isSmallerOrEqualValue(to);
       return condition;
     });
     query.orderBy([(row) => OrderingTerm.asc(row.startAt)]);
@@ -92,15 +96,19 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
     if (staff == null || staff.status != 'active') {
       throw StateError('Choose an active staff member or trainer.');
     }
-    final overlaps = await (select(staffSchedules)..where(
-      (row) =>
-          row.staffId.equals(schedule.staffId.value) &
-          row.status.equals('scheduled') &
-          row.startAt.isSmallerThanValue(end) &
-          row.endAt.isBiggerThanValue(start),
-    )).get();
+    final overlaps =
+        await (select(staffSchedules)..where(
+              (row) =>
+                  row.staffId.equals(schedule.staffId.value) &
+                  row.status.equals('scheduled') &
+                  row.startAt.isSmallerThanValue(end) &
+                  row.endAt.isBiggerThanValue(start),
+            ))
+            .get();
     if (overlaps.isNotEmpty) {
-      throw StateError('This staff member already has a shift during that time.');
+      throw StateError(
+        'This staff member already has a shift during that time.',
+      );
     }
     return into(staffSchedules).insert(schedule);
   }
@@ -114,20 +122,25 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
       throw StateError('Choose an active staff member or trainer.');
     }
     if (schedule.status == 'scheduled') {
-      final overlaps = await (select(staffSchedules)..where(
-        (row) =>
-            row.id.equals(schedule.id).not() &
-            row.staffId.equals(schedule.staffId) &
-            row.status.equals('scheduled') &
-            row.startAt.isSmallerThanValue(schedule.endAt) &
-            row.endAt.isBiggerThanValue(schedule.startAt),
-      )).get();
+      final overlaps =
+          await (select(staffSchedules)..where(
+                (row) =>
+                    row.id.equals(schedule.id).not() &
+                    row.staffId.equals(schedule.staffId) &
+                    row.status.equals('scheduled') &
+                    row.startAt.isSmallerThanValue(schedule.endAt) &
+                    row.endAt.isBiggerThanValue(schedule.startAt),
+              ))
+              .get();
       if (overlaps.isNotEmpty) {
-        throw StateError('This staff member already has a shift during that time.');
+        throw StateError(
+          'This staff member already has a shift during that time.',
+        );
       }
     }
-    return (update(staffSchedules)..where((row) => row.id.equals(schedule.id)))
-        .write(
+    return (update(
+      staffSchedules,
+    )..where((row) => row.id.equals(schedule.id))).write(
       StaffSchedulesCompanion(
         staffId: Value(schedule.staffId),
         title: Value(schedule.title),
@@ -157,8 +170,10 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
     query.where((row) {
       Expression<bool> condition = const Constant(true);
       if (staffId != null) condition = condition & row.staffId.equals(staffId);
-      if (from != null) condition = condition & row.periodEnd.isBiggerOrEqualValue(from);
-      if (to != null) condition = condition & row.periodStart.isSmallerOrEqualValue(to);
+      if (from != null)
+        condition = condition & row.periodEnd.isBiggerOrEqualValue(from);
+      if (to != null)
+        condition = condition & row.periodStart.isSmallerOrEqualValue(to);
       return condition;
     });
     query.orderBy([(row) => OrderingTerm.desc(row.paidAt)]);

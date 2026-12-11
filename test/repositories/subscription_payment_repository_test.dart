@@ -16,21 +16,25 @@ void main() {
     database = AppDatabase.forTesting(NativeDatabase.memory());
     subscriptions = LocalSubscriptionRepository(database);
     payments = LocalPaymentRepository(database);
-    memberId = await database.into(database.members).insert(
-      MembersCompanion.insert(
-        memberCode: 'GYM-TEST-001',
-        fullName: 'Test Member',
-        phone: '03000000000',
-        registrationDate: DateTime(2026, 1, 1),
-      ),
-    );
-    planId = await database.into(database.membershipPlans).insert(
-      MembershipPlansCompanion.insert(
-        name: 'Monthly',
-        durationDays: 30,
-        priceMinorUnits: 100000,
-      ),
-    );
+    memberId = await database
+        .into(database.members)
+        .insert(
+          MembersCompanion.insert(
+            memberCode: 'GYM-TEST-001',
+            fullName: 'Test Member',
+            phone: '03000000000',
+            registrationDate: DateTime(2026, 1, 1),
+          ),
+        );
+    planId = await database
+        .into(database.membershipPlans)
+        .insert(
+          MembershipPlansCompanion.insert(
+            name: 'Monthly',
+            durationDays: 30,
+            priceMinorUnits: 100000,
+          ),
+        );
   });
 
   tearDown(() async => database.close());
@@ -80,7 +84,10 @@ void main() {
     expect(records, hasLength(2));
     expect(records.map((item) => item.id), containsAll([first, second]));
     expect(records.map((item) => item.receiptNumber).toSet(), hasLength(2));
-    expect(records.every((item) => item.receiptNumber!.startsWith('RCP-')), isTrue);
+    expect(
+      records.every((item) => item.receiptNumber!.startsWith('RCP-')),
+      isTrue,
+    );
   });
 
   test('rejects overpayment and payment against a paid invoice', () async {
@@ -132,9 +139,13 @@ void main() {
       planId: planId,
       startDate: DateTime.now(),
     );
-    final original = await database.subscriptionDao.getSubscriptionById(originalId);
+    final original = await database.subscriptionDao.getSubscriptionById(
+      originalId,
+    );
     final renewedId = await subscriptions.renew(subscriptionId: originalId);
-    final renewed = await database.subscriptionDao.getSubscriptionById(renewedId);
+    final renewed = await database.subscriptionDao.getSubscriptionById(
+      renewedId,
+    );
     expect(renewed, isNotNull);
     expect(renewed!.renewedFromSubscriptionId, originalId);
     expect(renewed.startDate, original!.endDate);
@@ -144,5 +155,4 @@ void main() {
       throwsStateError,
     );
   });
-
 }

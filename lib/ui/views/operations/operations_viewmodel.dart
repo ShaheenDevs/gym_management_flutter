@@ -9,9 +9,9 @@ import 'package:stacked/stacked.dart';
 
 class OperationsViewModel extends BaseViewModel {
   OperationsViewModel()
-      : _repository = OperationsRepository(locator<AppDatabase>()),
-        _session = locator<AuthSessionService>(),
-        _notificationService = locator<LocalNotificationService>();
+    : _repository = OperationsRepository(locator<AppDatabase>()),
+      _session = locator<AuthSessionService>(),
+      _notificationService = locator<LocalNotificationService>();
 
   final OperationsRepository _repository;
   final AuthSessionService _session;
@@ -23,8 +23,7 @@ class OperationsViewModel extends BaseViewModel {
   String? errorMessage;
   String? successMessage;
 
-  bool get canManageEquipment =>
-      _session.can(AppPermission.manageEquipment);
+  bool get canManageEquipment => _session.can(AppPermission.manageEquipment);
   bool get canManageNotifications =>
       _session.can(AppPermission.manageNotifications);
   int get unreadCount =>
@@ -60,7 +59,8 @@ class OperationsViewModel extends BaseViewModel {
         try {
           await _notificationService.syncReminders(notifications);
         } catch (_) {
-          errorMessage = 'Phone alerts could not be synchronized. Check notification settings.';
+          errorMessage =
+              'Phone alerts could not be synchronized. Check notification settings.';
         }
       }
     } catch (_) {
@@ -85,20 +85,22 @@ class OperationsViewModel extends BaseViewModel {
     String? notes,
   }) async {
     _requireEquipmentPermission();
-    await _repository.addEquipment(GymEquipmentCompanion.insert(
-      name: name.trim(),
-      category: Value(category.trim().isEmpty ? 'General' : category.trim()),
-      brand: Value(_clean(brand)),
-      model: Value(_clean(model)),
-      serialNumber: Value(_clean(serialNumber)),
-      purchaseDate: Value(purchaseDate),
-      purchaseCostMinorUnits: Value(purchaseCostMinorUnits),
-      warrantyEndDate: Value(warrantyEndDate),
-      condition: Value(condition),
-      status: Value(status),
-      location: Value(_clean(location)),
-      notes: Value(_clean(notes)),
-    ));
+    await _repository.addEquipment(
+      GymEquipmentCompanion.insert(
+        name: name.trim(),
+        category: Value(category.trim().isEmpty ? 'General' : category.trim()),
+        brand: Value(_clean(brand)),
+        model: Value(_clean(model)),
+        serialNumber: Value(_clean(serialNumber)),
+        purchaseDate: Value(purchaseDate),
+        purchaseCostMinorUnits: Value(purchaseCostMinorUnits),
+        warrantyEndDate: Value(warrantyEndDate),
+        condition: Value(condition),
+        status: Value(status),
+        location: Value(_clean(location)),
+        notes: Value(_clean(notes)),
+      ),
+    );
     successMessage = 'Equipment saved.';
     await initialise();
   }
@@ -119,21 +121,23 @@ class OperationsViewModel extends BaseViewModel {
     String? notes,
   }) async {
     _requireEquipmentPermission();
-    await _repository.updateEquipment(item.copyWith(
-      name: name.trim(),
-      category: category.trim().isEmpty ? 'General' : category.trim(),
-      brand: Value(_clean(brand)),
-      model: Value(_clean(model)),
-      serialNumber: Value(_clean(serialNumber)),
-      purchaseDate: Value(purchaseDate),
-      purchaseCostMinorUnits: purchaseCostMinorUnits,
-      warrantyEndDate: Value(warrantyEndDate),
-      condition: condition,
-      status: status,
-      location: Value(_clean(location)),
-      notes: Value(_clean(notes)),
-      updatedAt: DateTime.now(),
-    ));
+    await _repository.updateEquipment(
+      item.copyWith(
+        name: name.trim(),
+        category: category.trim().isEmpty ? 'General' : category.trim(),
+        brand: Value(_clean(brand)),
+        model: Value(_clean(model)),
+        serialNumber: Value(_clean(serialNumber)),
+        purchaseDate: Value(purchaseDate),
+        purchaseCostMinorUnits: purchaseCostMinorUnits,
+        warrantyEndDate: Value(warrantyEndDate),
+        condition: condition,
+        status: status,
+        location: Value(_clean(location)),
+        notes: Value(_clean(notes)),
+        updatedAt: DateTime.now(),
+      ),
+    );
     successMessage = 'Equipment updated.';
     await initialise();
   }
@@ -156,16 +160,18 @@ class OperationsViewModel extends BaseViewModel {
     required String status,
   }) async {
     _requireEquipmentPermission();
-    await _repository.addMaintenance(EquipmentMaintenanceCompanion.insert(
-      equipmentId: equipmentId,
-      maintenanceType: maintenanceType.trim(),
-      description: description.trim(),
-      costMinorUnits: Value(costMinorUnits),
-      performedBy: Value(_clean(performedBy)),
-      performedAt: performedAt,
-      nextDueAt: Value(nextDueAt),
-      status: Value(status),
-    ));
+    await _repository.addMaintenance(
+      EquipmentMaintenanceCompanion.insert(
+        equipmentId: equipmentId,
+        maintenanceType: maintenanceType.trim(),
+        description: description.trim(),
+        costMinorUnits: Value(costMinorUnits),
+        performedBy: Value(_clean(performedBy)),
+        performedAt: performedAt,
+        nextDueAt: Value(nextDueAt),
+        status: Value(status),
+      ),
+    );
     successMessage = 'Maintenance record saved.';
     await initialise();
   }

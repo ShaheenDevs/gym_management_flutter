@@ -10,8 +10,8 @@ enum MemberStatusFilter { active, archived, all }
 
 class MembersViewModel extends BaseViewModel {
   MembersViewModel()
-      : _repository = locator<LocalMemberRepository>(),
-        _session = locator<AuthSessionService>();
+    : _repository = locator<LocalMemberRepository>(),
+      _session = locator<AuthSessionService>();
 
   final LocalMemberRepository _repository;
   final AuthSessionService _session;
@@ -23,10 +23,10 @@ class MembersViewModel extends BaseViewModel {
   String? errorMessage;
 
   String? get _statusValue => switch (statusFilter) {
-        MemberStatusFilter.active => 'active',
-        MemberStatusFilter.archived => 'archived',
-        MemberStatusFilter.all => null,
-      };
+    MemberStatusFilter.active => 'active',
+    MemberStatusFilter.archived => 'archived',
+    MemberStatusFilter.all => null,
+  };
 
   Future<void> initialise() async {
     if (!canManage) {
@@ -37,7 +37,10 @@ class MembersViewModel extends BaseViewModel {
     setBusy(true);
     errorMessage = null;
     try {
-      members = await _repository.searchMembers(searchQuery, status: _statusValue);
+      members = await _repository.searchMembers(
+        searchQuery,
+        status: _statusValue,
+      );
     } catch (_) {
       errorMessage = 'Members could not be loaded. Please try again.';
     } finally {
@@ -55,7 +58,8 @@ class MembersViewModel extends BaseViewModel {
     await initialise();
   }
 
-  Future<MemberHistory> getMemberHistory(int id) => _repository.getMemberHistory(id);
+  Future<MemberHistory> getMemberHistory(int id) =>
+      _repository.getMemberHistory(id);
 
   Future<void> addMember({
     required String fullName,
@@ -75,15 +79,30 @@ class MembersViewModel extends BaseViewModel {
         memberCode: 'GYM-${now.microsecondsSinceEpoch}',
         fullName: fullName.trim(),
         phone: phone.trim(),
-        email: email == null || email.trim().isEmpty ? const Value.absent() : Value(email.trim()),
-        address: address == null || address.trim().isEmpty ? const Value.absent() : Value(address.trim()),
-        gender: gender == null || gender.isEmpty ? const Value.absent() : Value(gender),
-        dateOfBirth: dateOfBirth == null ? const Value.absent() : Value(dateOfBirth),
-        emergencyContactName: emergencyContactName == null || emergencyContactName.trim().isEmpty
-            ? const Value.absent() : Value(emergencyContactName.trim()),
-        emergencyContactPhone: emergencyContactPhone == null || emergencyContactPhone.trim().isEmpty
-            ? const Value.absent() : Value(emergencyContactPhone.trim()),
-        notes: notes == null || notes.trim().isEmpty ? const Value.absent() : Value(notes.trim()),
+        email: email == null || email.trim().isEmpty
+            ? const Value.absent()
+            : Value(email.trim()),
+        address: address == null || address.trim().isEmpty
+            ? const Value.absent()
+            : Value(address.trim()),
+        gender: gender == null || gender.isEmpty
+            ? const Value.absent()
+            : Value(gender),
+        dateOfBirth: dateOfBirth == null
+            ? const Value.absent()
+            : Value(dateOfBirth),
+        emergencyContactName:
+            emergencyContactName == null || emergencyContactName.trim().isEmpty
+            ? const Value.absent()
+            : Value(emergencyContactName.trim()),
+        emergencyContactPhone:
+            emergencyContactPhone == null ||
+                emergencyContactPhone.trim().isEmpty
+            ? const Value.absent()
+            : Value(emergencyContactPhone.trim()),
+        notes: notes == null || notes.trim().isEmpty
+            ? const Value.absent()
+            : Value(notes.trim()),
         registrationDate: now,
       ),
     );
@@ -107,13 +126,27 @@ class MembersViewModel extends BaseViewModel {
       member.copyWith(
         fullName: fullName.trim(),
         phone: phone.trim(),
-        email: Value(email == null || email.trim().isEmpty ? null : email.trim()),
-        address: Value(address == null || address.trim().isEmpty ? null : address.trim()),
+        email: Value(
+          email == null || email.trim().isEmpty ? null : email.trim(),
+        ),
+        address: Value(
+          address == null || address.trim().isEmpty ? null : address.trim(),
+        ),
         gender: Value(gender == null || gender.isEmpty ? null : gender),
         dateOfBirth: Value(dateOfBirth),
-        emergencyContactName: Value(emergencyContactName == null || emergencyContactName.trim().isEmpty ? null : emergencyContactName.trim()),
-        emergencyContactPhone: Value(emergencyContactPhone == null || emergencyContactPhone.trim().isEmpty ? null : emergencyContactPhone.trim()),
-        notes: Value(notes == null || notes.trim().isEmpty ? null : notes.trim()),
+        emergencyContactName: Value(
+          emergencyContactName == null || emergencyContactName.trim().isEmpty
+              ? null
+              : emergencyContactName.trim(),
+        ),
+        emergencyContactPhone: Value(
+          emergencyContactPhone == null || emergencyContactPhone.trim().isEmpty
+              ? null
+              : emergencyContactPhone.trim(),
+        ),
+        notes: Value(
+          notes == null || notes.trim().isEmpty ? null : notes.trim(),
+        ),
         updatedAt: DateTime.now(),
       ),
     );

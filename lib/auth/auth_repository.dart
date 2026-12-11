@@ -32,9 +32,9 @@ class AuthRepository {
   final AppDatabase _database;
 
   Future<bool> hasAccounts() async {
-    final count = await _database.customSelect(
-      'SELECT COUNT(*) AS value FROM user_accounts',
-    ).getSingle();
+    final count = await _database
+        .customSelect('SELECT COUNT(*) AS value FROM user_accounts')
+        .getSingle();
     return count.read<int>('value') > 0;
   }
 
@@ -51,7 +51,9 @@ class AuthRepository {
     final normalizedUsername = username.trim().toLowerCase();
     final salt = _createSalt();
     final hash = await Isolate.run(() => _derivePasswordHash(password, salt));
-    final id = await _database.into(_database.userAccounts).insert(
+    final id = await _database
+        .into(_database.userAccounts)
+        .insert(
           UserAccountsCompanion.insert(
             username: normalizedUsername,
             displayName: displayName.trim(),
@@ -70,9 +72,9 @@ class AuthRepository {
   }
 
   Future<List<ManagedAccount>> listAccounts() async {
-    final rows = await (_database.select(_database.userAccounts)
-          ..orderBy([(row) => OrderingTerm.asc(row.username)]))
-        .get();
+    final rows = await (_database.select(
+      _database.userAccounts,
+    )..orderBy([(row) => OrderingTerm.asc(row.username)])).get();
     return rows
         .map(
           (row) => ManagedAccount(
@@ -103,7 +105,9 @@ class AuthRepository {
     final normalizedUsername = username.trim().toLowerCase();
     final salt = _createSalt();
     final hash = await Isolate.run(() => _derivePasswordHash(password, salt));
-    await _database.into(_database.userAccounts).insert(
+    await _database
+        .into(_database.userAccounts)
+        .insert(
           UserAccountsCompanion.insert(
             username: normalizedUsername,
             displayName: displayName.trim(),
@@ -121,11 +125,13 @@ class AuthRepository {
     final normalizedUsername = username.trim().toLowerCase();
     if (normalizedUsername.isEmpty || password.isEmpty) return null;
 
-    final account = await (_database.select(_database.userAccounts)
-          ..where((row) =>
-              row.username.equals(normalizedUsername) &
-              row.isActive.equals(true)))
-        .getSingleOrNull();
+    final account =
+        await (_database.select(_database.userAccounts)..where(
+              (row) =>
+                  row.username.equals(normalizedUsername) &
+                  row.isActive.equals(true),
+            ))
+            .getSingleOrNull();
     if (account == null) return null;
 
     final candidate = await Isolate.run(
@@ -169,8 +175,7 @@ class AuthRepository {
     var difference = a.length ^ b.length;
     final length = max(a.length, b.length);
     for (var i = 0; i < length; i++) {
-      difference |= (i < a.length ? a[i] : 0) ^
-          (i < b.length ? b[i] : 0);
+      difference |= (i < a.length ? a[i] : 0) ^ (i < b.length ? b[i] : 0);
     }
     return difference == 0;
   }

@@ -8,8 +8,8 @@ import 'package:stacked/stacked.dart';
 
 class MembershipPlansViewModel extends BaseViewModel {
   MembershipPlansViewModel()
-      : _repository = locator<LocalMembershipPlanRepository>(),
-        _session = locator<AuthSessionService>();
+    : _repository = locator<LocalMembershipPlanRepository>(),
+      _session = locator<AuthSessionService>();
 
   final LocalMembershipPlanRepository _repository;
   final AuthSessionService _session;
@@ -17,8 +17,7 @@ class MembershipPlansViewModel extends BaseViewModel {
   List<MembershipPlan> plans = [];
   String? errorMessage;
 
-  bool get canManage =>
-      _session.can(AppPermission.manageMembershipPlans);
+  bool get canManage => _session.can(AppPermission.manageMembershipPlans);
 
   Future<void> initialise() async {
     if (!canManage) {
@@ -71,9 +70,9 @@ class MembershipPlansViewModel extends BaseViewModel {
         name: name.trim(),
         durationDays: durationDays,
         priceMinorUnits: priceMinorUnits,
-        description: Value(description?.trim().isEmpty ?? true
-            ? null
-            : description!.trim()),
+        description: Value(
+          description?.trim().isEmpty ?? true ? null : description!.trim(),
+        ),
       ),
     );
     await initialise();

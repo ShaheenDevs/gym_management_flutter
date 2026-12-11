@@ -21,9 +21,9 @@ class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: const Color(0xFFF5F0FF),
       textTheme: ThemeData.light().textTheme.apply(
-            bodyColor: ink,
-            displayColor: ink,
-          ),
+        bodyColor: ink,
+        displayColor: ink,
+      ),
       appBarTheme: const AppBarTheme(
         centerTitle: false,
         elevation: 0,
@@ -84,9 +84,7 @@ class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(28),
-          side: BorderSide(
-            color: Colors.white.withValues(alpha: 0.12),
-          ),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
         ),
       ),
     );

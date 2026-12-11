@@ -20,8 +20,10 @@ class UsersView extends StackedView<UsersViewModel> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('User Management',
-            style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text(
+          'User Management',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
       ),
       body: Stack(
         children: [
@@ -42,9 +44,7 @@ class UsersView extends StackedView<UsersViewModel> {
                           children: [
                             Text(
                               'CREATE STAFF ACCOUNT',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelLarge
+                              style: Theme.of(context).textTheme.labelLarge
                                   ?.copyWith(
                                     color: dark
                                         ? Colors.white70
@@ -59,16 +59,16 @@ class UsersView extends StackedView<UsersViewModel> {
                               label: 'Full name',
                               validator: (value) =>
                                   value == null || value.trim().isEmpty
-                                      ? 'Enter a name'
-                                      : null,
+                                  ? 'Enter a name'
+                                  : null,
                             ),
                             _field(
                               controller: viewModel.usernameController,
                               label: 'Username',
                               validator: (value) =>
                                   value == null || value.trim().length < 3
-                                      ? 'Use at least 3 characters'
-                                      : null,
+                                  ? 'Use at least 3 characters'
+                                  : null,
                             ),
                             _field(
                               controller: viewModel.passwordController,
@@ -76,8 +76,8 @@ class UsersView extends StackedView<UsersViewModel> {
                               obscure: true,
                               validator: (value) =>
                                   value == null || value.length < 8
-                                      ? 'Use at least 8 characters'
-                                      : null,
+                                  ? 'Use at least 8 characters'
+                                  : null,
                             ),
                             DropdownButtonFormField<UserRole>(
                               value: viewModel.selectedRole,
@@ -116,7 +116,9 @@ class UsersView extends StackedView<UsersViewModel> {
                                 onPressed: viewModel.isBusy
                                     ? null
                                     : viewModel.createAccount,
-                                icon: const Icon(Icons.person_add_alt_1_rounded),
+                                icon: const Icon(
+                                  Icons.person_add_alt_1_rounded,
+                                ),
                                 label: const Text('Create account'),
                               ),
                             ),
@@ -128,10 +130,10 @@ class UsersView extends StackedView<UsersViewModel> {
                     Text(
                       'EXISTING ACCOUNTS',
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            color: dark ? Colors.white70 : AppTheme.mutedInk,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.1,
-                          ),
+                        color: dark ? Colors.white70 : AppTheme.mutedInk,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.1,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     if (viewModel.isBusy && viewModel.accounts.isEmpty)
@@ -172,7 +174,8 @@ class UsersView extends StackedView<UsersViewModel> {
                                       Text(
                                         account.displayName,
                                         style: const TextStyle(
-                                            fontWeight: FontWeight.w800),
+                                          fontWeight: FontWeight.w800,
+                                        ),
                                       ),
                                       Text('@${account.username}'),
                                     ],
@@ -268,7 +271,11 @@ class _UsersBackdrop extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: dark
-                ? const [Color(0xFF211D3B), Color(0xFF332442), Color(0xFF202D4C)]
+                ? const [
+                    Color(0xFF211D3B),
+                    Color(0xFF332442),
+                    Color(0xFF202D4C),
+                  ]
                 : const [
                     Color(0xFFD9D2FF),
                     Color(0xFFF4D5F0),

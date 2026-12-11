@@ -27,7 +27,9 @@ void main() {
   });
 
   test('counts members from the local database', () async {
-    await database.into(database.members).insert(
+    await database
+        .into(database.members)
+        .insert(
           MembersCompanion.insert(
             memberCode: 'GYM-001',
             fullName: 'Ayesha Khan',

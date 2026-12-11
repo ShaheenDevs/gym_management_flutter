@@ -15,8 +15,9 @@ void main() {
 
   tearDown(() async => database.close());
 
-  Future<int> addMember({String status = 'active'}) =>
-      database.into(database.members).insert(
+  Future<int> addMember({String status = 'active'}) => database
+      .into(database.members)
+      .insert(
         MembersCompanion.insert(
           memberCode: 'GYM-${DateTime.now().microsecondsSinceEpoch}',
           fullName: 'Test Member',
@@ -57,18 +58,22 @@ void main() {
 
   test('filters attendance history by date range', () async {
     final memberId = await addMember();
-    await database.into(database.attendanceRecords).insert(
-      AttendanceRecordsCompanion.insert(
-        memberId: memberId,
-        checkInAt: drift.Value(DateTime(2026, 3, 10, 9)),
-      ),
-    );
-    await database.into(database.attendanceRecords).insert(
-      AttendanceRecordsCompanion.insert(
-        memberId: memberId,
-        checkInAt: drift.Value(DateTime(2026, 3, 12, 9)),
-      ),
-    );
+    await database
+        .into(database.attendanceRecords)
+        .insert(
+          AttendanceRecordsCompanion.insert(
+            memberId: memberId,
+            checkInAt: drift.Value(DateTime(2026, 3, 10, 9)),
+          ),
+        );
+    await database
+        .into(database.attendanceRecords)
+        .insert(
+          AttendanceRecordsCompanion.insert(
+            memberId: memberId,
+            checkInAt: drift.Value(DateTime(2026, 3, 12, 9)),
+          ),
+        );
 
     final history = await repository.getHistory(
       from: DateTime(2026, 3, 11),

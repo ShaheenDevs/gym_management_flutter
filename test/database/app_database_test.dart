@@ -14,9 +14,9 @@ void main() {
   });
 
   test('creates the complete version 11 schema on a fresh database', () async {
-    final rows = await database.customSelect(
-      "SELECT name FROM sqlite_master WHERE type = 'table'",
-    ).get();
+    final rows = await database
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .get();
     final tableNames = rows.map((row) => row.read<String>('name')).toSet();
 
     expect(
@@ -52,7 +52,9 @@ void main() {
       }),
     );
 
-    final version = await database.customSelect('PRAGMA user_version').getSingle();
+    final version = await database
+        .customSelect('PRAGMA user_version')
+        .getSingle();
     expect(version.read<int>('user_version'), 11);
   });
 
@@ -68,56 +70,73 @@ void main() {
           "INSERT INTO members (id, member_code) VALUES (1, 'GYM-LEGACY-001')",
         );
         sqlite.execute('CREATE TABLE subscriptions (id INTEGER PRIMARY KEY)');
-        sqlite.execute('CREATE TABLE payments (id INTEGER PRIMARY KEY, member_id INTEGER, amount_minor_units INTEGER)');
+        sqlite.execute(
+          'CREATE TABLE payments (id INTEGER PRIMARY KEY, member_id INTEGER, amount_minor_units INTEGER)',
+        );
         sqlite.execute('PRAGMA user_version = 1');
       },
     );
     database = AppDatabase.forTesting(legacyExecutor);
 
-    final version = await database.customSelect('PRAGMA user_version').getSingle();
+    final version = await database
+        .customSelect('PRAGMA user_version')
+        .getSingle();
     expect(version.read<int>('user_version'), 11);
 
-    final legacyMember = await database.customSelect(
-      'SELECT member_code FROM members WHERE id = 1',
-    ).getSingle();
+    final legacyMember = await database
+        .customSelect('SELECT member_code FROM members WHERE id = 1')
+        .getSingle();
     expect(legacyMember.read<String>('member_code'), 'GYM-LEGACY-001');
 
-    final accountTable = await database.customSelect(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'user_accounts'",
-    ).getSingleOrNull();
+    final accountTable = await database
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'user_accounts'",
+        )
+        .getSingleOrNull();
     expect(accountTable, isNotNull);
   });
 
+  test(
+    'upgrades a version 10 database with the phase 9 operations tables',
+    () async {
+      await database.close();
+      final legacyExecutor = NativeDatabase.memory(
+        setup: (sqlite) {
+          sqlite.execute('PRAGMA user_version = 10');
+        },
+      );
+      database = AppDatabase.forTesting(legacyExecutor);
 
-  test('upgrades a version 10 database with the phase 9 operations tables', () async {
-    await database.close();
-    final legacyExecutor = NativeDatabase.memory(
-      setup: (sqlite) {
-        sqlite.execute('PRAGMA user_version = 10');
-      },
-    );
-    database = AppDatabase.forTesting(legacyExecutor);
-
-    final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 11);
-    final tables = await database.customSelect(
-      "SELECT name FROM sqlite_master WHERE type = 'table'",
-    ).get();
-    final names = tables.map((row) => row.read<String>('name')).toSet();
-    expect(names, containsAll({
-      'gym_equipment',
-      'equipment_maintenance',
-      'local_notifications',
-    }));
-  });
+      final version = await database
+          .customSelect('PRAGMA user_version')
+          .getSingle();
+      expect(version.read<int>('user_version'), 11);
+      final tables = await database
+          .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+          .get();
+      final names = tables.map((row) => row.read<String>('name')).toSet();
+      expect(
+        names,
+        containsAll({
+          'gym_equipment',
+          'equipment_maintenance',
+          'local_notifications',
+        }),
+      );
+    },
+  );
 
   test('enables SQLite foreign-key enforcement', () async {
-    final result = await database.customSelect('PRAGMA foreign_keys').getSingle();
+    final result = await database
+        .customSelect('PRAGMA foreign_keys')
+        .getSingle();
     expect(result.read<int>('foreign_keys'), 1);
   });
 
   test('rejects a subscription with a missing member', () async {
-    final planId = await database.into(database.membershipPlans).insert(
+    final planId = await database
+        .into(database.membershipPlans)
+        .insert(
           MembershipPlansCompanion.insert(
             name: 'Monthly',
             durationDays: 30,
@@ -126,7 +145,9 @@ void main() {
         );
 
     await expectLater(
-      database.into(database.subscriptions).insert(
+      database
+          .into(database.subscriptions)
+          .insert(
             SubscriptionsCompanion.insert(
               memberId: 999,
               planId: planId,
@@ -140,7 +161,9 @@ void main() {
   });
 
   test('prevents deleting a member that has a subscription', () async {
-    final memberId = await database.into(database.members).insert(
+    final memberId = await database
+        .into(database.members)
+        .insert(
           MembersCompanion.insert(
             memberCode: 'GYM-FK-001',
             fullName: 'Test Member',
@@ -148,7 +171,9 @@ void main() {
             registrationDate: DateTime(2026, 1, 1),
           ),
         );
-    final planId = await database.into(database.membershipPlans).insert(
+    final planId = await database
+        .into(database.membershipPlans)
+        .insert(
           MembershipPlansCompanion.insert(
             name: 'Monthly',
             durationDays: 30,
@@ -156,7 +181,9 @@ void main() {
           ),
         );
 
-    await database.into(database.subscriptions).insert(
+    await database
+        .into(database.subscriptions)
+        .insert(
           SubscriptionsCompanion.insert(
             memberId: memberId,
             planId: planId,
@@ -167,9 +194,9 @@ void main() {
         );
 
     await expectLater(
-      (database.delete(database.members)
-            ..where((table) => table.id.equals(memberId)))
-          .go(),
+      (database.delete(
+        database.members,
+      )..where((table) => table.id.equals(memberId))).go(),
       throwsA(anything),
     );
   });

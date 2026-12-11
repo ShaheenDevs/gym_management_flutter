@@ -15,7 +15,7 @@ abstract interface class MembershipPlanRepository {
 
 class LocalMembershipPlanRepository implements MembershipPlanRepository {
   LocalMembershipPlanRepository(AppDatabase database)
-      : _dao = database.membershipPlanDao;
+    : _dao = database.membershipPlanDao;
 
   final MembershipPlanDao _dao;
 

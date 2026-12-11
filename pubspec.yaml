@@ -36,6 +36,8 @@ dev_dependencies:
 dependency_overrides:
   # Keep the Windows notification backend compatible with pdf 3.13.x XML constraints.
   flutter_local_notifications_windows: 3.0.0
+  # Keep PDF/image dependencies on a mutually compatible API set.
+  image: 4.5.4
 
 flutter:
   uses-material-design: true

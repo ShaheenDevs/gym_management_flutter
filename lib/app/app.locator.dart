@@ -12,17 +12,23 @@ import 'package:stacked_shared/stacked_shared.dart';
 
 import '../auth/auth_session_service.dart';
 import '../database/app_database.dart';
+import '../services/local_notification_service.dart';
 
 final locator = StackedLocator.instance;
 
-Future<void> setupLocator(
-    {String? environment, EnvironmentFilter? environmentFilter}) async {
-// Register environments
+Future<void> setupLocator({
+  String? environment,
+  EnvironmentFilter? environmentFilter,
+}) async {
+  // Register environments
   locator.registerEnvironment(
-      environment: environment, environmentFilter: environmentFilter);
+    environment: environment,
+    environmentFilter: environmentFilter,
+  );
 
-// Register dependencies
+  // Register dependencies
   locator.registerLazySingleton(() => NavigationService());
   locator.registerLazySingleton(() => AppDatabase());
   locator.registerLazySingleton(() => AuthSessionService());
+  locator.registerLazySingleton(() => LocalNotificationService());
 }

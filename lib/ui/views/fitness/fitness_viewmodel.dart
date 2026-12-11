@@ -8,8 +8,8 @@ import 'package:stacked/stacked.dart';
 
 class FitnessViewModel extends BaseViewModel {
   FitnessViewModel()
-      : _database = locator<AppDatabase>(),
-        _session = locator<AuthSessionService>() {
+    : _database = locator<AppDatabase>(),
+      _session = locator<AuthSessionService>() {
     _repository = FitnessRepository(_database);
   }
 
@@ -40,7 +40,9 @@ class FitnessViewModel extends BaseViewModel {
       workoutPlans = await _repository.getWorkoutPlans();
       dietPlans = await _repository.getDietPlans();
       if (selectedMemberId != null) {
-        progressRecords = await _repository.getProgressHistory(selectedMemberId!);
+        progressRecords = await _repository.getProgressHistory(
+          selectedMemberId!,
+        );
       }
     } catch (_) {
       errorMessage = 'Fitness data could not be loaded. Please retry.';
@@ -65,12 +67,14 @@ class FitnessViewModel extends BaseViewModel {
 
   Future<void> addWorkoutPlan(String name, String description) async {
     _requirePermission();
-    await _repository.addWorkoutPlan(WorkoutPlansCompanion.insert(
-      name: name.trim(),
-      description: description.trim().isEmpty
-          ? const Value.absent()
-          : Value(description.trim()),
-    ));
+    await _repository.addWorkoutPlan(
+      WorkoutPlansCompanion.insert(
+        name: name.trim(),
+        description: description.trim().isEmpty
+            ? const Value.absent()
+            : Value(description.trim()),
+      ),
+    );
     successMessage = 'Workout plan created.';
     await initialise();
   }
@@ -83,28 +87,36 @@ class FitnessViewModel extends BaseViewModel {
     required int reps,
   }) async {
     _requirePermission();
-    await _repository.addWorkoutExercise(WorkoutExercisesCompanion.insert(
-      workoutPlanId: planId,
-      dayNumber: day,
-      exerciseName: name.trim(),
-      sets: sets,
-      reps: reps,
-    ));
+    await _repository.addWorkoutExercise(
+      WorkoutExercisesCompanion.insert(
+        workoutPlanId: planId,
+        dayNumber: day,
+        exerciseName: name.trim(),
+        sets: sets,
+        reps: reps,
+      ),
+    );
     successMessage = 'Exercise added to workout plan.';
     notifyListeners();
   }
 
-  Future<void> addDietPlan(String name, String description, int? calories) async {
+  Future<void> addDietPlan(
+    String name,
+    String description,
+    int? calories,
+  ) async {
     _requirePermission();
-    await _repository.addDietPlan(DietPlansCompanion.insert(
-      name: name.trim(),
-      description: description.trim().isEmpty
-          ? const Value.absent()
-          : Value(description.trim()),
-      dailyCalorieTarget: calories == null
-          ? const Value.absent()
-          : Value(calories),
-    ));
+    await _repository.addDietPlan(
+      DietPlansCompanion.insert(
+        name: name.trim(),
+        description: description.trim().isEmpty
+            ? const Value.absent()
+            : Value(description.trim()),
+        dailyCalorieTarget: calories == null
+            ? const Value.absent()
+            : Value(calories),
+      ),
+    );
     successMessage = 'Diet plan created.';
     await initialise();
   }
@@ -118,16 +130,18 @@ class FitnessViewModel extends BaseViewModel {
     int? calories,
   }) async {
     _requirePermission();
-    await _repository.addDietMeal(DietMealsCompanion.insert(
-      dietPlanId: planId,
-      dayNumber: day,
-      mealType: type,
-      mealName: name.trim(),
-      description: description.trim().isEmpty
-          ? const Value.absent()
-          : Value(description.trim()),
-      calories: calories == null ? const Value.absent() : Value(calories),
-    ));
+    await _repository.addDietMeal(
+      DietMealsCompanion.insert(
+        dietPlanId: planId,
+        dayNumber: day,
+        mealType: type,
+        mealName: name.trim(),
+        description: description.trim().isEmpty
+            ? const Value.absent()
+            : Value(description.trim()),
+        calories: calories == null ? const Value.absent() : Value(calories),
+      ),
+    );
     successMessage = 'Meal added to diet plan.';
     notifyListeners();
   }
@@ -139,16 +153,18 @@ class FitnessViewModel extends BaseViewModel {
     required DateTime startDate,
   }) async {
     _requirePermission();
-    await _repository.assignPlans(MemberFitnessPlansCompanion.insert(
-      memberId: memberId,
-      workoutPlanId: workoutPlanId == null
-          ? const Value.absent()
-          : Value(workoutPlanId),
-      dietPlanId: dietPlanId == null
-          ? const Value.absent()
-          : Value(dietPlanId),
-      startDate: startDate,
-    ));
+    await _repository.assignPlans(
+      MemberFitnessPlansCompanion.insert(
+        memberId: memberId,
+        workoutPlanId: workoutPlanId == null
+            ? const Value.absent()
+            : Value(workoutPlanId),
+        dietPlanId: dietPlanId == null
+            ? const Value.absent()
+            : Value(dietPlanId),
+        startDate: startDate,
+      ),
+    );
     successMessage = 'Fitness plans assigned to member.';
     notifyListeners();
   }
@@ -161,17 +177,19 @@ class FitnessViewModel extends BaseViewModel {
     String? notes,
   }) async {
     _requirePermission();
-    await _repository.addProgress(FitnessProgressRecordsCompanion.insert(
-      memberId: memberId,
-      weightKg: weightKg == null ? const Value.absent() : Value(weightKg),
-      bodyFatPercent: bodyFatPercent == null
-          ? const Value.absent()
-          : Value(bodyFatPercent),
-      waistCm: waistCm == null ? const Value.absent() : Value(waistCm),
-      notes: notes == null || notes.trim().isEmpty
-          ? const Value.absent()
-          : Value(notes.trim()),
-    ));
+    await _repository.addProgress(
+      FitnessProgressRecordsCompanion.insert(
+        memberId: memberId,
+        weightKg: weightKg == null ? const Value.absent() : Value(weightKg),
+        bodyFatPercent: bodyFatPercent == null
+            ? const Value.absent()
+            : Value(bodyFatPercent),
+        waistCm: waistCm == null ? const Value.absent() : Value(waistCm),
+        notes: notes == null || notes.trim().isEmpty
+            ? const Value.absent()
+            : Value(notes.trim()),
+      ),
+    );
     successMessage = 'Fitness progress saved.';
     await selectMember(memberId);
   }

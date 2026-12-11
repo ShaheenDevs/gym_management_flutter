@@ -9,11 +9,13 @@ class SubscriptionDao extends DatabaseAccessor<AppDatabase>
     with _$SubscriptionDaoMixin {
   SubscriptionDao(super.db);
 
-  Future<List<Subscription>> getAllSubscriptions() =>
-      (select(subscriptions)..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).get();
+  Future<List<Subscription>> getAllSubscriptions() => (select(
+    subscriptions,
+  )..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).get();
 
-  Stream<List<Subscription>> watchAllSubscriptions() =>
-      (select(subscriptions)..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).watch();
+  Stream<List<Subscription>> watchAllSubscriptions() => (select(
+    subscriptions,
+  )..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).watch();
 
   Future<List<Subscription>> getMemberSubscriptions(int memberId) =>
       (select(subscriptions)

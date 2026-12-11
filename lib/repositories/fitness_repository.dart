@@ -21,20 +21,16 @@ class FitnessRepository {
   Future<int> addWorkoutExercise(WorkoutExercisesCompanion exercise) =>
       _dao.addWorkoutExercise(exercise);
 
-  Future<int> removeWorkoutExercise(int id) =>
-      _dao.removeWorkoutExercise(id);
+  Future<int> removeWorkoutExercise(int id) => _dao.removeWorkoutExercise(id);
 
   Future<List<DietPlan>> getDietPlans({bool activeOnly = false}) =>
       _dao.getDietPlans(activeOnly: activeOnly);
 
-  Future<int> addDietPlan(DietPlansCompanion plan) =>
-      _dao.saveDietPlan(plan);
+  Future<int> addDietPlan(DietPlansCompanion plan) => _dao.saveDietPlan(plan);
 
-  Future<List<DietMeal>> getDietMeals(int planId) =>
-      _dao.getDietMeals(planId);
+  Future<List<DietMeal>> getDietMeals(int planId) => _dao.getDietMeals(planId);
 
-  Future<int> addDietMeal(DietMealsCompanion meal) =>
-      _dao.addDietMeal(meal);
+  Future<int> addDietMeal(DietMealsCompanion meal) => _dao.addDietMeal(meal);
 
   Future<int> assignPlans(MemberFitnessPlansCompanion assignment) =>
       _dao.assignFitnessPlans(assignment);

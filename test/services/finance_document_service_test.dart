@@ -13,21 +13,25 @@ void main() {
 
   setUp(() async {
     database = AppDatabase.forTesting(NativeDatabase.memory());
-    memberId = await database.into(database.members).insert(
-      MembersCompanion.insert(
-        memberCode: 'DOC-001',
-        fullName: 'Document Test Member',
-        phone: '03001234567',
-        registrationDate: DateTime(2026, 1, 1),
-      ),
-    );
-    final planId = await database.into(database.membershipPlans).insert(
-      MembershipPlansCompanion.insert(
-        name: 'Monthly Fitness',
-        durationDays: 30,
-        priceMinorUnits: 100000,
-      ),
-    );
+    memberId = await database
+        .into(database.members)
+        .insert(
+          MembersCompanion.insert(
+            memberCode: 'DOC-001',
+            fullName: 'Document Test Member',
+            phone: '03001234567',
+            registrationDate: DateTime(2026, 1, 1),
+          ),
+        );
+    final planId = await database
+        .into(database.membershipPlans)
+        .insert(
+          MembershipPlansCompanion.insert(
+            name: 'Monthly Fitness',
+            durationDays: 30,
+            priceMinorUnits: 100000,
+          ),
+        );
     final subscriptions = LocalSubscriptionRepository(database);
     final payments = LocalPaymentRepository(database);
     await subscriptions.create(
@@ -47,15 +51,20 @@ void main() {
 
   test('builds a readable invoice PDF document', () async {
     final invoice = await database.paymentDao.getInvoiceById(invoiceId);
-    final bytes = await FinanceDocumentService(database).buildInvoicePdf(invoice!);
+    final bytes = await FinanceDocumentService(
+      database,
+    ).buildInvoicePdf(invoice!);
     expect(bytes.length, greaterThan(500));
     expect(String.fromCharCodes(bytes.take(4)), '%PDF');
   });
 
   test('builds a readable payment receipt PDF document', () async {
-    final payment = (await database.paymentDao.getAllPayments())
-        .singleWhere((row) => row.id == paymentId);
-    final bytes = await FinanceDocumentService(database).buildReceiptPdf(payment);
+    final payment = (await database.paymentDao.getAllPayments()).singleWhere(
+      (row) => row.id == paymentId,
+    );
+    final bytes = await FinanceDocumentService(
+      database,
+    ).buildReceiptPdf(payment);
     expect(bytes.length, greaterThan(500));
     expect(String.fromCharCodes(bytes.take(4)), '%PDF');
   });

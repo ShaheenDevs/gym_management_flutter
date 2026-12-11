@@ -7,8 +7,8 @@ import 'package:stacked/stacked.dart';
 
 class AuthGateViewModel extends BaseViewModel {
   AuthGateViewModel()
-      : _repository = AuthRepository(locator<AppDatabase>()),
-        _session = locator<AuthSessionService>();
+    : _repository = AuthRepository(locator<AppDatabase>()),
+      _session = locator<AuthSessionService>();
 
   final AuthRepository _repository;
   final AuthSessionService _session;

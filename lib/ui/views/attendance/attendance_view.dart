@@ -11,7 +11,11 @@ class AttendanceView extends StackedView<AttendanceViewModel> {
   const AttendanceView({super.key});
 
   @override
-  Widget builder(BuildContext context, AttendanceViewModel viewModel, Widget? child) {
+  Widget builder(
+    BuildContext context,
+    AttendanceViewModel viewModel,
+    Widget? child,
+  ) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Attendance'),
@@ -43,9 +47,14 @@ class AttendanceView extends StackedView<AttendanceViewModel> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Member check-in', style: Theme.of(context).textTheme.titleLarge),
+                  Text(
+                    'Member check-in',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                   const SizedBox(height: 8),
-                  const Text('Enter the member code printed on the membership card.'),
+                  const Text(
+                    'Enter the member code printed on the membership card.',
+                  ),
                   const SizedBox(height: 12),
                   TextField(
                     enabled: !viewModel.isBusy,
@@ -83,44 +92,64 @@ class AttendanceView extends StackedView<AttendanceViewModel> {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: viewModel.isBusy ? null : () async {
-                            final date = await showDatePicker(
-                              context: context,
-                              initialDate: viewModel.fromDate ?? DateTime.now(),
-                              firstDate: DateTime(2000),
-                              lastDate: DateTime.now(),
-                            );
-                            if (date != null) {
-                              await viewModel.setDateRange(from: date, to: viewModel.toDate);
-                            }
-                          },
-                          child: Text(viewModel.fromDate == null
-                              ? 'From'
-                              : '${viewModel.fromDate!.day}/${viewModel.fromDate!.month}/${viewModel.fromDate!.year}'),
+                          onPressed: viewModel.isBusy
+                              ? null
+                              : () async {
+                                  final date = await showDatePicker(
+                                    context: context,
+                                    initialDate:
+                                        viewModel.fromDate ?? DateTime.now(),
+                                    firstDate: DateTime(2000),
+                                    lastDate: DateTime.now(),
+                                  );
+                                  if (date != null) {
+                                    await viewModel.setDateRange(
+                                      from: date,
+                                      to: viewModel.toDate,
+                                    );
+                                  }
+                                },
+                          child: Text(
+                            viewModel.fromDate == null
+                                ? 'From'
+                                : '${viewModel.fromDate!.day}/${viewModel.fromDate!.month}/${viewModel.fromDate!.year}',
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: viewModel.isBusy ? null : () async {
-                            final date = await showDatePicker(
-                              context: context,
-                              initialDate: viewModel.toDate ?? DateTime.now(),
-                              firstDate: viewModel.fromDate ?? DateTime(2000),
-                              lastDate: DateTime.now(),
-                            );
-                            if (date != null) {
-                              await viewModel.setDateRange(from: viewModel.fromDate, to: date);
-                            }
-                          },
-                          child: Text(viewModel.toDate == null
-                              ? 'To'
-                              : '${viewModel.toDate!.day}/${viewModel.toDate!.month}/${viewModel.toDate!.year}'),
+                          onPressed: viewModel.isBusy
+                              ? null
+                              : () async {
+                                  final date = await showDatePicker(
+                                    context: context,
+                                    initialDate:
+                                        viewModel.toDate ?? DateTime.now(),
+                                    firstDate:
+                                        viewModel.fromDate ?? DateTime(2000),
+                                    lastDate: DateTime.now(),
+                                  );
+                                  if (date != null) {
+                                    await viewModel.setDateRange(
+                                      from: viewModel.fromDate,
+                                      to: date,
+                                    );
+                                  }
+                                },
+                          child: Text(
+                            viewModel.toDate == null
+                                ? 'To'
+                                : '${viewModel.toDate!.day}/${viewModel.toDate!.month}/${viewModel.toDate!.year}',
+                          ),
                         ),
                       ),
                       IconButton(
                         tooltip: 'Clear date filters',
-                        onPressed: viewModel.isBusy || (viewModel.fromDate == null && viewModel.toDate == null)
+                        onPressed:
+                            viewModel.isBusy ||
+                                (viewModel.fromDate == null &&
+                                    viewModel.toDate == null)
                             ? null
                             : () => viewModel.setDateRange(),
                         icon: const Icon(Icons.filter_alt_off_rounded),
@@ -170,56 +199,78 @@ class AttendanceView extends StackedView<AttendanceViewModel> {
           if (viewModel.successMessage != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Text(viewModel.successMessage!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+              child: Text(
+                viewModel.successMessage!,
+                style: TextStyle(color: Theme.of(context).colorScheme.primary),
+              ),
             ),
           if (viewModel.errorMessage != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Text(viewModel.errorMessage!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              child: Text(
+                viewModel.errorMessage!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ),
           const SizedBox(height: 20),
-          Text(viewModel.fromDate == null && viewModel.toDate == null ? "Today's attendance" : 'Attendance history', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            viewModel.fromDate == null && viewModel.toDate == null
+                ? "Today's attendance"
+                : 'Attendance history',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: 8),
           if (viewModel.isBusy && viewModel.records.isEmpty)
             const Center(child: CircularProgressIndicator())
           else if (viewModel.records.isEmpty)
-            const Card(child: Padding(
-              padding: EdgeInsets.all(20),
-              child: Text('No attendance records for today yet.'),
-            ))
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: Text('No attendance records for today yet.'),
+              ),
+            )
           else
-            ...viewModel.records.map((record) => FutureBuilder<Member?>(
-              future: locator<AppDatabase>().memberDao.getMemberById(record.memberId),
-              builder: (context, snapshot) {
-                final member = snapshot.data;
-                return Card(
-                  child: ListTile(
-                    leading: const CircleAvatar(child: Icon(Icons.fitness_center_rounded)),
-                    title: Text(member?.fullName ?? 'Member #${record.memberId}'),
-                    subtitle: Text(
-                      'In: ${TimeOfDay.fromDateTime(record.checkInAt).format(context)}'
-                      '  •  ${record.checkOutAt == null ? 'Currently inside' : 'Out: ${TimeOfDay.fromDateTime(record.checkOutAt!).format(context)}'}',
+            ...viewModel.records.map(
+              (record) => FutureBuilder<Member?>(
+                future: locator<AppDatabase>().memberDao.getMemberById(
+                  record.memberId,
+                ),
+                builder: (context, snapshot) {
+                  final member = snapshot.data;
+                  return Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        child: Icon(Icons.fitness_center_rounded),
+                      ),
+                      title: Text(
+                        member?.fullName ?? 'Member #${record.memberId}',
+                      ),
+                      subtitle: Text(
+                        'In: ${TimeOfDay.fromDateTime(record.checkInAt).format(context)}'
+                        '  •  ${record.checkOutAt == null ? 'Currently inside' : 'Out: ${TimeOfDay.fromDateTime(record.checkOutAt!).format(context)}'}',
+                      ),
+                      trailing: record.checkOutAt == null
+                          ? IconButton(
+                              tooltip: 'Check out',
+                              onPressed: viewModel.isBusy
+                                  ? null
+                                  : () => viewModel.checkOut(record.id),
+                              icon: const Icon(Icons.logout_rounded),
+                            )
+                          : const Icon(Icons.check_circle_outline_rounded),
                     ),
-                    trailing: record.checkOutAt == null
-                        ? IconButton(
-                            tooltip: 'Check out',
-                            onPressed: viewModel.isBusy ? null : () => viewModel.checkOut(record.id),
-                            icon: const Icon(Icons.logout_rounded),
-                          )
-                        : const Icon(Icons.check_circle_outline_rounded),
-                  ),
-                );
-              },
-            )),
+                  );
+                },
+              ),
+            ),
         ],
       ),
     );
   }
 
   @override
-  AttendanceViewModel viewModelBuilder(BuildContext context) => AttendanceViewModel();
+  AttendanceViewModel viewModelBuilder(BuildContext context) =>
+      AttendanceViewModel();
 
   @override
   void onViewModelReady(AttendanceViewModel viewModel) {
@@ -245,11 +296,17 @@ class _AttendanceMetric extends StatelessWidget {
       children: [
         Icon(icon, color: Theme.of(context).colorScheme.primary),
         const SizedBox(height: 6),
-        Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.w800,
-        )),
-        Text(label, textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall),
+        Text(
+          value,
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ],
     );
   }

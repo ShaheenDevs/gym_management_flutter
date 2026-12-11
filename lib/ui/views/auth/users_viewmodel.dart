@@ -8,8 +8,8 @@ import 'package:stacked/stacked.dart';
 
 class UsersViewModel extends BaseViewModel {
   UsersViewModel()
-      : _repository = AuthRepository(locator<AppDatabase>()),
-        _session = locator<AuthSessionService>();
+    : _repository = AuthRepository(locator<AppDatabase>()),
+      _session = locator<AuthSessionService>();
 
   final AuthRepository _repository;
   final AuthSessionService _session;

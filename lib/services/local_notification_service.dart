@@ -22,14 +22,16 @@ class LocalNotificationService {
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
     );
-    await _plugin.initialize(settings);
+    await _plugin.initialize(settings: settings);
     _initialized = true;
   }
 
   Future<bool> requestPermission() async {
     _ensureInitialized();
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     return await android?.requestNotificationsPermission() ?? false;
   }
 
@@ -38,17 +40,14 @@ class LocalNotificationService {
   Future<void> syncReminders(List<LocalNotification> reminders) async {
     _ensureInitialized();
     final now = DateTime.now();
-    final eligible = reminders
-        .where((item) {
-          final due = item.scheduledAt;
-          final dueToday =
-              due.year == now.year && due.month == now.month && due.day == now.day;
-          return item.dismissedAt == null &&
-              item.readAt == null &&
-              (due.isAfter(now) || dueToday);
-        })
-        .toList()
-      ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+    final eligible = reminders.where((item) {
+      final due = item.scheduledAt;
+      final dueToday =
+          due.year == now.year && due.month == now.month && due.day == now.day;
+      return item.dismissedAt == null &&
+          item.readAt == null &&
+          (due.isAfter(now) || dueToday);
+    }).toList()..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
 
     // Android limits the number of simultaneously scheduled alarms. Keep the
     // nearest reminders scheduled; later ones are picked up on the next sync.
@@ -58,7 +57,7 @@ class LocalNotificationService {
 
     for (final request in pending) {
       if (!desiredIds.contains(request.id)) {
-        await _plugin.cancel(request.id);
+        await _plugin.cancel(id: request.id);
       }
     }
 
@@ -76,16 +75,16 @@ class LocalNotificationService {
 
     for (final item in scheduled) {
       await _plugin.zonedSchedule(
-        item.id,
-        item.title,
-        item.message,
-        tz.TZDateTime.from(
+        id: item.id,
+        title: item.title,
+        body: item.message,
+        scheduledDate: tz.TZDateTime.from(
           item.scheduledAt.isAfter(now)
               ? item.scheduledAt
               : now.add(const Duration(seconds: 10)),
           tz.local,
         ),
-        details,
+        notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: 'reminder:${item.id}',
       );

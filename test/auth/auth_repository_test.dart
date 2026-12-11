@@ -17,21 +17,23 @@ void main() {
     await database.close();
   });
 
-  test('starts with no account and creates one initial administrator',
-      () async {
-    expect(await repository.hasAccounts(), isFalse);
+  test(
+    'starts with no account and creates one initial administrator',
+    () async {
+      expect(await repository.hasAccounts(), isFalse);
 
-    final user = await repository.createInitialAdmin(
-      username: '  GYMADMIN ',
-      displayName: 'Gym Owner',
-      password: 'StrongPass123',
-    );
+      final user = await repository.createInitialAdmin(
+        username: '  GYMADMIN ',
+        displayName: 'Gym Owner',
+        password: 'StrongPass123',
+      );
 
-    expect(user.username, 'gymadmin');
-    expect(user.displayName, 'Gym Owner');
-    expect(user.role, UserRole.admin);
-    expect(await repository.hasAccounts(), isTrue);
-  });
+      expect(user.username, 'gymadmin');
+      expect(user.displayName, 'Gym Owner');
+      expect(user.role, UserRole.admin);
+      expect(await repository.hasAccounts(), isTrue);
+    },
+  );
 
   test('rejects a second first-admin registration', () async {
     await repository.createInitialAdmin(
@@ -50,26 +52,28 @@ void main() {
     );
   });
 
-  test('logs in with correct password and rejects incorrect password',
-      () async {
-    await repository.createInitialAdmin(
-      username: 'owner',
-      displayName: 'Owner',
-      password: 'StrongPass123',
-    );
+  test(
+    'logs in with correct password and rejects incorrect password',
+    () async {
+      await repository.createInitialAdmin(
+        username: 'owner',
+        displayName: 'Owner',
+        password: 'StrongPass123',
+      );
 
-    final valid = await repository.login(
-      username: 'OWNER',
-      password: 'StrongPass123',
-    );
-    final invalid = await repository.login(
-      username: 'owner',
-      password: 'WrongPass123',
-    );
+      final valid = await repository.login(
+        username: 'OWNER',
+        password: 'StrongPass123',
+      );
+      final invalid = await repository.login(
+        username: 'owner',
+        password: 'WrongPass123',
+      );
 
-    expect(valid?.role, UserRole.admin);
-    expect(invalid, isNull);
-  });
+      expect(valid?.role, UserRole.admin);
+      expect(invalid, isNull);
+    },
+  );
 
   test('administrator can create manager and staff accounts', () async {
     final admin = await repository.createInitialAdmin(
@@ -97,8 +101,10 @@ void main() {
     expect(accounts, hasLength(3));
     expect(accounts.map((account) => account.role), contains(UserRole.manager));
     expect(accounts.map((account) => account.role), contains(UserRole.staff));
-    expect(accounts.every((account) => account.username != 'StrongPass123'),
-        isTrue);
+    expect(
+      accounts.every((account) => account.username != 'StrongPass123'),
+      isTrue,
+    );
   });
 
   test('non-admin cannot create users or create another admin', () async {

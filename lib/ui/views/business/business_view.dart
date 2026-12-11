@@ -38,21 +38,33 @@ class BusinessView extends StackedView<BusinessViewModel> {
           children: [
             const _BusinessBackdrop(),
             SafeArea(
-              child: vm.isBusy && vm.summary == null && vm.inventoryValuation == null
+              child:
+                  vm.isBusy &&
+                      vm.summary == null &&
+                      vm.inventoryValuation == null
                   ? const Center(child: CircularProgressIndicator())
                   : Column(
                       children: [
                         if (vm.errorMessage != null)
                           Padding(
                             padding: const EdgeInsets.all(12),
-                            child: Text(vm.errorMessage!,
-                                style: const TextStyle(color: Colors.red)),
+                            child: Text(
+                              vm.errorMessage!,
+                              style: const TextStyle(color: Colors.red),
+                            ),
                           ),
                         if (vm.successMessage != null)
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-                            child: Text(vm.successMessage!,
-                                style: TextStyle(color: dark ? Colors.greenAccent : Colors.green)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 5,
+                            ),
+                            child: Text(
+                              vm.successMessage!,
+                              style: TextStyle(
+                                color: dark ? Colors.greenAccent : Colors.green,
+                              ),
+                            ),
                           ),
                         _MonthSelector(vm: vm),
                         if (vm.summary != null) _SummaryStrip(vm: vm),
@@ -81,60 +93,97 @@ class BusinessView extends StackedView<BusinessViewModel> {
       children: [
         _SectionHeading(
           title: 'Expenses · ${vm.monthLabel}',
-          action: Wrap(spacing: 8, children: [
-            OutlinedButton.icon(
-              onPressed: vm.canManageFinance ? () => _addCategory(context, vm) : null,
-              icon: const Icon(Icons.category_outlined),
-              label: const Text('Category'),
-            ),
-            FilledButton.icon(
-              onPressed: vm.canManageFinance ? () => _addExpense(context, vm) : null,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Add expense'),
-            ),
-          ]),
+          action: Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: vm.canManageFinance
+                    ? () => _addCategory(context, vm)
+                    : null,
+                icon: const Icon(Icons.category_outlined),
+                label: const Text('Category'),
+              ),
+              FilledButton.icon(
+                onPressed: vm.canManageFinance
+                    ? () => _addExpense(context, vm)
+                    : null,
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Add expense'),
+              ),
+            ],
+          ),
         ),
         if (vm.expenses.isEmpty)
           const _EmptyBusinessState('No expenses recorded for this month.')
         else
-          ...vm.expenses.map((expense) => Card(
-                child: ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFF8DCE9),
-                    child: Icon(Icons.south_west_rounded, color: Color(0xFFAA5478)),
+          ...vm.expenses.map(
+            (expense) => Card(
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFF8DCE9),
+                  child: Icon(
+                    Icons.south_west_rounded,
+                    color: Color(0xFFAA5478),
                   ),
-                  title: Text(expense.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text('${vm.categoryName(expense.categoryId)} • ${expense.paymentMethod} • ${_date(expense.spentAt)}${expense.vendor == null ? '' : ' • ${expense.vendor}'}'),
-                  isThreeLine: expense.vendor != null,
-                  trailing: Text(_money(expense.amountMinorUnits),
-                      style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB65F76))),
                 ),
-              )),
+                title: Text(
+                  expense.title,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(
+                  '${vm.categoryName(expense.categoryId)} • ${expense.paymentMethod} • ${_date(expense.spentAt)}${expense.vendor == null ? '' : ' • ${expense.vendor}'}',
+                ),
+                isThreeLine: expense.vendor != null,
+                trailing: Text(
+                  _money(expense.amountMinorUnits),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFB65F76),
+                  ),
+                ),
+              ),
+            ),
+          ),
         const SizedBox(height: 18),
         _SectionHeading(
           title: 'Recurring expenses',
           action: FilledButton.icon(
-            onPressed: vm.canManageFinance ? () => _addRecurringExpense(context, vm) : null,
+            onPressed: vm.canManageFinance
+                ? () => _addRecurringExpense(context, vm)
+                : null,
             icon: const Icon(Icons.repeat_rounded),
             label: const Text('Add schedule'),
           ),
         ),
         if (vm.recurringTemplates.isEmpty)
-          const _EmptyBusinessState('No recurring expense schedules configured.')
+          const _EmptyBusinessState(
+            'No recurring expense schedules configured.',
+          )
         else
-          ...vm.recurringTemplates.map((template) => Card(
-            child: ListTile(
-              leading: const Icon(Icons.event_repeat_rounded),
-              title: Text(template.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text('${_money(template.amountMinorUnits)} • ${template.frequency} • Next: ${_date(template.nextDueAt)}'),
-              trailing: Switch(
-                value: template.isActive,
-                onChanged: vm.canManageFinance
-                    ? (active) => _run(context, () => vm.setRecurringExpenseActive(template.id, active))
-                    : null,
+          ...vm.recurringTemplates.map(
+            (template) => Card(
+              child: ListTile(
+                leading: const Icon(Icons.event_repeat_rounded),
+                title: Text(
+                  template.title,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(
+                  '${_money(template.amountMinorUnits)} • ${template.frequency} • Next: ${_date(template.nextDueAt)}',
+                ),
+                trailing: Switch(
+                  value: template.isActive,
+                  onChanged: vm.canManageFinance
+                      ? (active) => _run(
+                          context,
+                          () =>
+                              vm.setRecurringExpenseActive(template.id, active),
+                        )
+                      : null,
+                ),
               ),
             ),
-          )),
+          ),
       ],
     );
   }
@@ -146,29 +195,50 @@ class BusinessView extends StackedView<BusinessViewModel> {
         _SectionHeading(
           title: 'Income · ${vm.monthLabel}',
           action: FilledButton.icon(
-            onPressed: vm.canManageFinance ? () => _addIncome(context, vm) : null,
+            onPressed: vm.canManageFinance
+                ? () => _addIncome(context, vm)
+                : null,
             icon: const Icon(Icons.add_rounded),
             label: const Text('Add income'),
           ),
         ),
         if (vm.incomeEntries.isEmpty)
-          const _EmptyBusinessState('No income entries recorded for this month.')
+          const _EmptyBusinessState(
+            'No income entries recorded for this month.',
+          )
         else
-          ...vm.incomeEntries.map((entry) => Card(
-                child: ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFDDF3E9),
-                    child: Icon(Icons.north_east_rounded, color: Color(0xFF398A68)),
+          ...vm.incomeEntries.map(
+            (entry) => Card(
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFDDF3E9),
+                  child: Icon(
+                    Icons.north_east_rounded,
+                    color: Color(0xFF398A68),
                   ),
-                  title: Text(entry.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text('${entry.incomeType.replaceAll('_', ' ')} • ${entry.paymentMethod} • ${_date(entry.receivedAt)}'),
-                  trailing: Text(_money(entry.amountMinorUnits),
-                      style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF398A68))),
                 ),
-              )),
+                title: Text(
+                  entry.title,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(
+                  '${entry.incomeType.replaceAll('_', ' ')} • ${entry.paymentMethod} • ${_date(entry.receivedAt)}',
+                ),
+                trailing: Text(
+                  _money(entry.amountMinorUnits),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF398A68),
+                  ),
+                ),
+              ),
+            ),
+          ),
         const SizedBox(height: 12),
-        const Text('Membership subscription payments remain in the Payments ledger. Add only other income here to avoid double counting.',
-            style: TextStyle(fontSize: 12, color: AppTheme.mutedInk)),
+        const Text(
+          'Membership subscription payments remain in the Payments ledger. Add only other income here to avoid double counting.',
+          style: TextStyle(fontSize: 12, color: AppTheme.mutedInk),
+        ),
       ],
     );
   }
@@ -180,7 +250,9 @@ class BusinessView extends StackedView<BusinessViewModel> {
         _SectionHeading(
           title: 'Stock & supplies',
           action: FilledButton.icon(
-            onPressed: vm.canManageInventory ? () => _addItem(context, vm) : null,
+            onPressed: vm.canManageInventory
+                ? () => _addItem(context, vm)
+                : null,
             icon: const Icon(Icons.add_rounded),
             label: const Text('New item'),
           ),
@@ -189,71 +261,129 @@ class BusinessView extends StackedView<BusinessViewModel> {
           Card(
             color: const Color(0xFFFFE8D7),
             child: ListTile(
-              leading: const Icon(Icons.warning_amber_rounded, color: Color(0xFF9A5A24)),
-              title: Text('${vm.lowStockItems.length} item(s) at or below reorder level',
-                  style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF7B481F))),
-              subtitle: Text(vm.lowStockItems.map((item) => item.name).join(', '),
-                  style: const TextStyle(color: Color(0xFF7B481F))),
+              leading: const Icon(
+                Icons.warning_amber_rounded,
+                color: Color(0xFF9A5A24),
+              ),
+              title: Text(
+                '${vm.lowStockItems.length} item(s) at or below reorder level',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF7B481F),
+                ),
+              ),
+              subtitle: Text(
+                vm.lowStockItems.map((item) => item.name).join(', '),
+                style: const TextStyle(color: Color(0xFF7B481F)),
+              ),
             ),
           ),
         if (vm.inventoryItems.isEmpty)
-          const _EmptyBusinessState('No inventory items yet. Add equipment or sale products.')
+          const _EmptyBusinessState(
+            'No inventory items yet. Add equipment or sale products.',
+          )
         else
-          ...vm.inventoryItems.map((item) => Card(
-                child: ExpansionTile(
-                  leading: CircleAvatar(
-                    backgroundColor: item.quantity <= item.reorderLevel
-                        ? const Color(0xFFFFE8D7)
-                        : const Color(0xFFE1E6FF),
-                    child: Icon(Icons.inventory_2_rounded,
-                        color: item.quantity <= item.reorderLevel
-                            ? const Color(0xFF9A5A24)
-                            : AppTheme.blue),
+          ...vm.inventoryItems.map(
+            (item) => Card(
+              child: ExpansionTile(
+                leading: CircleAvatar(
+                  backgroundColor: item.quantity <= item.reorderLevel
+                      ? const Color(0xFFFFE8D7)
+                      : const Color(0xFFE1E6FF),
+                  child: Icon(
+                    Icons.inventory_2_rounded,
+                    color: item.quantity <= item.reorderLevel
+                        ? const Color(0xFF9A5A24)
+                        : AppTheme.blue,
                   ),
-                  title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text('Stock: ${item.quantity} ${item.unit} • Reorder at: ${item.reorderLevel}'),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                      child: Row(
-                        children: [
-                          Expanded(child: Text('Cost: ${_money(item.costPerUnitMinorUnits)} each\\nSale: ${_money(item.sellingPriceMinorUnits)} each')),
-                          OutlinedButton.icon(
-                            onPressed: vm.canManageInventory ? () => _adjustStock(context, vm, item.id) : null,
-                            icon: const Icon(Icons.swap_vert_rounded),
-                            label: const Text('Adjust stock'),
+                ),
+                title: Text(
+                  item.name,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(
+                  'Stock: ${item.quantity} ${item.unit} • Reorder at: ${item.reorderLevel}',
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Cost: ${_money(item.costPerUnitMinorUnits)} each\\nSale: ${_money(item.sellingPriceMinorUnits)} each',
                           ),
-                        ],
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: vm.canManageInventory
+                              ? () => _adjustStock(context, vm, item.id)
+                              : null,
+                          icon: const Icon(Icons.swap_vert_rounded),
+                          label: const Text('Adjust stock'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 4, 16, 4),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'STOCK MOVEMENT HISTORY',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.mutedInk,
+                        ),
                       ),
                     ),
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(16, 4, 16, 4),
-                      child: Align(alignment: Alignment.centerLeft, child: Text('STOCK MOVEMENT HISTORY', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppTheme.mutedInk))),
-                    ),
-                    FutureBuilder<List<InventoryMovement>>(
-                      future: vm.initialiseMovements(item.id),
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
-                          return const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator());
-                        }
-                        final movements = snapshot.data ?? [];
-                        if (movements.isEmpty) {
-                          return const ListTile(dense: true, title: Text('No stock movements recorded yet.'));
-                        }
-                        return Column(
-                          children: movements.take(8).map((movement) => ListTile(
-                            dense: true,
-                            leading: Icon(movement.quantityChange > 0 ? Icons.add_circle_outline : Icons.remove_circle_outline,
-                              color: movement.quantityChange > 0 ? const Color(0xFF398A68) : const Color(0xFFB65F76)),
-                            title: Text('${movement.movementType.replaceAll('_', ' ')} • ${movement.quantityChange > 0 ? '+' : ''}${movement.quantityChange} ${item.unit}'),
-                            subtitle: Text('${_date(movement.occurredAt)}${movement.costOfGoodsSoldMinorUnits == null ? '' : ' • COGS: ${_money(movement.costOfGoodsSoldMinorUnits!)}'}${movement.purchaseCostTotalMinorUnits == null ? '' : ' • Purchase: ${_money(movement.purchaseCostTotalMinorUnits!)}'}${movement.notes == null ? '' : ' • ${movement.notes}'}'),
-                          )).toList(),
+                  ),
+                  FutureBuilder<List<InventoryMovement>>(
+                    future: vm.initialiseMovements(item.id),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: LinearProgressIndicator(),
                         );
-                      },
-                    ),
-                  ],
-                ),
-              )),
+                      }
+                      final movements = snapshot.data ?? [];
+                      if (movements.isEmpty) {
+                        return const ListTile(
+                          dense: true,
+                          title: Text('No stock movements recorded yet.'),
+                        );
+                      }
+                      return Column(
+                        children: movements
+                            .take(8)
+                            .map(
+                              (movement) => ListTile(
+                                dense: true,
+                                leading: Icon(
+                                  movement.quantityChange > 0
+                                      ? Icons.add_circle_outline
+                                      : Icons.remove_circle_outline,
+                                  color: movement.quantityChange > 0
+                                      ? const Color(0xFF398A68)
+                                      : const Color(0xFFB65F76),
+                                ),
+                                title: Text(
+                                  '${movement.movementType.replaceAll('_', ' ')} • ${movement.quantityChange > 0 ? '+' : ''}${movement.quantityChange} ${item.unit}',
+                                ),
+                                subtitle: Text(
+                                  '${_date(movement.occurredAt)}${movement.costOfGoodsSoldMinorUnits == null ? '' : ' • COGS: ${_money(movement.costOfGoodsSoldMinorUnits!)}'}${movement.purchaseCostTotalMinorUnits == null ? '' : ' • Purchase: ${_money(movement.purchaseCostTotalMinorUnits!)}'}${movement.notes == null ? '' : ' • ${movement.notes}'}',
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -265,25 +395,56 @@ class BusinessView extends StackedView<BusinessViewModel> {
       padding: const EdgeInsets.all(16),
       children: [
         if (vm.canManageFinance) ...[
-          _SectionHeading(title: 'Operating result report · ${vm.monthLabel}', action: const SizedBox.shrink()),
+          _SectionHeading(
+            title: 'Operating result report · ${vm.monthLabel}',
+            action: const SizedBox.shrink(),
+          ),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('CASH FLOW SUMMARY',
-                      style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .7)),
+                  const Text(
+                    'CASH FLOW SUMMARY',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: .7,
+                    ),
+                  ),
                   const SizedBox(height: 10),
-                  _reportLine('Membership collections', _money(summary?.membershipCollectionsMinorUnits ?? 0)),
-                  _reportLine('Refunds processed', '- ${_money(summary?.refundsMinorUnits ?? 0)}'),
-                  _reportLine('Other income', _money(summary?.otherIncomeMinorUnits ?? 0)),
+                  _reportLine(
+                    'Membership collections',
+                    _money(summary?.membershipCollectionsMinorUnits ?? 0),
+                  ),
+                  _reportLine(
+                    'Refunds processed',
+                    '- ${_money(summary?.refundsMinorUnits ?? 0)}',
+                  ),
+                  _reportLine(
+                    'Other income',
+                    _money(summary?.otherIncomeMinorUnits ?? 0),
+                  ),
                   const Divider(height: 20),
-                  _reportLine('Net income after refunds', _money(summary?.incomeMinorUnits ?? 0), strong: true),
-                  _reportLine('Inventory cost of goods sold', '- ${_money(summary?.costOfGoodsSoldMinorUnits ?? 0)}'),
-                  _reportLine('Operating expenses', '- ${_money(summary?.expenseMinorUnits ?? 0)}'),
+                  _reportLine(
+                    'Net income after refunds',
+                    _money(summary?.incomeMinorUnits ?? 0),
+                    strong: true,
+                  ),
+                  _reportLine(
+                    'Inventory cost of goods sold',
+                    '- ${_money(summary?.costOfGoodsSoldMinorUnits ?? 0)}',
+                  ),
+                  _reportLine(
+                    'Operating expenses',
+                    '- ${_money(summary?.expenseMinorUnits ?? 0)}',
+                  ),
                   const Divider(height: 20),
-                  _reportLine('Net operating result', _money(summary?.netMinorUnits ?? 0), strong: true),
+                  _reportLine(
+                    'Net operating result',
+                    _money(summary?.netMinorUnits ?? 0),
+                    strong: true,
+                  ),
                   const SizedBox(height: 8),
                   const Text(
                     'Management summary combining recorded collections, refunds, other income, sale COGS and operating expenses. COGS uses weighted-average stock cost at sale time; this is not a formal cash-flow statement or accrual-based financial statement.',
@@ -294,9 +455,14 @@ class BusinessView extends StackedView<BusinessViewModel> {
             ),
           ),
           const SizedBox(height: 14),
-          _SectionHeading(title: 'Expense breakdown', action: const SizedBox.shrink()),
+          _SectionHeading(
+            title: 'Expense breakdown',
+            action: const SizedBox.shrink(),
+          ),
           if (vm.expenseBreakdown.isEmpty)
-            const _EmptyBusinessState('No expense categories have entries in this month.')
+            const _EmptyBusinessState(
+              'No expense categories have entries in this month.',
+            )
           else
             Card(
               child: Padding(
@@ -304,7 +470,9 @@ class BusinessView extends StackedView<BusinessViewModel> {
                 child: Column(
                   children: vm.expenseBreakdown.map((entry) {
                     final total = summary?.expenseMinorUnits ?? 0;
-                    final share = total <= 0 ? 0.0 : entry.amountMinorUnits / total;
+                    final share = total <= 0
+                        ? 0.0
+                        : entry.amountMinorUnits / total;
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 7),
                       child: Column(
@@ -312,10 +480,20 @@ class BusinessView extends StackedView<BusinessViewModel> {
                         children: [
                           Row(
                             children: [
-                              Expanded(child: Text(entry.categoryName,
-                                  style: const TextStyle(fontWeight: FontWeight.w700))),
-                              Text(_money(entry.amountMinorUnits),
-                                  style: const TextStyle(fontWeight: FontWeight.w900)),
+                              Expanded(
+                                child: Text(
+                                  entry.categoryName,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                _money(entry.amountMinorUnits),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 5),
@@ -329,8 +507,13 @@ class BusinessView extends StackedView<BusinessViewModel> {
                           ),
                           Align(
                             alignment: Alignment.centerRight,
-                            child: Text('${(share * 100).toStringAsFixed(1)}%',
-                                style: const TextStyle(fontSize: 11, color: AppTheme.mutedInk)),
+                            child: Text(
+                              '${(share * 100).toStringAsFixed(1)}%',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppTheme.mutedInk,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -342,18 +525,38 @@ class BusinessView extends StackedView<BusinessViewModel> {
         ],
         if (vm.canManageInventory) ...[
           const SizedBox(height: 14),
-          const _SectionHeading(title: 'Inventory valuation', action: SizedBox.shrink()),
+          const _SectionHeading(
+            title: 'Inventory valuation',
+            action: SizedBox.shrink(),
+          ),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  _reportLine('Inventory items', '${valuation?.itemCount ?? 0}'),
-                  _reportLine('Units in stock', '${valuation?.totalUnits ?? 0}'),
-                  _reportLine('Stock value at cost', _money(valuation?.costValueMinorUnits ?? 0), strong: true),
-                  _reportLine('Potential retail value', _money(valuation?.retailValueMinorUnits ?? 0)),
+                  _reportLine(
+                    'Inventory items',
+                    '${valuation?.itemCount ?? 0}',
+                  ),
+                  _reportLine(
+                    'Units in stock',
+                    '${valuation?.totalUnits ?? 0}',
+                  ),
+                  _reportLine(
+                    'Stock value at cost',
+                    _money(valuation?.costValueMinorUnits ?? 0),
+                    strong: true,
+                  ),
+                  _reportLine(
+                    'Potential retail value',
+                    _money(valuation?.retailValueMinorUnits ?? 0),
+                  ),
                   const Divider(height: 20),
-                  _reportLine('Potential gross margin', _money(valuation?.potentialMarginMinorUnits ?? 0), strong: true),
+                  _reportLine(
+                    'Potential gross margin',
+                    _money(valuation?.potentialMarginMinorUnits ?? 0),
+                    strong: true,
+                  ),
                   const SizedBox(height: 8),
                   const Text(
                     'Estimated value of current stock using saved unit cost and selling prices. Potential margin is not realized profit and excludes operating costs.',
@@ -374,10 +577,20 @@ class BusinessView extends StackedView<BusinessViewModel> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('New expense category'),
-        content: TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'Category name')),
+        content: TextField(
+          controller: name,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Category name'),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, name.text), child: const Text('Save')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, name.text),
+            child: const Text('Save'),
+          ),
         ],
       ),
     );
@@ -386,43 +599,81 @@ class BusinessView extends StackedView<BusinessViewModel> {
     }
   }
 
-  Future<void> _addRecurringExpense(BuildContext context, BusinessViewModel vm) async {
+  Future<void> _addRecurringExpense(
+    BuildContext context,
+    BusinessViewModel vm,
+  ) async {
     final title = TextEditingController();
     final amount = TextEditingController();
     String frequency = 'monthly';
     DateTime dueAt = vm.defaultEntryDate;
     final saved = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
-        title: const Text('Create recurring expense'),
-        content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, decoration: const InputDecoration(labelText: 'Expense title')),
-          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount (PKR)')),
-          DropdownButtonFormField<String>(
-            initialValue: frequency,
-            decoration: const InputDecoration(labelText: 'Repeat'),
-            items: const [
-              DropdownMenuItem(value: 'weekly', child: Text('Weekly')),
-              DropdownMenuItem(value: 'monthly', child: Text('Monthly')),
-              DropdownMenuItem(value: 'quarterly', child: Text('Quarterly')),
-              DropdownMenuItem(value: 'yearly', child: Text('Yearly')),
-            ],
-            onChanged: (value) => setState(() => frequency = value ?? 'monthly'),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Create recurring expense'),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: title,
+                  decoration: const InputDecoration(labelText: 'Expense title'),
+                ),
+                TextField(
+                  controller: amount,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(labelText: 'Amount (PKR)'),
+                ),
+                DropdownButtonFormField<String>(
+                  initialValue: frequency,
+                  decoration: const InputDecoration(labelText: 'Repeat'),
+                  items: const [
+                    DropdownMenuItem(value: 'weekly', child: Text('Weekly')),
+                    DropdownMenuItem(value: 'monthly', child: Text('Monthly')),
+                    DropdownMenuItem(
+                      value: 'quarterly',
+                      child: Text('Quarterly'),
+                    ),
+                    DropdownMenuItem(value: 'yearly', child: Text('Yearly')),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => frequency = value ?? 'monthly'),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: dialogContext,
+                        initialDate: dueAt,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2100),
+                      );
+                      if (picked != null) setState(() => dueAt = picked);
+                    },
+                    icon: const Icon(Icons.calendar_month_rounded),
+                    label: Text('First due: ${_date(dueAt)}'),
+                  ),
+                ),
+              ],
+            ),
           ),
-          Align(alignment: Alignment.centerLeft, child: TextButton.icon(
-            onPressed: () async {
-              final picked = await showDatePicker(context: dialogContext, initialDate: dueAt, firstDate: DateTime(2000), lastDate: DateTime(2100));
-              if (picked != null) setState(() => dueAt = picked);
-            },
-            icon: const Icon(Icons.calendar_month_rounded),
-            label: Text('First due: ${_date(dueAt)}'),
-          )),
-        ])),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save schedule')),
-        ],
-      )),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Save schedule'),
+            ),
+          ],
+        ),
+      ),
     );
     if (saved == true) {
       final parsed = _minor(amount.text);
@@ -430,10 +681,16 @@ class BusinessView extends StackedView<BusinessViewModel> {
         _message(context, 'Enter a title and a valid positive amount.');
         return;
       }
-      await _run(context, () => vm.addRecurringExpense(
-        title: title.text, amountMinorUnits: parsed, frequency: frequency,
-        nextDueAt: dueAt, paymentMethod: 'cash',
-      ));
+      await _run(
+        context,
+        () => vm.addRecurringExpense(
+          title: title.text,
+          amountMinorUnits: parsed,
+          frequency: frequency,
+          nextDueAt: dueAt,
+          paymentMethod: 'cash',
+        ),
+      );
     }
   }
 
@@ -447,42 +704,100 @@ class BusinessView extends StackedView<BusinessViewModel> {
     DateTime spentAt = vm.defaultEntryDate;
     final saved = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
-        title: const Text('Record expense'),
-        content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, decoration: const InputDecoration(labelText: 'Expense title')),
-          const SizedBox(height: 10),
-          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount (PKR)')),
-          Align(alignment: Alignment.centerLeft, child: TextButton.icon(
-            onPressed: () async {
-              final picked = await showDatePicker(context: dialogContext, initialDate: spentAt, firstDate: DateTime(2000), lastDate: DateTime.now());
-              if (picked != null) setState(() => spentAt = picked);
-            },
-            icon: const Icon(Icons.calendar_month_rounded),
-            label: Text('Expense date: ${_date(spentAt)}'),
-          )),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<int?>(
-            initialValue: categoryId,
-            decoration: const InputDecoration(labelText: 'Category'),
-            items: [
-              const DropdownMenuItem<int?>(value: null, child: Text('Uncategorised')),
-              ...vm.categories.map((c) => DropdownMenuItem<int?>(value: c.id, child: Text(c.name))),
-            ],
-            onChanged: (value) => setState(() => categoryId = value),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Record expense'),
+          content: SizedBox(
+            width: 440,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: title,
+                    decoration: const InputDecoration(
+                      labelText: 'Expense title',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: amount,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Amount (PKR)',
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: dialogContext,
+                          initialDate: spentAt,
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime.now(),
+                        );
+                        if (picked != null) setState(() => spentAt = picked);
+                      },
+                      icon: const Icon(Icons.calendar_month_rounded),
+                      label: Text('Expense date: ${_date(spentAt)}'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<int?>(
+                    initialValue: categoryId,
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    items: [
+                      const DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text('Uncategorised'),
+                      ),
+                      ...vm.categories.map(
+                        (c) => DropdownMenuItem<int?>(
+                          value: c.id,
+                          child: Text(c.name),
+                        ),
+                      ),
+                    ],
+                    onChanged: (value) => setState(() => categoryId = value),
+                  ),
+                  const SizedBox(height: 10),
+                  _methodDropdown(
+                    method,
+                    (value) => setState(() => method = value),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: vendor,
+                    decoration: const InputDecoration(
+                      labelText: 'Vendor (optional)',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: notes,
+                    decoration: const InputDecoration(
+                      labelText: 'Notes (optional)',
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 10),
-          _methodDropdown(method, (value) => setState(() => method = value)),
-          const SizedBox(height: 10),
-          TextField(controller: vendor, decoration: const InputDecoration(labelText: 'Vendor (optional)')),
-          const SizedBox(height: 10),
-          TextField(controller: notes, decoration: const InputDecoration(labelText: 'Notes (optional)')),
-        ]))),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save expense')),
-        ],
-      )),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Save expense'),
+            ),
+          ],
+        ),
+      ),
     );
     if (saved == true) {
       final parsed = _minor(amount.text);
@@ -490,10 +805,18 @@ class BusinessView extends StackedView<BusinessViewModel> {
         _message(context, 'Enter a title and a valid positive amount.');
         return;
       }
-      await _run(context, () => vm.addExpense(
-        title: title.text, amountMinorUnits: parsed, categoryId: categoryId,
-        paymentMethod: method, vendor: vendor.text, notes: notes.text, spentAt: spentAt,
-      ));
+      await _run(
+        context,
+        () => vm.addExpense(
+          title: title.text,
+          amountMinorUnits: parsed,
+          categoryId: categoryId,
+          paymentMethod: method,
+          vendor: vendor.text,
+          notes: notes.text,
+          spentAt: spentAt,
+        ),
+      );
     }
   }
 
@@ -506,41 +829,93 @@ class BusinessView extends StackedView<BusinessViewModel> {
     DateTime receivedAt = vm.defaultEntryDate;
     final saved = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
-        title: const Text('Record income'),
-        content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, decoration: const InputDecoration(labelText: 'Income title')),
-          const SizedBox(height: 10),
-          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount (PKR)')),
-          Align(alignment: Alignment.centerLeft, child: TextButton.icon(
-            onPressed: () async {
-              final picked = await showDatePicker(context: dialogContext, initialDate: receivedAt, firstDate: DateTime(2000), lastDate: DateTime.now());
-              if (picked != null) setState(() => receivedAt = picked);
-            },
-            icon: const Icon(Icons.calendar_month_rounded),
-            label: Text('Income date: ${_date(receivedAt)}'),
-          )),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<String>(
-            initialValue: type,
-            decoration: const InputDecoration(labelText: 'Income type'),
-            items: const [
-              DropdownMenuItem(value: 'personal_training', child: Text('Personal training')),
-              DropdownMenuItem(value: 'product_sale', child: Text('Product sale')),
-              DropdownMenuItem(value: 'other', child: Text('Other')),
-            ],
-            onChanged: (value) => setState(() => type = value ?? 'other'),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Record income'),
+          content: SizedBox(
+            width: 440,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: title,
+                    decoration: const InputDecoration(
+                      labelText: 'Income title',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: amount,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Amount (PKR)',
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: dialogContext,
+                          initialDate: receivedAt,
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime.now(),
+                        );
+                        if (picked != null) setState(() => receivedAt = picked);
+                      },
+                      icon: const Icon(Icons.calendar_month_rounded),
+                      label: Text('Income date: ${_date(receivedAt)}'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: type,
+                    decoration: const InputDecoration(labelText: 'Income type'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'personal_training',
+                        child: Text('Personal training'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'product_sale',
+                        child: Text('Product sale'),
+                      ),
+                      DropdownMenuItem(value: 'other', child: Text('Other')),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => type = value ?? 'other'),
+                  ),
+                  const SizedBox(height: 10),
+                  _methodDropdown(
+                    method,
+                    (value) => setState(() => method = value),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: reference,
+                    decoration: const InputDecoration(
+                      labelText: 'Reference (optional)',
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 10),
-          _methodDropdown(method, (value) => setState(() => method = value)),
-          const SizedBox(height: 10),
-          TextField(controller: reference, decoration: const InputDecoration(labelText: 'Reference (optional)')),
-        ]))),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save income')),
-        ],
-      )),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Save income'),
+            ),
+          ],
+        ),
+      ),
     );
     if (saved == true) {
       final parsed = _minor(amount.text);
@@ -548,10 +923,17 @@ class BusinessView extends StackedView<BusinessViewModel> {
         _message(context, 'Enter a title and a valid positive amount.');
         return;
       }
-      await _run(context, () => vm.addIncome(
-        title: title.text, incomeType: type, amountMinorUnits: parsed,
-        paymentMethod: method, reference: reference.text, receivedAt: receivedAt,
-      ));
+      await _run(
+        context,
+        () => vm.addIncome(
+          title: title.text,
+          incomeType: type,
+          amountMinorUnits: parsed,
+          paymentMethod: method,
+          reference: reference.text,
+          receivedAt: receivedAt,
+        ),
+      );
     }
   }
 
@@ -566,17 +948,65 @@ class BusinessView extends StackedView<BusinessViewModel> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Add inventory item'),
-        content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'Item name')),
-          TextField(controller: unit, decoration: const InputDecoration(labelText: 'Unit (pcs, kg, bottle...)')),
-          TextField(controller: quantity, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Opening quantity')),
-          TextField(controller: reorder, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Reorder level')),
-          TextField(controller: cost, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Cost per unit (PKR)')),
-          TextField(controller: selling, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Selling price per unit (PKR)')),
-        ]))),
+        content: SizedBox(
+          width: 440,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: name,
+                  decoration: const InputDecoration(labelText: 'Item name'),
+                ),
+                TextField(
+                  controller: unit,
+                  decoration: const InputDecoration(
+                    labelText: 'Unit (pcs, kg, bottle...)',
+                  ),
+                ),
+                TextField(
+                  controller: quantity,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Opening quantity',
+                  ),
+                ),
+                TextField(
+                  controller: reorder,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Reorder level'),
+                ),
+                TextField(
+                  controller: cost,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Cost per unit (PKR)',
+                  ),
+                ),
+                TextField(
+                  controller: selling,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Selling price per unit (PKR)',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save item')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Save item'),
+          ),
         ],
       ),
     );
@@ -585,84 +1015,177 @@ class BusinessView extends StackedView<BusinessViewModel> {
       final r = int.tryParse(reorder.text);
       final c = _minor(cost.text);
       final s = _minor(selling.text);
-      if (name.text.trim().isEmpty || q == null || r == null || q < 0 || r < 0 || c == null || s == null || c < 0 || s < 0) {
-        _message(context, 'Enter valid item details and non-negative quantities/prices.');
+      if (name.text.trim().isEmpty ||
+          q == null ||
+          r == null ||
+          q < 0 ||
+          r < 0 ||
+          c == null ||
+          s == null ||
+          c < 0 ||
+          s < 0) {
+        _message(
+          context,
+          'Enter valid item details and non-negative quantities/prices.',
+        );
         return;
       }
-      await _run(context, () => vm.addInventoryItem(
-        name: name.text, unit: unit.text, quantity: q, reorderLevel: r,
-        costMinorUnits: c, sellingMinorUnits: s,
-      ));
+      await _run(
+        context,
+        () => vm.addInventoryItem(
+          name: name.text,
+          unit: unit.text,
+          quantity: q,
+          reorderLevel: r,
+          costMinorUnits: c,
+          sellingMinorUnits: s,
+        ),
+      );
     }
   }
 
-  Future<void> _adjustStock(BuildContext context, BusinessViewModel vm, int itemId) async {
+  Future<void> _adjustStock(
+    BuildContext context,
+    BusinessViewModel vm,
+    int itemId,
+  ) async {
     final quantity = TextEditingController(text: '1');
     final purchaseCost = TextEditingController();
     final notes = TextEditingController();
     String type = 'purchase';
     final saved = await showDialog<bool>(
       context: context,
-      builder: (context) => StatefulBuilder(builder: (context, setState) => AlertDialog(
-        title: const Text('Adjust stock'),
-        content: SizedBox(width: 400, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          DropdownButtonFormField<String>(
-            initialValue: type,
-            decoration: const InputDecoration(labelText: 'Movement type'),
-            items: const [
-              DropdownMenuItem(value: 'purchase', child: Text('Purchase / stock in')),
-              DropdownMenuItem(value: 'sale', child: Text('Sale / stock out')),
-              DropdownMenuItem(value: 'damaged', child: Text('Damaged / stock out')),
-              DropdownMenuItem(value: 'adjustment', child: Text('Adjustment (+ or -)')),
-            ],
-            onChanged: (value) => setState(() => type = value ?? 'purchase'),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Adjust stock'),
+          content: SizedBox(
+            width: 400,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: type,
+                  decoration: const InputDecoration(labelText: 'Movement type'),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'purchase',
+                      child: Text('Purchase / stock in'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'sale',
+                      child: Text('Sale / stock out'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'damaged',
+                      child: Text('Damaged / stock out'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'adjustment',
+                      child: Text('Adjustment (+ or -)'),
+                    ),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => type = value ?? 'purchase'),
+                ),
+                TextField(
+                  controller: quantity,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    signed: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Quantity change (use negative for stock out)',
+                  ),
+                ),
+                if (type == 'purchase')
+                  TextField(
+                    controller: purchaseCost,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Total purchase cost (PKR, optional)',
+                    ),
+                  ),
+                TextField(
+                  controller: notes,
+                  decoration: const InputDecoration(
+                    labelText: 'Notes (optional)',
+                  ),
+                ),
+              ],
+            ),
           ),
-          TextField(controller: quantity, keyboardType: const TextInputType.numberWithOptions(signed: true), decoration: const InputDecoration(labelText: 'Quantity change (use negative for stock out)')),
-          if (type == 'purchase') TextField(controller: purchaseCost, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Total purchase cost (PKR, optional)')),
-          TextField(controller: notes, decoration: const InputDecoration(labelText: 'Notes (optional)')),
-        ])),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save movement')),
-        ],
-      )),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Save movement'),
+            ),
+          ],
+        ),
+      ),
     );
     if (saved == true) {
       final change = int.tryParse(quantity.text);
-      final validSign = type == 'purchase' ? (change != null && change > 0)
-          : type == 'adjustment' ? (change != null && change != 0)
+      final validSign = type == 'purchase'
+          ? (change != null && change > 0)
+          : type == 'adjustment'
+          ? (change != null && change != 0)
           : (change != null && change < 0);
       if (!validSign) {
-        _message(context, 'Use a positive quantity for purchases and a negative quantity for sales/damaged stock.');
+        _message(
+          context,
+          'Use a positive quantity for purchases and a negative quantity for sales/damaged stock.',
+        );
         return;
       }
-      final purchaseTotal = purchaseCost.text.trim().isEmpty ? null : _minor(purchaseCost.text);
-      if (type == 'purchase' && purchaseCost.text.trim().isNotEmpty && (purchaseTotal == null || purchaseTotal <= 0)) {
+      final purchaseTotal = purchaseCost.text.trim().isEmpty
+          ? null
+          : _minor(purchaseCost.text);
+      if (type == 'purchase' &&
+          purchaseCost.text.trim().isNotEmpty &&
+          (purchaseTotal == null || purchaseTotal <= 0)) {
         _message(context, 'Enter a valid positive total purchase cost.');
         return;
       }
-      await _run(context, () => vm.adjustStock(
-        itemId: itemId, quantityChange: change, movementType: type, notes: notes.text,
-        purchaseCostTotalMinorUnits: purchaseTotal,
-      ));
+      await _run(
+        context,
+        () => vm.adjustStock(
+          itemId: itemId,
+          quantityChange: change,
+          movementType: type,
+          notes: notes.text,
+          purchaseCostTotalMinorUnits: purchaseTotal,
+        ),
+      );
     }
   }
 
-  Future<void> _run(BuildContext context, Future<void> Function() action) async {
+  Future<void> _run(
+    BuildContext context,
+    Future<void> Function() action,
+  ) async {
     try {
       await action();
       if (context.mounted) _message(context, 'Saved successfully.');
     } catch (error) {
-      if (context.mounted) _message(context, 'Could not save: ${error.toString()}');
+      if (context.mounted)
+        _message(context, 'Could not save: ${error.toString()}');
     }
   }
 
   void _message(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
-  BusinessViewModel viewModelBuilder(BuildContext context) => BusinessViewModel();
+  BusinessViewModel viewModelBuilder(BuildContext context) =>
+      BusinessViewModel();
 
   @override
   void onViewModelReady(BusinessViewModel viewModel) => viewModel.initialise();
@@ -685,13 +1208,20 @@ class _MonthSelector extends StatelessWidget {
           ),
           Expanded(
             child: Center(
-              child: Text(vm.monthLabel,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+              child: Text(
+                vm.monthLabel,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
             ),
           ),
           IconButton(
             tooltip: 'Next month',
-            onPressed: vm.isBusy || !vm.canAdvanceMonth ? null : () => vm.changeMonth(1),
+            onPressed: vm.isBusy || !vm.canAdvanceMonth
+                ? null
+                : () => vm.changeMonth(1),
             icon: const Icon(Icons.chevron_right_rounded),
           ),
         ],
@@ -709,17 +1239,39 @@ class _SummaryStrip extends StatelessWidget {
     final summary = vm.summary!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-      child: Wrap(spacing: 8, runSpacing: 8, children: [
-        _SummaryCard(label: 'Income this month', value: _money(summary.incomeMinorUnits), color: const Color(0xFF5FAE8C)),
-        _SummaryCard(label: 'Expenses this month', value: _money(summary.expenseMinorUnits), color: const Color(0xFFD77D9D)),
-        _SummaryCard(label: 'Net operating', value: _money(summary.netMinorUnits), color: summary.netMinorUnits >= 0 ? const Color(0xFF648FD4) : const Color(0xFFBE754F)),
-      ]),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          _SummaryCard(
+            label: 'Income this month',
+            value: _money(summary.incomeMinorUnits),
+            color: const Color(0xFF5FAE8C),
+          ),
+          _SummaryCard(
+            label: 'Expenses this month',
+            value: _money(summary.expenseMinorUnits),
+            color: const Color(0xFFD77D9D),
+          ),
+          _SummaryCard(
+            label: 'Net operating',
+            value: _money(summary.netMinorUnits),
+            color: summary.netMinorUnits >= 0
+                ? const Color(0xFF648FD4)
+                : const Color(0xFFBE754F),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.label, required this.value, required this.color});
+  const _SummaryCard({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
   final String label;
   final String value;
   final Color color;
@@ -730,11 +1282,24 @@ class _SummaryCard extends StatelessWidget {
     child: Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: const TextStyle(fontSize: 11, color: AppTheme.mutedInk)),
-          const SizedBox(height: 5),
-          Text(value, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: color)),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(fontSize: 11, color: AppTheme.mutedInk),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                color: color,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -747,10 +1312,19 @@ class _SectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [
-      Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-      action,
-    ]),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+        ),
+        action,
+      ],
+    ),
   );
 }
 
@@ -810,12 +1384,19 @@ Widget _reportLine(String label, String value, {bool strong = false}) =>
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
-          Expanded(child: Text(label,
-              style: TextStyle(fontWeight: strong ? FontWeight.w900 : FontWeight.w500))),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontWeight: strong ? FontWeight.w900 : FontWeight.w500,
+              ),
+            ),
+          ),
           Text(value, style: TextStyle(fontWeight: FontWeight.w900)),
         ],
       ),
     );
 
 String _money(int minor) => 'PKR ${(minor / 100).toStringAsFixed(2)}';
-String _date(DateTime value) => '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
+String _date(DateTime value) =>
+    '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';

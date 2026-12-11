@@ -23,10 +23,7 @@ class Routes {
 
 class StackedRouter extends _i1.RouterBase {
   final _routes = <_i1.RouteDef>[
-    _i1.RouteDef(
-      Routes.startupView,
-      page: _i2.StartupView,
-    )
+    _i1.RouteDef(Routes.startupView, page: _i2.StartupView),
   ];
 
   final _pagesMap = <Type, _i1.StackedRouteFactory>{
@@ -38,7 +35,7 @@ class StackedRouter extends _i1.RouterBase {
         builder: (context) => _i2.StartupView(key: args.key),
         settings: data,
       );
-    }
+    },
   };
 
   @override
@@ -77,14 +74,16 @@ extension NavigatorStateExtension on _i5.NavigationService {
     bool preventDuplicates = true,
     Map<String, String>? parameters,
     Widget Function(BuildContext, Animation<double>, Animation<double>, Widget)?
-        transition,
+    transition,
   }) async {
-    return navigateTo<dynamic>(Routes.startupView,
-        arguments: StartupViewArguments(key: key),
-        id: routerId,
-        preventDuplicates: preventDuplicates,
-        parameters: parameters,
-        transition: transition);
+    return navigateTo<dynamic>(
+      Routes.startupView,
+      arguments: StartupViewArguments(key: key),
+      id: routerId,
+      preventDuplicates: preventDuplicates,
+      parameters: parameters,
+      transition: transition,
+    );
   }
 
   Future<dynamic> replaceWithStartupView({
@@ -93,13 +92,15 @@ extension NavigatorStateExtension on _i5.NavigationService {
     bool preventDuplicates = true,
     Map<String, String>? parameters,
     Widget Function(BuildContext, Animation<double>, Animation<double>, Widget)?
-        transition,
+    transition,
   }) async {
-    return replaceWith<dynamic>(Routes.startupView,
-        arguments: StartupViewArguments(key: key),
-        id: routerId,
-        preventDuplicates: preventDuplicates,
-        parameters: parameters,
-        transition: transition);
+    return replaceWith<dynamic>(
+      Routes.startupView,
+      arguments: StartupViewArguments(key: key),
+      id: routerId,
+      preventDuplicates: preventDuplicates,
+      parameters: parameters,
+      transition: transition,
+    );
   }
 }

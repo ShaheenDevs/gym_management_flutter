@@ -21,8 +21,9 @@ class MemberDao extends DatabaseAccessor<AppDatabase> with _$MemberDaoMixin {
   Future<Member?> getMemberById(int id) =>
       (select(members)..where((t) => t.id.equals(id))).getSingleOrNull();
 
-  Future<Member?> getMemberByCode(String code) =>
-      (select(members)..where((t) => t.memberCode.equals(code))).getSingleOrNull();
+  Future<Member?> getMemberByCode(String code) => (select(
+    members,
+  )..where((t) => t.memberCode.equals(code))).getSingleOrNull();
 
   Future<List<Member>> searchMembers(String query, {String? status}) {
     final normalized = query.trim();
@@ -31,8 +32,8 @@ class MemberDao extends DatabaseAccessor<AppDatabase> with _$MemberDaoMixin {
       final matches = normalized.isEmpty
           ? const Constant(true)
           : t.fullName.contains(normalized) |
-              t.phone.contains(normalized) |
-              t.memberCode.contains(normalized);
+                t.phone.contains(normalized) |
+                t.memberCode.contains(normalized);
       return status == null ? matches : matches & t.status.equals(status);
     });
     statement.orderBy([(t) => OrderingTerm.asc(t.fullName)]);
@@ -60,8 +61,7 @@ class MemberDao extends DatabaseAccessor<AppDatabase> with _$MemberDaoMixin {
   Future<int> insertMember(MembersCompanion member) =>
       into(members).insert(member);
 
-  Future<bool> updateMember(Member member) =>
-      update(members).replace(member);
+  Future<bool> updateMember(Member member) => update(members).replace(member);
 
   Future<int> archiveMember(int id) =>
       (update(members)..where((t) => t.id.equals(id))).write(

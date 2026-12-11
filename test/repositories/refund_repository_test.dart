@@ -16,21 +16,25 @@ void main() {
     database = AppDatabase.forTesting(NativeDatabase.memory());
     payments = LocalPaymentRepository(database);
     refunds = LocalRefundRepository(database);
-    final memberId = await database.into(database.members).insert(
-      MembersCompanion.insert(
-        memberCode: 'REFUND-001',
-        fullName: 'Refund Test Member',
-        phone: '03000000000',
-        registrationDate: DateTime(2026, 1, 1),
-      ),
-    );
-    final planId = await database.into(database.membershipPlans).insert(
-      MembershipPlansCompanion.insert(
-        name: 'Monthly',
-        durationDays: 30,
-        priceMinorUnits: 100000,
-      ),
-    );
+    final memberId = await database
+        .into(database.members)
+        .insert(
+          MembersCompanion.insert(
+            memberCode: 'REFUND-001',
+            fullName: 'Refund Test Member',
+            phone: '03000000000',
+            registrationDate: DateTime(2026, 1, 1),
+          ),
+        );
+    final planId = await database
+        .into(database.membershipPlans)
+        .insert(
+          MembershipPlansCompanion.insert(
+            name: 'Monthly',
+            durationDays: 30,
+            priceMinorUnits: 100000,
+          ),
+        );
     await LocalSubscriptionRepository(database).create(
       memberId: memberId,
       planId: planId,

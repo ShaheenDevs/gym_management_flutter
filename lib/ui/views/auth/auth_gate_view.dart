@@ -78,10 +78,10 @@ class AuthGateView extends StackedView<AuthGateViewModel> {
                                     Text(
                                       viewModel.isSetup
                                           ? 'Create the first administrator account. '
-                                              'This account controls gym settings '
-                                              'and staff access.'
+                                                'This account controls gym settings '
+                                                'and staff access.'
                                           : 'Sign in to access your gym dashboard. '
-                                              'Your account is stored on this device.',
+                                                'Your account is stored on this device.',
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodyMedium
@@ -93,15 +93,14 @@ class AuthGateView extends StackedView<AuthGateViewModel> {
                                     ),
                                     const SizedBox(height: 22),
                                     _input(
-                                      controller:
-                                          viewModel.usernameController,
+                                      controller: viewModel.usernameController,
                                       label: 'Username',
                                       icon: Icons.person_outline_rounded,
                                       validator: (value) =>
                                           value == null ||
-                                                  value.trim().length < 3
-                                              ? 'Enter at least 3 characters'
-                                              : null,
+                                              value.trim().length < 3
+                                          ? 'Enter at least 3 characters'
+                                          : null,
                                     ),
                                     if (viewModel.isSetup)
                                       _input(
@@ -111,41 +110,40 @@ class AuthGateView extends StackedView<AuthGateViewModel> {
                                         icon: Icons.badge_outlined,
                                         validator: (value) =>
                                             value == null ||
-                                                    value.trim().isEmpty
-                                                ? 'Enter your name'
-                                                : null,
+                                                value.trim().isEmpty
+                                            ? 'Enter your name'
+                                            : null,
                                       ),
                                     _input(
-                                      controller:
-                                          viewModel.passwordController,
+                                      controller: viewModel.passwordController,
                                       label: 'Password',
                                       icon: Icons.lock_outline_rounded,
                                       obscure: true,
                                       validator: (value) =>
                                           value == null || value.length < 8
-                                              ? 'Use at least 8 characters'
-                                              : null,
+                                          ? 'Use at least 8 characters'
+                                          : null,
                                     ),
                                     if (viewModel.isSetup)
                                       _input(
-                                        controller: viewModel
-                                            .confirmPasswordController,
+                                        controller:
+                                            viewModel.confirmPasswordController,
                                         label: 'Confirm password',
                                         icon: Icons.lock_reset_rounded,
                                         obscure: true,
                                         validator: (value) =>
                                             value == null || value.isEmpty
-                                                ? 'Confirm your password'
-                                                : null,
+                                            ? 'Confirm your password'
+                                            : null,
                                       ),
                                     if (viewModel.errorMessage != null) ...[
                                       const SizedBox(height: 4),
                                       Text(
                                         viewModel.errorMessage!,
                                         style: TextStyle(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .error,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.error,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
@@ -157,12 +155,13 @@ class AuthGateView extends StackedView<AuthGateViewModel> {
                                         onPressed: viewModel.isBusy
                                             ? null
                                             : () async {
-                                                final success =
-                                                    await viewModel.submit();
+                                                final success = await viewModel
+                                                    .submit();
                                                 if (success &&
                                                     context.mounted) {
-                                                  Navigator.of(context)
-                                                      .pushReplacement(
+                                                  Navigator.of(
+                                                    context,
+                                                  ).pushReplacement(
                                                     MaterialPageRoute<void>(
                                                       builder: (_) =>
                                                           const DashboardView(),
@@ -176,13 +175,13 @@ class AuthGateView extends StackedView<AuthGateViewModel> {
                                                 height: 18,
                                                 child:
                                                     CircularProgressIndicator(
-                                                  strokeWidth: 2,
-                                                ),
+                                                      strokeWidth: 2,
+                                                    ),
                                               )
                                             : Icon(
                                                 viewModel.isSetup
                                                     ? Icons
-                                                        .admin_panel_settings_rounded
+                                                          .admin_panel_settings_rounded
                                                     : Icons.login_rounded,
                                               ),
                                         label: Text(
@@ -235,10 +234,7 @@ class AuthGateView extends StackedView<AuthGateViewModel> {
         obscureText: obscure,
         autocorrect: false,
         enableSuggestions: !obscure,
-        decoration: InputDecoration(
-          labelText: label,
-          prefixIcon: Icon(icon),
-        ),
+        decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
         validator: validator,
       ),
     );
@@ -268,7 +264,11 @@ class _AuthBackdrop extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: dark
-                ? const [Color(0xFF211D3B), Color(0xFF332442), Color(0xFF202D4C)]
+                ? const [
+                    Color(0xFF211D3B),
+                    Color(0xFF332442),
+                    Color(0xFF202D4C),
+                  ]
                 : const [
                     Color(0xFFD9D2FF),
                     Color(0xFFF4D5F0),

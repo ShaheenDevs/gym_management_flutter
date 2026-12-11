@@ -48,17 +48,14 @@ class RolePermissions {
       AppPermission.manageEquipment,
       AppPermission.manageNotifications,
     },
-    UserRole.staff: {
-      AppPermission.viewDashboard,
-      AppPermission.markAttendance,
-    },
+    UserRole.staff: {AppPermission.viewDashboard, AppPermission.markAttendance},
   };
 
   static bool allows(UserRole role, AppPermission permission) =>
       _permissions[role]?.contains(permission) ?? false;
 
   static UserRole parse(String value) => UserRole.values.firstWhere(
-        (role) => role.name == value,
-        orElse: () => UserRole.staff,
-      );
+    (role) => role.name == value,
+    orElse: () => UserRole.staff,
+  );
 }

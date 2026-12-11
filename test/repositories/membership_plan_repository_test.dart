@@ -46,10 +46,14 @@ void main() {
 
     await repository.setPlanActive(inactiveId, false);
 
-    expect((await repository.getActivePlans()).map((item) => item.id),
-        contains(activeId));
-    expect((await repository.getActivePlans()).map((item) => item.id),
-        isNot(contains(inactiveId)));
+    expect(
+      (await repository.getActivePlans()).map((item) => item.id),
+      contains(activeId),
+    );
+    expect(
+      (await repository.getActivePlans()).map((item) => item.id),
+      isNot(contains(inactiveId)),
+    );
     expect((await repository.getAllPlans()).length, 2);
   });
 
@@ -78,30 +82,38 @@ void main() {
       repository.addPlan(plan(name: '  ')),
       throwsArgumentError,
     );
-    await expectLater(
-      repository.addPlan(plan(days: 0)),
-      throwsArgumentError,
-    );
-    await expectLater(
-      repository.addPlan(plan(price: -1)),
-      throwsArgumentError,
-    );
+    await expectLater(repository.addPlan(plan(days: 0)), throwsArgumentError);
+    await expectLater(repository.addPlan(plan(price: -1)), throwsArgumentError);
   });
 
   test('rejects invalid update values and invalid currency codes', () async {
     final id = await repository.addPlan(plan());
     final existing = (await repository.getPlanById(id))!;
-    await expectLater(repository.updatePlan(existing.copyWith(name: '  ')), throwsArgumentError);
-    await expectLater(repository.updatePlan(existing.copyWith(durationDays: 0)), throwsArgumentError);
-    await expectLater(repository.updatePlan(existing.copyWith(priceMinorUnits: -1)), throwsArgumentError);
-    await expectLater(repository.updatePlan(existing.copyWith(currencyCode: 'US')), throwsArgumentError);
     await expectLater(
-      repository.addPlan(MembershipPlansCompanion.insert(
-        name: 'Invalid currency',
-        durationDays: 30,
-        priceMinorUnits: 100,
-        currencyCode: const Value('US'),
-      )),
+      repository.updatePlan(existing.copyWith(name: '  ')),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repository.updatePlan(existing.copyWith(durationDays: 0)),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repository.updatePlan(existing.copyWith(priceMinorUnits: -1)),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repository.updatePlan(existing.copyWith(currencyCode: 'US')),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repository.addPlan(
+        MembershipPlansCompanion.insert(
+          name: 'Invalid currency',
+          durationDays: 30,
+          priceMinorUnits: 100,
+          currencyCode: const Value('US'),
+        ),
+      ),
       throwsArgumentError,
     );
   });
@@ -109,9 +121,6 @@ void main() {
   test('watches plan list updates', () async {
     await repository.addPlan(plan());
 
-    await expectLater(
-      repository.watchAllPlans(),
-      emits(hasLength(1)),
-    );
+    await expectLater(repository.watchAllPlans(), emits(hasLength(1)));
   });
 }

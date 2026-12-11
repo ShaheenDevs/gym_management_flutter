@@ -9,11 +9,11 @@ import 'package:stacked/stacked.dart';
 
 class FinanceViewModel extends BaseViewModel {
   FinanceViewModel()
-      : _subscriptions = locator<LocalSubscriptionRepository>(),
-        _payments = locator<LocalPaymentRepository>(),
-        _refunds = LocalRefundRepository(locator<AppDatabase>()),
-        _database = locator<AppDatabase>(),
-        _session = locator<AuthSessionService>();
+    : _subscriptions = locator<LocalSubscriptionRepository>(),
+      _payments = locator<LocalPaymentRepository>(),
+      _refunds = LocalRefundRepository(locator<AppDatabase>()),
+      _database = locator<AppDatabase>(),
+      _session = locator<AuthSessionService>();
 
   final LocalSubscriptionRepository _subscriptions;
   final LocalPaymentRepository _payments;
@@ -33,7 +33,8 @@ class FinanceViewModel extends BaseViewModel {
 
   Future<void> initialise() async {
     if (!canManage) {
-      errorMessage = 'You do not have permission to manage subscriptions or payments.';
+      errorMessage =
+          'You do not have permission to manage subscriptions or payments.';
       notifyListeners();
       return;
     }

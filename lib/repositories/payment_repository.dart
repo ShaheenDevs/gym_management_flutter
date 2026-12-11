@@ -19,8 +19,11 @@ class LocalPaymentRepository {
     String? notes,
   }) async {
     if (amountMinorUnits <= 0) {
-      throw ArgumentError.value(amountMinorUnits, 'amountMinorUnits',
-          'Payment must be greater than zero.');
+      throw ArgumentError.value(
+        amountMinorUnits,
+        'amountMinorUnits',
+        'Payment must be greater than zero.',
+      );
     }
     const methods = {'cash', 'card', 'bank_transfer', 'online', 'other'};
     if (!methods.contains(paymentMethod)) {
@@ -35,8 +38,11 @@ class LocalPaymentRepository {
       final remaining = due - paid;
       if (remaining <= 0) throw StateError('Invoice is already paid.');
       if (amountMinorUnits > remaining) {
-        throw ArgumentError.value(amountMinorUnits, 'amountMinorUnits',
-            'Payment cannot exceed the remaining balance.');
+        throw ArgumentError.value(
+          amountMinorUnits,
+          'amountMinorUnits',
+          'Payment cannot exceed the remaining balance.',
+        );
       }
 
       final now = DateTime.now();

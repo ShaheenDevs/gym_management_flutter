@@ -4,15 +4,17 @@ import '../app_database.dart';
 
 part 'fitness_dao.g.dart';
 
-@DriftAccessor(tables: [
-  Members,
-  WorkoutPlans,
-  WorkoutExercises,
-  DietPlans,
-  DietMeals,
-  MemberFitnessPlans,
-  FitnessProgressRecords,
-])
+@DriftAccessor(
+  tables: [
+    Members,
+    WorkoutPlans,
+    WorkoutExercises,
+    DietPlans,
+    DietMeals,
+    MemberFitnessPlans,
+    FitnessProgressRecords,
+  ],
+)
 class FitnessDao extends DatabaseAccessor<AppDatabase> with _$FitnessDaoMixin {
   FitnessDao(super.db);
 
@@ -34,7 +36,9 @@ class FitnessDao extends DatabaseAccessor<AppDatabase> with _$FitnessDaoMixin {
     if (plan.name.trim().isEmpty) {
       throw StateError('Workout plan name is required.');
     }
-    return update(workoutPlans).replace(plan).then((updated) => updated ? plan.id : 0);
+    return update(
+      workoutPlans,
+    ).replace(plan).then((updated) => updated ? plan.id : 0);
   }
 
   Future<List<WorkoutExercise>> getWorkoutExercises(int planId) =>
@@ -53,7 +57,9 @@ class FitnessDao extends DatabaseAccessor<AppDatabase> with _$FitnessDaoMixin {
         exercise.sets.value <= 0 ||
         exercise.reps.value <= 0 ||
         (exercise.restSeconds.present && exercise.restSeconds.value < 0)) {
-      throw StateError('Exercise name, day (1–7), sets and reps must be valid.');
+      throw StateError(
+        'Exercise name, day (1–7), sets and reps must be valid.',
+      );
     }
     return into(workoutExercises).insert(exercise);
   }
@@ -109,9 +115,10 @@ class FitnessDao extends DatabaseAccessor<AppDatabase> with _$FitnessDaoMixin {
         assignment.endDate.value!.isBefore(assignment.startDate.value)) {
       throw StateError('Plan end date cannot be before its start date.');
     }
-    final member = await (select(members)
-          ..where((row) => row.id.equals(assignment.memberId.value)))
-        .getSingleOrNull();
+    final member =
+        await (select(members)
+              ..where((row) => row.id.equals(assignment.memberId.value)))
+            .getSingleOrNull();
     if (member == null) throw StateError('Member was not found.');
     if (member.status != 'active') {
       throw StateError('Fitness plans can only be assigned to active members.');
@@ -147,9 +154,12 @@ class FitnessDao extends DatabaseAccessor<AppDatabase> with _$FitnessDaoMixin {
       throw StateError('Enter at least one fitness measurement.');
     }
     for (final value in measurements) {
-      if (value.present && value.value != null &&
+      if (value.present &&
+          value.value != null &&
           (!value.value!.isFinite || value.value! <= 0)) {
-        throw StateError('Fitness measurements must be positive valid numbers.');
+        throw StateError(
+          'Fitness measurements must be positive valid numbers.',
+        );
       }
     }
     if (record.bodyFatPercent.present &&

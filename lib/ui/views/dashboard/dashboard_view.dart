@@ -38,34 +38,29 @@ class DashboardView extends StackedView<DashboardViewModel> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
-          if (locator<AuthSessionService>()
-              .can(AppPermission.manageUsers))
+          if (locator<AuthSessionService>().can(AppPermission.manageUsers))
             IconButton(
               tooltip: 'Manage users',
               onPressed: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const UsersView(),
-                  ),
+                  MaterialPageRoute<void>(builder: (_) => const UsersView()),
                 );
               },
               icon: const Icon(Icons.manage_accounts_rounded),
             ),
-          if (locator<AuthSessionService>()
-              .can(AppPermission.manageMembers))
+          if (locator<AuthSessionService>().can(AppPermission.manageMembers))
             IconButton(
               tooltip: 'Members',
               onPressed: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const MembersView(),
-                  ),
+                  MaterialPageRoute<void>(builder: (_) => const MembersView()),
                 );
               },
               icon: const Icon(Icons.groups_rounded),
             ),
-          if (locator<AuthSessionService>()
-              .can(AppPermission.manageMembershipPlans))
+          if (locator<AuthSessionService>().can(
+            AppPermission.manageMembershipPlans,
+          ))
             IconButton(
               tooltip: 'Membership plans',
               onPressed: () {
@@ -77,21 +72,17 @@ class DashboardView extends StackedView<DashboardViewModel> {
               },
               icon: const Icon(Icons.card_membership_rounded),
             ),
-          if (locator<AuthSessionService>()
-              .can(AppPermission.managePayments))
+          if (locator<AuthSessionService>().can(AppPermission.managePayments))
             IconButton(
               tooltip: 'Subscriptions and payments',
               onPressed: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const FinanceView(),
-                  ),
+                  MaterialPageRoute<void>(builder: (_) => const FinanceView()),
                 );
               },
               icon: const Icon(Icons.receipt_long_rounded),
             ),
-          if (locator<AuthSessionService>()
-              .can(AppPermission.manageStaff))
+          if (locator<AuthSessionService>().can(AppPermission.manageStaff))
             IconButton(
               tooltip: 'Trainers & staff',
               onPressed: () {
@@ -101,34 +92,37 @@ class DashboardView extends StackedView<DashboardViewModel> {
               },
               icon: const Icon(Icons.badge_rounded),
             ),
-          if (locator<AuthSessionService>()
-              .can(AppPermission.manageFitnessPlans))
+          if (locator<AuthSessionService>().can(
+            AppPermission.manageFitnessPlans,
+          ))
             IconButton(
               tooltip: 'Workout, diet & progress',
               onPressed: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const FitnessView(),
-                  ),
+                  MaterialPageRoute<void>(builder: (_) => const FitnessView()),
                 );
               },
               icon: const Icon(Icons.fitness_center_rounded),
             ),
-          if (locator<AuthSessionService>().can(AppPermission.manageBusinessFinance) ||
+          if (locator<AuthSessionService>().can(
+                AppPermission.manageBusinessFinance,
+              ) ||
               locator<AuthSessionService>().can(AppPermission.manageInventory))
             IconButton(
               tooltip: 'Business finance & inventory',
               onPressed: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const BusinessView(),
-                  ),
+                  MaterialPageRoute<void>(builder: (_) => const BusinessView()),
                 );
               },
               icon: const Icon(Icons.inventory_2_rounded),
             ),
-          if (locator<AuthSessionService>().can(AppPermission.manageEquipment) ||
-              locator<AuthSessionService>().can(AppPermission.manageNotifications))
+          if (locator<AuthSessionService>().can(
+                AppPermission.manageEquipment,
+              ) ||
+              locator<AuthSessionService>().can(
+                AppPermission.manageNotifications,
+              ))
             IconButton(
               tooltip: 'Equipment & reminders',
               onPressed: () {
@@ -140,8 +134,7 @@ class DashboardView extends StackedView<DashboardViewModel> {
               },
               icon: const Icon(Icons.notifications_active_rounded),
             ),
-          if (locator<AuthSessionService>()
-              .can(AppPermission.markAttendance))
+          if (locator<AuthSessionService>().can(AppPermission.markAttendance))
             IconButton(
               tooltip: 'Attendance',
               onPressed: () {
@@ -153,8 +146,9 @@ class DashboardView extends StackedView<DashboardViewModel> {
               },
               icon: const Icon(Icons.how_to_reg_rounded),
             ),
-          if (locator<AuthSessionService>()
-              .can(AppPermission.manageGymSettings))
+          if (locator<AuthSessionService>().can(
+            AppPermission.manageGymSettings,
+          ))
             IconButton(
               tooltip: 'Gym settings',
               onPressed: () {
@@ -176,9 +170,7 @@ class DashboardView extends StackedView<DashboardViewModel> {
             onPressed: () {
               locator<AuthSessionService>().end();
               Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute<void>(
-                  builder: (_) => const AuthGateView(),
-                ),
+                MaterialPageRoute<void>(builder: (_) => const AuthGateView()),
                 (route) => false,
               );
             },
@@ -201,10 +193,10 @@ class DashboardView extends StackedView<DashboardViewModel> {
                   Text(
                     'TODAY AT A GLANCE',
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: isDark ? Colors.white70 : AppTheme.mutedInk,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.2,
-                        ),
+                      color: isDark ? Colors.white70 : AppTheme.mutedInk,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.2,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   if (viewModel.isBusy && summary == null)
@@ -312,7 +304,11 @@ class _DashboardBackdrop extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: dark
-                ? const [Color(0xFF211D3B), Color(0xFF332442), Color(0xFF202D4C)]
+                ? const [
+                    Color(0xFF211D3B),
+                    Color(0xFF332442),
+                    Color(0xFF202D4C),
+                  ]
                 : const [
                     Color(0xFFD9D2FF),
                     Color(0xFFF4D5F0),
@@ -343,25 +339,25 @@ class _WelcomePanel extends StatelessWidget {
                 Text(
                   'YOUR GYM, IN CONTROL',
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        letterSpacing: 1.3,
-                        fontWeight: FontWeight.w800,
-                        color: isDark ? Colors.white60 : AppTheme.mutedInk,
-                      ),
+                    letterSpacing: 1.3,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? Colors.white60 : AppTheme.mutedInk,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Welcome back!',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        color: isDark ? Colors.white : AppTheme.ink,
-                      ),
+                    fontWeight: FontWeight.w900,
+                    color: isDark ? Colors.white : AppTheme.ink,
+                  ),
                 ),
                 const SizedBox(height: 5),
                 Text(
                   'Your business overview is stored on this device.',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: isDark ? Colors.white70 : AppTheme.mutedInk,
-                      ),
+                    color: isDark ? Colors.white70 : AppTheme.mutedInk,
+                  ),
                 ),
               ],
             ),
@@ -422,9 +418,9 @@ class _MetricCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        color: isDark ? Colors.white : AppTheme.ink,
-                      ),
+                    fontWeight: FontWeight.w900,
+                    color: isDark ? Colors.white : AppTheme.ink,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(
@@ -432,8 +428,8 @@ class _MetricCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: isDark ? Colors.white60 : AppTheme.mutedInk,
-                      ),
+                    color: isDark ? Colors.white60 : AppTheme.mutedInk,
+                  ),
                 ),
               ],
             ),
@@ -498,8 +494,8 @@ class _OfflineNotice extends StatelessWidget {
               'Offline mode is ready. Dashboard figures are read directly '
               'from your local SQLite database.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: isDark ? Colors.white70 : AppTheme.mutedInk,
-                  ),
+                color: isDark ? Colors.white70 : AppTheme.mutedInk,
+              ),
             ),
           ),
         ],

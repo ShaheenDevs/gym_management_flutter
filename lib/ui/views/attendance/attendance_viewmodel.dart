@@ -7,9 +7,9 @@ import 'package:stacked/stacked.dart';
 
 class AttendanceViewModel extends BaseViewModel {
   AttendanceViewModel()
-      : _database = locator<AppDatabase>(),
-        _repository = AttendanceRepository(locator<AppDatabase>()),
-        _session = locator<AuthSessionService>();
+    : _database = locator<AppDatabase>(),
+      _repository = AttendanceRepository(locator<AppDatabase>()),
+      _session = locator<AuthSessionService>();
 
   final AppDatabase _database;
   final AttendanceRepository _repository;
@@ -35,10 +35,22 @@ class AttendanceViewModel extends BaseViewModel {
     try {
       final today = DateTime.now();
       records = await _repository.getHistory(
-        from: fromDate ?? (toDate == null ? DateTime(today.year, today.month, today.day) : null),
+        from:
+            fromDate ??
+            (toDate == null
+                ? DateTime(today.year, today.month, today.day)
+                : null),
         to: toDate == null
             ? null
-            : DateTime(toDate!.year, toDate!.month, toDate!.day, 23, 59, 59, 999),
+            : DateTime(
+                toDate!.year,
+                toDate!.month,
+                toDate!.day,
+                23,
+                59,
+                59,
+                999,
+              ),
       );
     } catch (_) {
       errorMessage = 'Attendance could not be loaded. Please retry.';
@@ -49,12 +61,15 @@ class AttendanceViewModel extends BaseViewModel {
 
   Future<void> setDateRange({DateTime? from, DateTime? to}) async {
     fromDate = from;
-    toDate = to != null && fromDate != null && to.isBefore(fromDate!) ? null : to;
+    toDate = to != null && fromDate != null && to.isBefore(fromDate!)
+        ? null
+        : to;
     await initialise();
   }
 
   Future<void> checkInByCode(String code) async {
-    if (!canMarkAttendance) throw StateError('Attendance permission is required.');
+    if (!canMarkAttendance)
+      throw StateError('Attendance permission is required.');
     setBusy(true);
     errorMessage = null;
     successMessage = null;
@@ -68,7 +83,9 @@ class AttendanceViewModel extends BaseViewModel {
       memberCode = '';
       await initialise();
     } catch (error) {
-      errorMessage = error is StateError ? error.message : 'Check-in failed. Please retry.';
+      errorMessage = error is StateError
+          ? error.message
+          : 'Check-in failed. Please retry.';
     } finally {
       setBusy(false);
       notifyListeners();
@@ -76,7 +93,8 @@ class AttendanceViewModel extends BaseViewModel {
   }
 
   Future<void> checkOut(int recordId) async {
-    if (!canMarkAttendance) throw StateError('Attendance permission is required.');
+    if (!canMarkAttendance)
+      throw StateError('Attendance permission is required.');
     setBusy(true);
     errorMessage = null;
     successMessage = null;
@@ -85,7 +103,9 @@ class AttendanceViewModel extends BaseViewModel {
       successMessage = 'Member checked out successfully.';
       await initialise();
     } catch (error) {
-      errorMessage = error is StateError ? error.message : 'Check-out failed. Please retry.';
+      errorMessage = error is StateError
+          ? error.message
+          : 'Check-out failed. Please retry.';
     } finally {
       setBusy(false);
       notifyListeners();

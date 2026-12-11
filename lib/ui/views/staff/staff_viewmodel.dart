@@ -8,8 +8,8 @@ import 'package:stacked/stacked.dart';
 
 class StaffViewModel extends BaseViewModel {
   StaffViewModel()
-      : _repository = StaffRepository(locator<AppDatabase>()),
-        _session = locator<AuthSessionService>();
+    : _repository = StaffRepository(locator<AppDatabase>()),
+      _session = locator<AuthSessionService>();
 
   final StaffRepository _repository;
   final AuthSessionService _session;
@@ -38,11 +38,31 @@ class StaffViewModel extends BaseViewModel {
       staff = await _repository.getStaff();
       schedules = await _repository.getSchedules(
         from: scheduleFrom,
-        to: scheduleTo == null ? null : DateTime(scheduleTo!.year, scheduleTo!.month, scheduleTo!.day, 23, 59, 59, 999),
+        to: scheduleTo == null
+            ? null
+            : DateTime(
+                scheduleTo!.year,
+                scheduleTo!.month,
+                scheduleTo!.day,
+                23,
+                59,
+                59,
+                999,
+              ),
       );
       salaryPayments = await _repository.getSalaryPayments(
         from: salaryFrom,
-        to: salaryTo == null ? null : DateTime(salaryTo!.year, salaryTo!.month, salaryTo!.day, 23, 59, 59, 999),
+        to: salaryTo == null
+            ? null
+            : DateTime(
+                salaryTo!.year,
+                salaryTo!.month,
+                salaryTo!.day,
+                23,
+                59,
+                59,
+                999,
+              ),
       );
     } catch (_) {
       errorMessage = 'Staff data could not be loaded. Please retry.';
@@ -62,20 +82,29 @@ class StaffViewModel extends BaseViewModel {
     String? notes,
   }) async {
     _requirePermission();
-    if (fullName.trim().isEmpty || phone.trim().isEmpty || designation.trim().isEmpty) {
+    if (fullName.trim().isEmpty ||
+        phone.trim().isEmpty ||
+        designation.trim().isEmpty) {
       throw StateError('Name, designation and phone are required.');
     }
-    if (monthlySalaryMinorUnits < 0) throw StateError('Salary cannot be negative.');
-    await _repository.addStaff(StaffProfilesCompanion.insert(
-      fullName: fullName.trim(),
-      staffType: staffType,
-      designation: designation.trim(),
-      phone: phone.trim(),
-      email: email == null || email.trim().isEmpty ? const Value.absent() : Value(email.trim()),
-      monthlySalaryMinorUnits: Value(monthlySalaryMinorUnits),
-      joiningDate: joiningDate,
-      notes: notes == null || notes.trim().isEmpty ? const Value.absent() : Value(notes.trim()),
-    ));
+    if (monthlySalaryMinorUnits < 0)
+      throw StateError('Salary cannot be negative.');
+    await _repository.addStaff(
+      StaffProfilesCompanion.insert(
+        fullName: fullName.trim(),
+        staffType: staffType,
+        designation: designation.trim(),
+        phone: phone.trim(),
+        email: email == null || email.trim().isEmpty
+            ? const Value.absent()
+            : Value(email.trim()),
+        monthlySalaryMinorUnits: Value(monthlySalaryMinorUnits),
+        joiningDate: joiningDate,
+        notes: notes == null || notes.trim().isEmpty
+            ? const Value.absent()
+            : Value(notes.trim()),
+      ),
+    );
     successMessage = 'Staff profile added.';
     await initialise();
   }
@@ -92,21 +121,30 @@ class StaffViewModel extends BaseViewModel {
     String? notes,
   }) async {
     _requirePermission();
-    if (fullName.trim().isEmpty || phone.trim().isEmpty || designation.trim().isEmpty) {
+    if (fullName.trim().isEmpty ||
+        phone.trim().isEmpty ||
+        designation.trim().isEmpty) {
       throw StateError('Name, designation and phone are required.');
     }
-    if (monthlySalaryMinorUnits < 0) throw StateError('Salary cannot be negative.');
-    await _repository.updateStaff(profile.copyWith(
-      fullName: fullName.trim(),
-      staffType: staffType,
-      designation: designation.trim(),
-      phone: phone.trim(),
-      email: Value(email == null || email.trim().isEmpty ? null : email.trim()),
-      monthlySalaryMinorUnits: monthlySalaryMinorUnits,
-      joiningDate: joiningDate,
-      notes: Value(notes == null || notes.trim().isEmpty ? null : notes.trim()),
-      updatedAt: DateTime.now(),
-    ));
+    if (monthlySalaryMinorUnits < 0)
+      throw StateError('Salary cannot be negative.');
+    await _repository.updateStaff(
+      profile.copyWith(
+        fullName: fullName.trim(),
+        staffType: staffType,
+        designation: designation.trim(),
+        phone: phone.trim(),
+        email: Value(
+          email == null || email.trim().isEmpty ? null : email.trim(),
+        ),
+        monthlySalaryMinorUnits: monthlySalaryMinorUnits,
+        joiningDate: joiningDate,
+        notes: Value(
+          notes == null || notes.trim().isEmpty ? null : notes.trim(),
+        ),
+        updatedAt: DateTime.now(),
+      ),
+    );
     successMessage = 'Staff profile updated.';
     await initialise();
   }
@@ -114,7 +152,9 @@ class StaffViewModel extends BaseViewModel {
   Future<void> setStaffStatus(int id, String status) async {
     _requirePermission();
     await _repository.setStaffStatus(id, status);
-    successMessage = status == 'active' ? 'Staff member activated.' : 'Staff member deactivated.';
+    successMessage = status == 'active'
+        ? 'Staff member activated.'
+        : 'Staff member deactivated.';
     await initialise();
   }
 
@@ -127,13 +167,17 @@ class StaffViewModel extends BaseViewModel {
   }) async {
     _requirePermission();
     if (title.trim().isEmpty) throw StateError('Shift title is required.');
-    await _repository.addSchedule(StaffSchedulesCompanion.insert(
-      staffId: staffId,
-      title: title.trim(),
-      startAt: startAt,
-      endAt: endAt,
-      notes: notes == null || notes.trim().isEmpty ? const Value.absent() : Value(notes.trim()),
-    ));
+    await _repository.addSchedule(
+      StaffSchedulesCompanion.insert(
+        staffId: staffId,
+        title: title.trim(),
+        startAt: startAt,
+        endAt: endAt,
+        notes: notes == null || notes.trim().isEmpty
+            ? const Value.absent()
+            : Value(notes.trim()),
+      ),
+    );
     successMessage = 'Shift scheduled.';
     await initialise();
   }
@@ -148,13 +192,17 @@ class StaffViewModel extends BaseViewModel {
   }) async {
     _requirePermission();
     if (title.trim().isEmpty) throw StateError('Shift title is required.');
-    await _repository.updateSchedule(schedule.copyWith(
-      staffId: staffId,
-      title: title.trim(),
-      startAt: startAt,
-      endAt: endAt,
-      notes: Value(notes == null || notes.trim().isEmpty ? null : notes.trim()),
-    ));
+    await _repository.updateSchedule(
+      schedule.copyWith(
+        staffId: staffId,
+        title: title.trim(),
+        startAt: startAt,
+        endAt: endAt,
+        notes: Value(
+          notes == null || notes.trim().isEmpty ? null : notes.trim(),
+        ),
+      ),
+    );
     successMessage = 'Shift updated.';
     await initialise();
   }
@@ -162,7 +210,9 @@ class StaffViewModel extends BaseViewModel {
   Future<void> setScheduleStatus(int id, String status) async {
     _requirePermission();
     await _repository.setScheduleStatus(id, status);
-    successMessage = status == 'cancelled' ? 'Shift cancelled.' : 'Shift marked as completed.';
+    successMessage = status == 'cancelled'
+        ? 'Shift cancelled.'
+        : 'Shift marked as completed.';
     await initialise();
   }
 
@@ -176,15 +226,21 @@ class StaffViewModel extends BaseViewModel {
     String? notes,
   }) async {
     _requirePermission();
-    await _repository.addSalaryPayment(StaffSalaryPaymentsCompanion.insert(
-      staffId: staffId,
-      periodStart: periodStart,
-      periodEnd: periodEnd,
-      amountMinorUnits: amountMinorUnits,
-      paymentMethod: Value(paymentMethod),
-      reference: reference == null || reference.trim().isEmpty ? const Value.absent() : Value(reference.trim()),
-      notes: notes == null || notes.trim().isEmpty ? const Value.absent() : Value(notes.trim()),
-    ));
+    await _repository.addSalaryPayment(
+      StaffSalaryPaymentsCompanion.insert(
+        staffId: staffId,
+        periodStart: periodStart,
+        periodEnd: periodEnd,
+        amountMinorUnits: amountMinorUnits,
+        paymentMethod: Value(paymentMethod),
+        reference: reference == null || reference.trim().isEmpty
+            ? const Value.absent()
+            : Value(reference.trim()),
+        notes: notes == null || notes.trim().isEmpty
+            ? const Value.absent()
+            : Value(notes.trim()),
+      ),
+    );
     successMessage = 'Salary payment recorded.';
     await initialise();
   }
@@ -197,7 +253,9 @@ class StaffViewModel extends BaseViewModel {
     try {
       schedules = await _repository.getSchedules(
         from: from,
-        to: to == null ? null : DateTime(to.year, to.month, to.day, 23, 59, 59, 999),
+        to: to == null
+            ? null
+            : DateTime(to.year, to.month, to.day, 23, 59, 59, 999),
       );
       errorMessage = null;
     } catch (_) {
@@ -215,7 +273,9 @@ class StaffViewModel extends BaseViewModel {
     try {
       salaryPayments = await _repository.getSalaryPayments(
         from: from,
-        to: to == null ? null : DateTime(to.year, to.month, to.day, 23, 59, 59, 999),
+        to: to == null
+            ? null
+            : DateTime(to.year, to.month, to.day, 23, 59, 59, 999),
       );
       errorMessage = null;
     } catch (_) {
@@ -226,6 +286,7 @@ class StaffViewModel extends BaseViewModel {
   }
 
   void _requirePermission() {
-    if (!canManage) throw StateError('Staff management permission is required.');
+    if (!canManage)
+      throw StateError('Staff management permission is required.');
   }
 }
