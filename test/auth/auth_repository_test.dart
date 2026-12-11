@@ -172,6 +172,10 @@ void main() {
         .getSingle();
 
     await (database.update(database.userAccounts)
+          ..where((row) => row.id.equals(admin.id)))
+        .write(UserAccountsCompanion(updatedAt: Value(now)));
+
+    await (database.update(database.userAccounts)
           ..where((row) => row.id.equals(manager.id)))
         .write(
       UserAccountsCompanion(
