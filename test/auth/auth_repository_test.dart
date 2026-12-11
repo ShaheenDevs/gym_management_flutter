@@ -393,4 +393,51 @@ void main() {
       isFalse,
     );
   });
+
+  test('records successful, failed, locked, activation and sign-out events for admin review', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner', displayName: 'Owner', password: 'StrongPass123',
+    );
+    await repository.createAccount(
+      actor: admin, username: 'staff1', displayName: 'Staff',
+      password: 'StaffPass123', role: UserRole.staff,
+    );
+    await repository.login(username: 'staff1', password: 'StaffPass123');
+    await repository.login(username: 'staff1', password: 'WrongPass123');
+    for (var i = 0; i < 4; i++) {
+      await repository.login(username: 'missing-user', password: 'WrongPass123');
+    }
+    for (var i = 0; i < 5; i++) {
+      await repository.login(username: 'staff1', password: 'WrongPass123');
+    }
+    await repository.setAccountActive(actor: admin, targetAccountId: 2, isActive: false);
+    await repository.setAccountActive(actor: admin, targetAccountId: 2, isActive: true);
+    await repository.login(username: 'owner', password: 'StrongPass123');
+    await repository.logout();
+
+    final events = await repository.listSecurityActivity(actor: admin);
+    final types = events.map((event) => event.eventType).toList();
+    expect(types, containsAll([
+      'login_succeeded', 'login_failed', 'account_locked',
+      'account_deactivated', 'account_activated', 'signed_out',
+    ]));
+    expect(events.any((event) => event.username == 'missing-user'), isTrue);
+    expect(events.first.occurredAt, isNotNull);
+  });
+
+  test('security activity review is restricted to administrators', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner', displayName: 'Owner', password: 'StrongPass123',
+    );
+    await repository.createAccount(
+      actor: admin, username: 'manager', displayName: 'Manager',
+      password: 'ManagerPass123', role: UserRole.manager,
+    );
+    final manager = await repository.login(username: 'manager', password: 'ManagerPass123');
+    await expectLater(
+      repository.listSecurityActivity(actor: manager!),
+      throwsA(isA<StateError>()),
+    );
+  });
+
 }
