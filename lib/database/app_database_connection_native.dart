@@ -20,16 +20,21 @@ LazyDatabase openDatabaseConnection() {
 
  
 bool validateDatabaseBackup(String path, int expectedSchemaVersion) {
-  final database = sqlite3.open(path, mode: OpenMode.readOnly);
   try {
-    final integrity = database.select('PRAGMA integrity_check');
-    final version = database.select('PRAGMA user_version');
-    return integrity.isNotEmpty &&
-        integrity.first.values.first.toString().toLowerCase() == 'ok' &&
-        version.isNotEmpty &&
-        version.first.values.first == expectedSchemaVersion;
-  } finally {
-    database.dispose();
+    final database = sqlite3.open(path, mode: OpenMode.readOnly);
+    try {
+      final integrity = database.select('PRAGMA integrity_check');
+      final version = database.select('PRAGMA user_version');
+      return integrity.isNotEmpty &&
+          integrity.first.values.first.toString().toLowerCase() == 'ok' &&
+          version.isNotEmpty &&
+          version.first.values.first == expectedSchemaVersion;
+    } finally {
+      database.dispose();
+    }
+  } catch (_) {
+    // Invalid, truncated, or unreadable SQLite files are not valid backups.
+    return false;
   }
 }
 
