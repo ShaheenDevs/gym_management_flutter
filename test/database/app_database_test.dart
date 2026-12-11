@@ -13,7 +13,7 @@ void main() {
     await database.close();
   });
 
-  test('creates the complete version 13 schema on a fresh database', () async {
+  test('creates the complete version 14 schema on a fresh database', () async {
     final rows = await database
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
         .get();
@@ -56,7 +56,7 @@ void main() {
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 13);
+    expect(version.read<int>('user_version'), 14);
 
     final accountColumns = await database
         .customSelect('PRAGMA table_info(user_accounts)')
@@ -64,7 +64,7 @@ void main() {
     final accountColumnNames = accountColumns
         .map((row) => row.read<String>('name'))
         .toSet();
-    expect(accountColumnNames, containsAll({'email', 'is_signed_in'}));
+    expect(accountColumnNames, containsAll({'email', 'is_signed_in', 'failed_login_attempts', 'locked_until'}));
   });
 
   test('upgrades a version 1 database and preserves existing data', () async {
@@ -148,6 +148,48 @@ void main() {
       );
     },
   );
+
+  test('upgrades version 13 account security columns', () async {
+    await database.close();
+    final legacyExecutor = NativeDatabase.memory(
+      setup: (sqlite) {
+        sqlite.execute('''
+          CREATE TABLE user_accounts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE,
+            email TEXT,
+            is_signed_in INTEGER NOT NULL DEFAULT 0,
+            display_name TEXT NOT NULL,
+            password_hash TEXT NOT NULL,
+            password_salt TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'staff',
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+          )
+        ''');
+        sqlite.execute('''
+          INSERT INTO user_accounts
+            (username, display_name, password_hash, password_salt, role, created_at, updated_at)
+          VALUES
+            ('legacy-owner', 'Legacy Owner', 'hash', 'salt', 'admin', 1, 1)
+        ''');
+        sqlite.execute('PRAGMA user_version = 13');
+      },
+    );
+    database = AppDatabase.forTesting(legacyExecutor);
+
+    final version = await database
+        .customSelect('PRAGMA user_version')
+        .getSingle();
+    expect(version.read<int>('user_version'), 14);
+
+    final account = await (database.select(database.userAccounts)
+          ..where((row) => row.username.equals('legacy-owner')))
+        .getSingle();
+    expect(account.failedLoginAttempts, 0);
+    expect(account.lockedUntil, isNull);
+  });
 
   test('enables SQLite foreign-key enforcement', () async {
     final result = await database
