@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:gym_management_flutter/database/app_database_connection.dart';
@@ -135,6 +137,161 @@ class DatabaseBackupService {
       }
     }
     return removed;
+  }
+
+
+  static const _encryptionIterations = 210000;
+  static const _encryptedBackupFormat = 'gym-management-encrypted-backup-v1';
+  static const _encryptedBackupAad = 'gym-management-encrypted-backup';
+
+  Future<File> createEncryptedExport(
+    DatabaseBackupResult backup, {
+    required String password,
+  }) async {
+    if (password.length < 10) {
+      throw ArgumentError('Use a backup password with at least 10 characters.');
+    }
+    if (!await verifyBackup(backup)) {
+      throw StateError('The source backup failed verification.');
+    }
+
+    final manifest =
+        jsonDecode(await backup.manifestFile.readAsString())
+            as Map<String, dynamic>;
+    final aad = utf8.encode(jsonEncode(manifest));
+    final salt = List<int>.generate(
+      16,
+      (_) => math.Random.secure().nextInt(256),
+    );
+    final algorithm = AesGcm.with256bits();
+    final nonce = algorithm.newNonce();
+    final key = await Pbkdf2(
+      macAlgorithm: Hmac.sha256(),
+      iterations: _encryptionIterations,
+      bits: 256,
+    ).deriveKey(
+      secretKey: SecretKey(utf8.encode(password)),
+      nonce: salt,
+    );
+    final encrypted = await algorithm.encrypt(
+      await backup.file.readAsBytes(),
+      secretKey: key,
+      nonce: nonce,
+      aad: utf8.encode('$_encryptedBackupAad:${base64Encode(aad)}'),
+    );
+
+    final documentsDirectory = await _directoryProvider();
+    final exportDirectory = Directory(
+      p.join(documentsDirectory.path, 'backups', 'encrypted'),
+    );
+    await exportDirectory.create(recursive: true);
+    final stamp = _clock().toUtc().toIso8601String().replaceAll(
+      RegExp(r'[:.]'),
+      '-',
+    );
+    final exportFile = File(
+      p.join(exportDirectory.path, 'gym_backup_$stamp.gymbackup'),
+    );
+    final envelope = <String, Object>{
+      'format': _encryptedBackupFormat,
+      'cipher': 'AES-256-GCM',
+      'kdf': 'PBKDF2-HMAC-SHA256',
+      'iterations': _encryptionIterations,
+      'salt': base64Encode(salt),
+      'nonce': base64Encode(nonce),
+      'manifest': manifest,
+      'cipherText': base64Encode(encrypted.cipherText),
+      'mac': base64Encode(encrypted.mac.bytes),
+    };
+    await exportFile.writeAsString(
+      const JsonEncoder.withIndent('  ').convert(envelope),
+      flush: true,
+    );
+    return exportFile;
+  }
+
+  Future<void> stageEncryptedRestore({
+    required File encryptedFile,
+    required String password,
+  }) async {
+    final decoded = jsonDecode(await encryptedFile.readAsString());
+    if (decoded is! Map<String, dynamic> ||
+        decoded['format'] != _encryptedBackupFormat ||
+        decoded['cipher'] != 'AES-256-GCM' ||
+        decoded['kdf'] != 'PBKDF2-HMAC-SHA256' ||
+        decoded['iterations'] != _encryptionIterations ||
+        decoded['manifest'] is! Map<String, dynamic> ||
+        decoded['salt'] is! String ||
+        decoded['nonce'] is! String ||
+        decoded['cipherText'] is! String ||
+        decoded['mac'] is! String) {
+      throw const FormatException('The encrypted backup file is invalid or unsupported.');
+    }
+
+    final manifest = decoded['manifest'] as Map<String, dynamic>;
+    if (manifest['format'] != 'gym-management-sqlite-backup' ||
+        manifest['schemaVersion'] != _database.schemaVersion ||
+        manifest['fileSizeBytes'] is! int ||
+        manifest['sha256'] is! String ||
+        manifest['createdAt'] is! String) {
+      throw const FormatException('The encrypted backup metadata is invalid or incompatible.');
+    }
+
+    final aad = utf8.encode(jsonEncode(manifest));
+    final salt = base64Decode(decoded['salt'] as String);
+    final nonce = base64Decode(decoded['nonce'] as String);
+    final cipherText = base64Decode(decoded['cipherText'] as String);
+    final mac = Mac(base64Decode(decoded['mac'] as String));
+    final key = await Pbkdf2(
+      macAlgorithm: Hmac.sha256(),
+      iterations: _encryptionIterations,
+      bits: 256,
+    ).deriveKey(
+      secretKey: SecretKey(utf8.encode(password)),
+      nonce: salt,
+    );
+
+    late final List<int> plaintext;
+    try {
+      plaintext = await AesGcm.with256bits().decrypt(
+        SecretBox(cipherText, nonce: nonce, mac: mac),
+        secretKey: key,
+        aad: utf8.encode('$_encryptedBackupAad:${base64Encode(aad)}'),
+      );
+    } on SecretBoxAuthenticationError {
+      throw StateError('The backup password is incorrect or the file was modified.');
+    }
+
+    final documentsDirectory = await _directoryProvider();
+    final importStamp = _clock().toUtc().microsecondsSinceEpoch;
+    final importedFile = File(
+      p.join(documentsDirectory.path, 'encrypted_import_$importStamp.sqlite'),
+    );
+    final importedManifest = File('${importedFile.path}.json');
+    try {
+      await importedFile.writeAsBytes(plaintext, flush: true);
+      final checksum = await sha256.bind(importedFile.openRead()).first;
+      if (await importedFile.length() != manifest['fileSizeBytes'] ||
+          checksum.toString() != manifest['sha256']) {
+        throw StateError('Decrypted backup integrity verification failed.');
+      }
+      final normalizedManifest = <String, Object>{
+        'format': 'gym-management-sqlite-backup',
+        'schemaVersion': manifest['schemaVersion'] as int,
+        'createdAt': manifest['createdAt'] as String,
+        'fileName': p.basename(importedFile.path),
+        'fileSizeBytes': await importedFile.length(),
+        'sha256': checksum.toString(),
+      };
+      await importedManifest.writeAsString(jsonEncode(normalizedManifest));
+      await stageRestore(
+        backupFile: importedFile,
+        manifestFile: importedManifest,
+      );
+    } finally {
+      if (await importedFile.exists()) await importedFile.delete();
+      if (await importedManifest.exists()) await importedManifest.delete();
+    }
   }
 
   Future<void> stageRestore({
