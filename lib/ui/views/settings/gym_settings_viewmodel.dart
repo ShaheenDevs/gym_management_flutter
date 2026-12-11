@@ -6,6 +6,7 @@ import 'package:gym_management_flutter/auth/role_permissions.dart';
 import 'package:gym_management_flutter/repositories/dashboard_shortcut_repository.dart';
 import 'package:gym_management_flutter/repositories/gym_settings_repository.dart';
 import 'package:gym_management_flutter/services/database_backup_service.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:stacked/stacked.dart';
 
 class GymSettingsViewModel extends BaseViewModel {
@@ -37,6 +38,7 @@ class GymSettingsViewModel extends BaseViewModel {
   String? backupFileName;
   int? backupFileSizeBytes;
   bool backupSaved = false;
+  List<DatabaseBackupResult> backupHistory = [];
 
   Future<void> initialise() async {
     setBusy(true);
@@ -49,6 +51,11 @@ class GymSettingsViewModel extends BaseViewModel {
       }
 
       if (canManageSettings) {
+        try {
+          backupHistory = await _backupService.listBackups();
+        } catch (_) {
+          backupFeedbackMessage = 'Backup history could not be loaded.';
+        }
         try {
           final settings = await _repository.getSettings();
           if (settings != null) {
@@ -113,6 +120,7 @@ class GymSettingsViewModel extends BaseViewModel {
     try {
       final result = await _backupService.createBackup();
       backupSaved = true;
+      backupHistory = await _backupService.listBackups();
       backupFileName = result.fileName;
       backupFileSizeBytes = result.fileSizeBytes;
       backupFeedbackMessage =
@@ -125,6 +133,35 @@ class GymSettingsViewModel extends BaseViewModel {
     }
   }
 
+
+  Future<void> shareBackup(DatabaseBackupResult backup) async {
+    if (!canManageSettings) return;
+    setBusy(true);
+    backupFeedbackMessage = null;
+    try {
+      final valid = await _backupService.verifyBackup(backup);
+      if (!valid) {
+        backupSaved = false;
+        backupFeedbackMessage =
+            'This backup failed verification and cannot be shared.';
+        return;
+      }
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(backup.file.path)],
+          subject: 'Gym database backup',
+          text: 'Gym Management System database backup. Keep this file secure.',
+        ),
+      );
+      backupFeedbackMessage = 'Backup opened in the device share menu.';
+      backupSaved = true;
+    } catch (_) {
+      backupSaved = false;
+      backupFeedbackMessage = 'Backup could not be shared. Please try again.';
+    } finally {
+      setBusy(false);
+    }
+  }
   Future<void> save() async {
     if (!canManageSettings) {
       feedbackMessage = 'You do not have permission to manage gym settings.';
