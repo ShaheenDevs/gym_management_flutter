@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_management_flutter/auth/auth_repository.dart';
@@ -7,10 +8,12 @@ import 'package:gym_management_flutter/database/app_database.dart';
 void main() {
   late AppDatabase database;
   late AuthRepository repository;
+  late DateTime now;
 
   setUp(() {
     database = AppDatabase.forTesting(NativeDatabase.memory());
-    repository = AuthRepository(database);
+    now = DateTime(2026, 12, 12, 12);
+    repository = AuthRepository(database, clock: () => now);
   });
 
   tearDown(() async {
@@ -102,6 +105,83 @@ void main() {
 
     await repository.logout();
     expect(await repository.restoreSession(), isNull);
+  });
+
+  test('locks an account after five failed passwords and unlocks after 15 minutes', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+
+    for (var attempt = 0; attempt < 4; attempt++) {
+      expect(
+        await repository.login(username: 'owner', password: 'WrongPass123'),
+        isNull,
+      );
+    }
+    expect(await repository.getLoginLockoutRemaining('owner'), isNull);
+
+    expect(
+      await repository.login(username: 'owner', password: 'WrongPass123'),
+      isNull,
+    );
+    expect(
+      await repository.getLoginLockoutRemaining('owner'),
+      AuthRepository.loginLockoutDuration,
+    );
+    expect(
+      await repository.login(username: 'owner', password: 'StrongPass123'),
+      isNull,
+    );
+
+    now = now.add(const Duration(minutes: 15));
+    final unlocked = await repository.login(
+      username: 'owner',
+      password: 'StrongPass123',
+    );
+    expect(unlocked?.id, admin.id);
+
+    final account = await (database.select(database.userAccounts)
+          ..where((row) => row.id.equals(admin.id)))
+        .getSingle();
+    expect(account.failedLoginAttempts, 0);
+    expect(account.lockedUntil, isNull);
+  });
+
+  test('restores only the most recently active persisted session', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+    await repository.createAccount(
+      actor: admin,
+      username: 'manager',
+      displayName: 'Manager',
+      password: 'ManagerPass123',
+      role: UserRole.manager,
+    );
+    final manager = await (database.select(database.userAccounts)
+          ..where((row) => row.username.equals('manager')))
+        .getSingle();
+
+    await (database.update(database.userAccounts)
+          ..where((row) => row.id.equals(manager.id)))
+        .write(
+      UserAccountsCompanion(
+        isSignedIn: const Value(true),
+        updatedAt: Value(now.add(const Duration(minutes: 1))),
+      ),
+    );
+
+    final restored = await repository.restoreSession();
+    expect(restored?.id, manager.id);
+
+    final signedInAccounts = await (database.select(database.userAccounts)
+          ..where((row) => row.isSignedIn.equals(true)))
+        .get();
+    expect(signedInAccounts.map((account) => account.id), [manager.id]);
   });
 
   test('admin can deactivate accounts and deactivation invalidates sessions', () async {
