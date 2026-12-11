@@ -632,6 +632,7 @@ Financial amounts are stored as integer minor currency units rather than floatin
 ### 2026-12-12 — Backup history and export
 - Added backup history listing from valid backup/manifest pairs.
 - Automatically retains the latest 10 verified backups; only verified older pairs are eligible for cleanup. Incomplete, damaged, and schema-incompatible backups are preserved rather than auto-deleted.
+- Automatically retains the latest 10 verified backups; only verified older pairs are eligible for cleanup. Incomplete, damaged, and schema-incompatible backups are preserved rather than auto-deleted.
 - Added verification of the SQLite header, schema compatibility, file size, and SHA-256 checksum before sharing.
 - Added native device share-sheet export for verified backup files; each backup remains available in the app-private backup folder.
 - Added a regression test that modifies a backup and confirms checksum verification rejects it.
@@ -647,3 +648,12 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - A fresh safety backup is created before staging the selected database.
 - The app applies the staged restore on the next full launch, before registering/opening the Drift database. The prior database and WAL/SHM sidecars are retained with a pre-restore filename.
 - Added tests for staging a verified restore, safety backup creation, and rejection of a tampered manifest. Automated tests exposed an invalid-manifest parsing edge case; the restore parser now rejects incomplete manifests with a clear format error. Latest CI rerun is pending; Android-device verification remains pending.
+
+### 2026-12-12 — Password-protected backup export
+- Added AES-256-GCM authenticated encryption for portable backup exports.
+- Backup encryption derives a 256-bit key using PBKDF2-HMAC-SHA256 with a random salt and 210,000 iterations.
+- Encrypted exports use the .gymbackup format and include authenticated backup metadata; the database contents are not readable without the password.
+- Added password-protected restore with authentication and checksum validation before staging; a fresh safety backup is still created before replacement.
+- Added automated coverage for successful encrypted restore and rejection of an incorrect password.
+- The password is not stored by the app and cannot be recovered. Existing plain .sqlite + .sqlite.json export/import remains available for compatibility.
+- CI and physical-device verification are pending.
