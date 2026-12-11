@@ -24,6 +24,10 @@ class UserAccounts extends Table {
 
   BoolColumn get isSignedIn => boolean().withDefault(const Constant(false))();
 
+  IntColumn get failedLoginAttempts => integer().withDefault(const Constant(0))();
+
+  DateTimeColumn get lockedUntil => dateTime().nullable()();
+
   TextColumn get displayName => text()();
 
   TextColumn get passwordHash => text()();
@@ -558,7 +562,7 @@ class LocalNotifications extends Table {
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  static const int currentSchemaVersion = 13;
+  static const int currentSchemaVersion = 14;
 
   AppDatabase() : super(_openConnection());
 
@@ -636,6 +640,10 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 13) {
         await migrator.createTable(dashboardShortcutPreferences);
+      }
+      if (from < 14) {
+        await migrator.addColumn(userAccounts, userAccounts.failedLoginAttempts);
+        await migrator.addColumn(userAccounts, userAccounts.lockedUntil);
       }
     },
     beforeOpen: (OpeningDetails details) async {
