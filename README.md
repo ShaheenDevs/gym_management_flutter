@@ -609,3 +609,12 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Shortcut writes now reject duplicate IDs explicitly rather than silently removing duplicates.
 - Added automated repository coverage for malformed saved preferences and duplicate selections.
 - CI verification for these changes is pending; dashboard shortcut device acceptance remains pending.
+
+
+### 2026-12-12 — User account lifecycle hardening
+- Administrators can activate or deactivate Manager and Staff accounts from User Management.
+- Deactivation clears the account's persisted signed-in flag immediately, preventing that account from being restored on the next app launch.
+- Inactive accounts cannot log in; reactivation restores login eligibility.
+- Administrators cannot deactivate their own currently signed-in account.
+- Automated repository tests cover deactivation, session invalidation, reactivation, and self-deactivation protection.
+- CI verification and owner-device acceptance are pending.
