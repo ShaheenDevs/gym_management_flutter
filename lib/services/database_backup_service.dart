@@ -94,7 +94,7 @@ class DatabaseBackupService {
         return false;
       }
       final header = await backup.file.openRead(0, 16).first;
-      if (!_bytesEqual(header, utf8.encode('SQLite format 3\\u0000'))) {
+      if (!_bytesEqual(header, utf8.encode('SQLite format 3\u0000'))) {
         return false;
       }
       final checksum = await sha256.bind(backup.file.openRead()).first;
