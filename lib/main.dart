@@ -15,7 +15,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     await applyPendingDatabaseRestore(
-      currentSchemaVersion: AppDatabase().schemaVersion,
+      currentSchemaVersion: AppDatabase.currentSchemaVersion,
     );
   } catch (error) {
     debugPrint('Pending database restore was not applied: $error');
