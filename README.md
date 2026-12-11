@@ -91,7 +91,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [ ] Reports: member, membership, attendance, payment, income, expense, profit/loss, trainer, staff, inventory, and date-range reports.
 - [~] Documents: numbered invoices/receipts, PDF generation, and print workflows are implemented; sharing and owner-device verification remain pending.
 - [ ] Gym settings: business details, logo, currency, date/time formats, receipt settings, theme, and notification preferences.
-- [ ] Roles and security: admin, manager, receptionist, trainer, permissions, local PIN/password, session lock, and activity logs.
+- [~] Roles and security: admin/manager/staff permissions, local salted password authentication, persistent sign-in, account activation controls, five-attempt/15-minute lockout, and single-session recovery are implemented; local PIN, inactivity auto-lock, and activity logs remain future work.
 - [x] Backup and restore: verified SQLite snapshots, SHA-256 manifests, backup history and retention, native export, staged startup restore with crash-recovery finalization, and password-protected AES-256-GCM export/restore are implemented; scheduled and cloud backups remain future work.
 - [ ] Member features: membership card, unique QR, attendance/payment history, trainer, workout/diet plans, and fitness progress.
 
@@ -269,7 +269,7 @@ GitHub Actions runs dependency resolution, Stacked/Drift code generation, `flutt
 - No backend repository was provided because backend functionality is not required for the offline core.
 - Multiple branches and cloud synchronization are future extensions; conflict-resolution and business rules must be designed before implementation.
 - Premium entitlement enforcement must never disable core offline data access.
-- The local Drift schema is version 13 and covers authentication, gym profile and device-wide dashboard shortcut preferences, membership and finance, attendance, staff, fitness, business inventory, equipment, and reminders.
+- The local Drift schema is version 14 and covers authentication, gym profile and device-wide dashboard shortcut preferences, membership and finance, attendance, staff, fitness, business inventory, equipment, and reminders.
 
 
 ## Phase 1 Implementation Status — 2026-12-09
@@ -662,3 +662,10 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Recovery also handles termination after the manifest has been removed but before the ready marker is cleared; the marker's recorded checksum and schema version are sufficient to verify the installed database.
 - Exposed the current schema version as a static constant so startup can validate a staged restore without constructing an unused Drift database instance.
 - Added native SQLite tests for successful replacement, interrupted-finalization recovery, missing-manifest cleanup, and preservation of the recovery marker when the installed database is invalid.
+
+### 2026-12-12 — Account lockout and session recovery
+- Added Drift schema v14 with per-account failed-login counters and nullable lockout expiry; existing v13 accounts migrate with zero failed attempts and no lockout.
+- Five consecutive incorrect passwords trigger a 15-minute account lockout. A correct password is not accepted until the lockout expires; a successful login resets the counter.
+- The login screen displays the remaining lockout time without exposing password correctness for locked accounts.
+- Session restoration now resolves inconsistent multiple signed-in flags to the most recently active valid account and clears stale flags; normal login still replaces the previous device session.
+- Automated tests cover the five-attempt threshold, expiry/unlock, counter reset, legacy schema migration, and single-session restoration.
