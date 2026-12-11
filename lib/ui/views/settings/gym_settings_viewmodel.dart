@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:gym_management_flutter/app/app.locator.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
@@ -134,6 +137,55 @@ class GymSettingsViewModel extends BaseViewModel {
   }
 
 
+
+  Future<void> selectAndStageRestore() async {
+    if (!canManageSettings) return;
+    setBusy(true);
+    backupSaved = false;
+    backupFeedbackMessage = null;
+    try {
+      final selection = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['sqlite', 'json'],
+        allowMultiple: true,
+        withData: false,
+      );
+      if (selection == null) return;
+      final selectedFiles = selection.files
+          .where((item) => item.path != null)
+          .toList(growable: false);
+      final databaseEntry = selectedFiles.cast<PlatformFile?>().firstWhere(
+        (item) => item!.name.toLowerCase().endsWith('.sqlite'),
+        orElse: () => null,
+      );
+      if (databaseEntry == null) {
+        backupFeedbackMessage = 'Select both the .sqlite backup and its .sqlite.json manifest.';
+        return;
+      }
+      final manifestName = '${databaseEntry.name}.json'.toLowerCase();
+      final manifestEntry = selectedFiles.cast<PlatformFile?>().firstWhere(
+        (item) => item!.name.toLowerCase() == manifestName,
+        orElse: () => null,
+      );
+      if (manifestEntry == null) {
+        backupFeedbackMessage = 'The matching backup manifest is required. Share or copy both backup files.';
+        return;
+      }
+      await _backupService.stageRestore(
+        backupFile: File(databaseEntry.path!),
+        manifestFile: File(manifestEntry.path!),
+      );
+      backupSaved = true;
+      backupFeedbackMessage =
+          'Restore is safely staged. Fully close and reopen the app to apply it. A safety backup of the current database was created first.';
+    } catch (error) {
+      backupSaved = false;
+      backupFeedbackMessage =
+          'Restore could not be staged: ${error.toString().replaceFirst('Exception: ', '')}';
+    } finally {
+      setBusy(false);
+    }
+  }
   Future<void> shareBackup(DatabaseBackupResult backup) async {
     if (!canManageSettings) return;
     setBusy(true);
@@ -148,7 +200,10 @@ class GymSettingsViewModel extends BaseViewModel {
       }
       await SharePlus.instance.share(
         ShareParams(
-          files: [XFile(backup.file.path)],
+          files: [
+            XFile(backup.file.path),
+            XFile(backup.manifestFile.path),
+          ],
           subject: 'Gym database backup',
           text: 'Gym Management System database backup. Keep this file secure.',
         ),
