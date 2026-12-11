@@ -156,7 +156,13 @@ void main() {
           .any((file) => file.path.contains('gym_management_before_restore_')),
       isTrue,
     );
-    expect(await current.exists(), isFalse);
+    final retainedPrevious = directory
+        .listSync()
+        .whereType<File>()
+        .firstWhere(
+          (file) => file.path.contains('gym_management_before_restore_'),
+        );
+    expect(validateDatabaseBackup(retainedPrevious.path, 13), isTrue);
     expect(
       await File('${directory.path}/pending_restore.sqlite.ready').exists(),
       isFalse,
