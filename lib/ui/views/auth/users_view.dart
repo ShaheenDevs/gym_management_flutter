@@ -190,8 +190,69 @@ class UsersView extends StackedView<UsersViewModel> {
                                         ),
                                       ),
                                       Text('@${account.username}'),
+                                      Text(account.email ?? 'No email assigned'),
                                     ],
                                   ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Edit account email',
+                                  onPressed: viewModel.isBusy
+                                      ? null
+                                      : () async {
+                                          final controller =
+                                              TextEditingController(
+                                                text: account.email ?? '',
+                                              );
+                                          final email =
+                                              await showDialog<String>(
+                                                context: context,
+                                                builder: (dialogContext) =>
+                                                    AlertDialog(
+                                                      title: const Text(
+                                                        'Account email',
+                                                      ),
+                                                      content: TextField(
+                                                        controller: controller,
+                                                        keyboardType:
+                                                            TextInputType.emailAddress,
+                                                        decoration:
+                                                            const InputDecoration(
+                                                              labelText:
+                                                                  'Email address',
+                                                            ),
+                                                      ),
+                                                      actions: [
+                                                        TextButton(
+                                                          onPressed: () =>
+                                                              Navigator.pop(
+                                                                dialogContext,
+                                                              ),
+                                                          child: const Text(
+                                                            'Cancel',
+                                                          ),
+                                                        ),
+                                                        FilledButton(
+                                                          onPressed: () =>
+                                                              Navigator.pop(
+                                                                dialogContext,
+                                                                controller.text,
+                                                              ),
+                                                          child: const Text(
+                                                            'Save',
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                              );
+                                          controller.dispose();
+                                          if (email != null) {
+                                            await viewModel.updateEmail(
+                                              account.id,
+                                              email,
+                                            );
+                                          }
+                                        },
+                                  icon: const Icon(Icons.edit_outlined),
                                 ),
                                 Chip(label: Text(account.role.name)),
                                 if (!account.isActive)
