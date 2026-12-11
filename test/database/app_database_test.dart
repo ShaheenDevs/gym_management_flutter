@@ -13,7 +13,7 @@ void main() {
     await database.close();
   });
 
-  test('creates the complete version 11 schema on a fresh database', () async {
+  test('creates the complete version 12 schema on a fresh database', () async {
     final rows = await database
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
         .get();
@@ -55,7 +55,14 @@ void main() {
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 11);
+    expect(version.read<int>('user_version'), 12);
+
+    final accountColumns = await database
+        .customSelect('PRAGMA table_info(user_accounts)')
+        .get();
+    final accountColumnNames =
+        accountColumns.map((row) => row.read<String>('name')).toSet();
+    expect(accountColumnNames, containsAll({'email', 'is_signed_in'}));
   });
 
   test('upgrades a version 1 database and preserves existing data', () async {
@@ -102,6 +109,19 @@ void main() {
       await database.close();
       final legacyExecutor = NativeDatabase.memory(
         setup: (sqlite) {
+          sqlite.execute('''
+            CREATE TABLE user_accounts (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              username TEXT NOT NULL UNIQUE,
+              display_name TEXT NOT NULL,
+              password_hash TEXT NOT NULL,
+              password_salt TEXT NOT NULL,
+              role TEXT NOT NULL DEFAULT 'staff',
+              is_active INTEGER NOT NULL DEFAULT 1,
+              created_at INTEGER NOT NULL,
+              updated_at INTEGER NOT NULL
+            )
+          ''');
           sqlite.execute('PRAGMA user_version = 10');
         },
       );
