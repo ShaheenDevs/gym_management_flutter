@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:gym_management_flutter/app/app.locator.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:gym_management_flutter/auth/auth_repository.dart';
 import 'package:gym_management_flutter/auth/auth_session_service.dart';
 import 'package:gym_management_flutter/auth/role_permissions.dart';
 import 'package:gym_management_flutter/repositories/dashboard_shortcut_repository.dart';
@@ -21,6 +22,7 @@ class GymSettingsViewModel extends BaseViewModel {
   final GymSettingsRepository _repository;
   final DashboardShortcutRepository _shortcutRepository;
   final DatabaseBackupService _backupService;
+  final AuthRepository _authRepository = AuthRepository(locator<AppDatabase>());
 
   bool get canManageSettings =>
       locator<AuthSessionService>().can(AppPermission.manageGymSettings);
@@ -42,6 +44,8 @@ class GymSettingsViewModel extends BaseViewModel {
   int? backupFileSizeBytes;
   bool backupSaved = false;
   List<DatabaseBackupResult> backupHistory = [];
+  List<SecurityActivityEntry> securityActivity = [];
+  String? securityActivityError;
 
   Future<void> initialise() async {
     setBusy(true);
@@ -54,6 +58,7 @@ class GymSettingsViewModel extends BaseViewModel {
       }
 
       if (canManageSettings) {
+        await loadSecurityActivity();
         try {
           backupHistory = await _backupService.listBackups();
         } catch (_) {
@@ -76,6 +81,18 @@ class GymSettingsViewModel extends BaseViewModel {
     } finally {
       setBusy(false);
     }
+  }
+
+  Future<void> loadSecurityActivity() async {
+    final actor = locator<AuthSessionService>().currentUser;
+    if (actor == null || actor.role != UserRole.admin) return;
+    try {
+      securityActivity = await _authRepository.listSecurityActivity(actor: actor);
+      securityActivityError = null;
+    } catch (_) {
+      securityActivityError = 'Security activity could not be loaded.';
+    }
+    notifyListeners();
   }
 
   void toggleShortcut(String id, bool selected) {
