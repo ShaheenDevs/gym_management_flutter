@@ -37,14 +37,18 @@ class DashboardShortcutRepository {
     if (shortcutIds.isEmpty ||
         shortcutIds.length > 4 ||
         shortcutIds.toSet().length != shortcutIds.length ||
-        shortcutIds.any((id) => !supportedShortcutIds.contains(id))) { 
-      throw StateError('Saved dashboard shortcuts are invalid.');
+        shortcutIds.any((id) => !supportedShortcutIds.contains(id))) {
+      // Recover safely from stale or malformed local preferences.
+      return defaultShortcutIds;
     }
     return shortcutIds;
   }
 
   Future<void> saveShortcutIds(List<String> shortcutIds) async {
-    final uniqueIds = shortcutIds.toSet().toList(growable: false);
+    if (shortcutIds.toSet().length != shortcutIds.length) {
+      throw ArgumentError('Dashboard shortcuts must not contain duplicates.');
+    }
+    final uniqueIds = shortcutIds.toList(growable: false);
     if (uniqueIds.isEmpty || uniqueIds.length > 4) {
       throw ArgumentError('Choose between one and four dashboard shortcuts.');
     }
