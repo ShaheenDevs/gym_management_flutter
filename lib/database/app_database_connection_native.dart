@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -12,4 +15,103 @@ LazyDatabase openDatabaseConnection() {
 
     return NativeDatabase.createInBackground(file);
   });
+}
+
+ 
+Future<bool> applyPendingDatabaseRestore({
+  required int currentSchemaVersion,
+}) async {
+  final directory = await getApplicationDocumentsDirectory();
+  final databaseFile = File(p.join(directory.path, 'gym_management.sqlite'));
+  final pendingFile = File(p.join(directory.path, 'pending_restore.sqlite'));
+  final pendingManifest = File('${pendingFile.path}.json');
+  final marker = File('${pendingFile.path}.ready');
+
+  if (!await marker.exists()) return false;
+  if (!await pendingFile.exists() || !await pendingManifest.exists()) {
+    throw StateError('A staged restore is incomplete. The current database was not changed.');
+  }
+
+  final metadata =
+      jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+  final schemaVersion = metadata['schemaVersion'] as int?;
+  final expectedSize = metadata['fileSizeBytes'] as int?;
+  final expectedHash = metadata['sha256'] as String?;
+  if (schemaVersion != currentSchemaVersion ||
+      expectedSize != await pendingFile.length() ||
+      expectedHash == null) {
+    throw StateError('The staged restore is incompatible or incomplete. The current database was not changed.');
+  }
+
+  final header = await pendingFile.openRead(0, 16).first;
+  if (!_restoreBytesEqual(header, utf8.encode('SQLite format 3\\u0000'))) {
+    throw StateError('The staged restore is not a valid SQLite file. The current database was not changed.');
+  }
+  final checksum = await sha256.bind(pendingFile.openRead()).first;
+  if (checksum.toString() != expectedHash) {
+    throw StateError('The staged restore checksum is invalid. The current database was not changed.');
+  }
+
+  final manifest =
+      jsonDecode(await pendingManifest.readAsString()) as Map<String, dynamic>;
+  if (manifest['format'] != 'gym-management-sqlite-backup' ||
+      manifest['schemaVersion'] != currentSchemaVersion ||
+      manifest['sha256'] != expectedHash ||
+      manifest['fileSizeBytes'] != expectedSize) {
+    throw StateError('The staged restore manifest is invalid. The current database was not changed.');
+  }
+
+  final suffix = DateTime.now().millisecondsSinceEpoch.toString();
+  final previousDatabase = File(
+    p.join(directory.path, 'gym_management_before_restore_$suffix.sqlite'),
+  );
+  final previousWal = File('${previousDatabase.path}-wal');
+  final previousShm = File('${previousDatabase.path}-shm');
+  final walFile = File('${databaseFile.path}-wal');
+  final shmFile = File('${databaseFile.path}-shm');
+  var databaseMoved = false;
+  var walMoved = false;
+  var shmMoved = false;
+
+  try {
+    if (await databaseFile.exists()) {
+      await databaseFile.rename(previousDatabase.path);
+      databaseMoved = true;
+    }
+    if (await walFile.exists()) {
+      await walFile.rename(previousWal.path);
+      walMoved = true;
+    }
+    if (await shmFile.exists()) {
+      await shmFile.rename(previousShm.path);
+      shmMoved = true;
+    }
+    await pendingFile.rename(databaseFile.path);
+  } catch (_) {
+    if (await databaseFile.exists() && databaseMoved) {
+      await databaseFile.delete();
+    }
+    if (databaseMoved && await previousDatabase.exists()) {
+      await previousDatabase.rename(databaseFile.path);
+    }
+    if (walMoved && await previousWal.exists()) {
+      await previousWal.rename(walFile.path);
+    }
+    if (shmMoved && await previousShm.exists()) {
+      await previousShm.rename(shmFile.path);
+    }
+    rethrow;
+  }
+
+  if (await pendingManifest.exists()) await pendingManifest.delete();
+  if (await marker.exists()) await marker.delete();
+  return true;
+}
+
+bool _restoreBytesEqual(List<int> left, List<int> right) {
+  if (left.length != right.length) return false;
+  for (var index = 0; index < left.length; index++) {
+    if (left[index] != right[index]) return false;
+  }
+  return true;
 }
