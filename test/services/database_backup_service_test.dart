@@ -243,6 +243,57 @@ void main() {
     );
   });
 
+  test('encrypted backup rejects modified ciphertext and metadata', () async {
+    final service = DatabaseBackupService(
+      database,
+      directoryProvider: () async => temporaryDirectory,
+      clock: () => DateTime.utc(2026, 12, 12, 18, 0),
+    );
+    final backup = await service.createBackup();
+    final encrypted = await service.createEncryptedExport(
+      backup,
+      password: 'CorrectBackupPassword!',
+    );
+
+    final original = jsonDecode(await encrypted.readAsString())
+        as Map<String, dynamic>;
+    final changedCipher = Map<String, dynamic>.from(original);
+    final cipherBytes = base64Decode(original['cipherText'] as String);
+    cipherBytes[0] ^= 1;
+    changedCipher['cipherText'] = base64Encode(cipherBytes);
+    await encrypted.writeAsString(jsonEncode(changedCipher));
+
+    await expectLater(
+      service.stageEncryptedRestore(
+        encryptedFile: encrypted,
+        password: 'CorrectBackupPassword!',
+      ),
+      throwsA(isA<StateError>()),
+    );
+    expect(
+      await File('${temporaryDirectory.path}/pending_restore.sqlite').exists(),
+      isFalse,
+    );
+
+    final changedMetadata = Map<String, dynamic>.from(original);
+    changedMetadata['manifest'] = Map<String, dynamic>.from(
+      original['manifest'] as Map<String, dynamic>,
+    )..['createdAt'] = DateTime.utc(2026, 12, 13).toIso8601String();
+    await encrypted.writeAsString(jsonEncode(changedMetadata));
+
+    await expectLater(
+      service.stageEncryptedRestore(
+        encryptedFile: encrypted,
+        password: 'CorrectBackupPassword!',
+      ),
+      throwsA(isA<StateError>()),
+    );
+    expect(
+      await File('${temporaryDirectory.path}/pending_restore.sqlite').exists(),
+      isFalse,
+    );
+  });
+
   test('rejects a backup with a tampered manifest before staging', () async {
     final service = DatabaseBackupService(
       database,
