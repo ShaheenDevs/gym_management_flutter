@@ -641,7 +641,7 @@ class AppDatabase extends _$AppDatabase {
       if (from < 13) {
         await migrator.createTable(dashboardShortcutPreferences);
       }
-      if (from < 14) {
+      if (from >= 2 && from < 14) {
         await migrator.addColumn(userAccounts, userAccounts.failedLoginAttempts);
         await migrator.addColumn(userAccounts, userAccounts.lockedUntil);
       }
