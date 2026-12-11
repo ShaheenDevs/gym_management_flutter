@@ -7,11 +7,19 @@ import 'package:gym_management_flutter/repositories/subscription_repository.dart
 import 'package:gym_management_flutter/repositories/payment_repository.dart';
 import 'package:gym_management_flutter/services/local_notification_service.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:gym_management_flutter/database/app_database_connection.dart';
 import 'package:gym_management_flutter/ui/common/app_theme.dart';
 import 'package:stacked_services/stacked_services.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await applyPendingDatabaseRestore(
+      currentSchemaVersion: AppDatabase().schemaVersion,
+    );
+  } catch (error) {
+    debugPrint('Pending database restore was not applied: $error');
+  }
   await setupLocator();
   await locator<LocalNotificationService>().initialize();
   locator.registerLazySingleton<LocalMemberRepository>(
