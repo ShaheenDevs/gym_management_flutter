@@ -60,9 +60,15 @@ class AuthGateViewModel extends BaseViewModel {
         );
         if (user == null) {
           final identifier = usernameController.text.trim();
-          if (identifier.contains('@') &&
+          final lockout = await _repository.getLoginLockoutRemaining(identifier);
+          if (lockout != null) {
+            final minutes = (lockout.inSeconds / 60).ceil().clamp(1, 15);
+            errorMessage =
+                'Too many failed attempts. Try again in $minutes minute(s).';
+          } else if (identifier.contains('@') &&
               !await _repository.isEmailRegistered(identifier)) {
-            errorMessage = 'This email is not registered. Enter your username or use a registered email.';
+            errorMessage =
+                'This email is not registered. Enter your username or use a registered email.';
           } else {
             errorMessage = 'Username/email or password is incorrect.';
           }
