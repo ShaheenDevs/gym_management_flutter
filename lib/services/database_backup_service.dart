@@ -126,6 +126,8 @@ class DatabaseBackupService {
       );
     }
 
+    // This temporary connection is used only to validate an imported snapshot.
+    // ignore: invalid_use_of_visible_for_testing_member
     final validationDatabase = AppDatabase.forTesting(
       NativeDatabase(backupFile),
     );
