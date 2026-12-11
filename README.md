@@ -92,7 +92,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 - [~] Documents: numbered invoices/receipts, PDF generation, and print workflows are implemented; sharing and owner-device verification remain pending.
 - [ ] Gym settings: business details, logo, currency, date/time formats, receipt settings, theme, and notification preferences.
 - [ ] Roles and security: admin, manager, receptionist, trainer, permissions, local PIN/password, session lock, and activity logs.
-- [ ] Backup and restore: local full backup, validation, restore, history, scheduled backups, and optional encryption.
+- [~] Backup and restore: admin-triggered local SQLite snapshot, integrity/header validation, SHA-256 manifest and backup metadata are implemented; user export, backup history UI, restore workflow, scheduled backups, and optional encryption remain pending.
 - [ ] Member features: membership card, unique QR, attendance/payment history, trainer, workout/diet plans, and fitness progress.
 
 ### Premium Feature Checklist
@@ -618,3 +618,12 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Administrators cannot deactivate their own currently signed-in account.
 - Automated repository tests cover deactivation, session invalidation, reactivation, and self-deactivation protection.
 - CI verification and owner-device acceptance are pending.
+
+
+### 2026-12-12 — Database backup foundation
+- Added an Admin/Manager settings action to create a local full-database backup.
+- The backup service checks SQLite integrity, checkpoints WAL, and uses SQLite `VACUUM INTO` to create a consistent snapshot rather than copying a live database file.
+- Each backup receives a SQLite header/size check and a JSON manifest containing schema version, UTC creation time, file size, and SHA-256 checksum.
+- Backups are stored under the app-private documents `backups` directory. The current step does not yet export files to shared storage or restore them; restore must safely coordinate database shutdown/reopening before it is enabled.
+- Added automated tests that reopen a generated snapshot and verify its saved data and manifest, plus a separate-backup regression test.
+- GitHub Actions analysis and tests are pending for the backup commits. Owner-device acceptance is also pending.
