@@ -16,6 +16,7 @@ class AuthGateViewModel extends BaseViewModel {
   final formKey = GlobalKey<FormState>();
   final usernameController = TextEditingController();
   final displayNameController = TextEditingController();
+  final emailController = TextEditingController();
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
 
