@@ -161,6 +161,15 @@ class AuthRepository {
     );
   }
 
+  Future<bool> isEmailRegistered(String email) async {
+    final normalized = _normalizeEmail(email);
+    if (normalized == null) return false;
+    final account = await (_database.select(_database.userAccounts)..where(
+      (row) => row.email.equals(normalized),
+    )).getSingleOrNull();
+    return account != null;
+  }
+
   Future<AuthenticatedUser?> restoreSession() async {
     final account =
         await (_database.select(_database.userAccounts)..where(
