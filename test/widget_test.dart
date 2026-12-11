@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_management_flutter/app/app.locator.dart';
-import 'package:gym_management_flutter/auth/auth_session_service.dart';
-import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:gym_management_flutter/ui/views/startup/startup_view.dart';
 
 void main() {
