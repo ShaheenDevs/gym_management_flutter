@@ -37,14 +37,75 @@ Future<bool> applyPendingDatabaseRestore({
   required int currentSchemaVersion,
 }) async {
   final directory = await getApplicationDocumentsDirectory();
+  return applyPendingDatabaseRestoreInDirectory(
+    directory: directory,
+    currentSchemaVersion: currentSchemaVersion,
+  );
+}
+
+/// Applies a staged restore and recovers safely if the app was terminated
+/// after the replacement database was installed but before its marker cleared.
+Future<bool> applyPendingDatabaseRestoreInDirectory({
+  required Directory directory,
+  required int currentSchemaVersion,
+}) async {
   final databaseFile = File(p.join(directory.path, 'gym_management.sqlite'));
   final pendingFile = File(p.join(directory.path, 'pending_restore.sqlite'));
   final pendingManifest = File('${pendingFile.path}.json');
   final marker = File('${pendingFile.path}.ready');
 
   if (!await marker.exists()) return false;
-  if (!await pendingFile.exists() || !await pendingManifest.exists()) {
-    throw StateError('A staged restore is incomplete. The current database was not changed.');
+
+  final metadata =
+      jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+  final schemaVersion = metadata['schemaVersion'] as int?;
+  final expectedSize = metadata['fileSizeBytes'] as int?;
+  final expectedHash = metadata['sha256'] as String?;
+  if (schemaVersion != currentSchemaVersion ||
+      expectedSize == null ||
+      expectedHash == null) {
+    throw StateError(
+      'The staged restore is incompatible or incomplete. The current database was not changed.',
+    );
+  }
+
+  // A process can stop immediately after pending_restore.sqlite is renamed
+  // into place. In that case the replacement is already active; verify it
+  // against the still-present marker, then finish the interrupted cleanup.
+  if (!await pendingFile.exists()) {
+    if (!await pendingManifest.exists() ||
+        !await databaseFile.exists() ||
+        await databaseFile.length() != expectedSize) {
+      throw StateError(
+        'A staged restore is incomplete. The current database was not changed.',
+      );
+    }
+    final installedHash = await sha256.bind(databaseFile.openRead()).first;
+    if (installedHash.toString() != expectedHash ||
+        !validateDatabaseBackup(databaseFile.path, currentSchemaVersion)) {
+      throw StateError(
+        'The installed restore could not be verified. The recovery marker was preserved.',
+      );
+    }
+    final installedManifest =
+        jsonDecode(await pendingManifest.readAsString()) as Map<String, dynamic>;
+    if (installedManifest['format'] != 'gym-management-sqlite-backup' ||
+        installedManifest['schemaVersion'] != currentSchemaVersion ||
+        installedManifest['sha256'] != expectedHash ||
+        installedManifest['fileSizeBytes'] != expectedSize) {
+      throw StateError(
+        'The installed restore manifest is invalid. The recovery marker was preserved.',
+      );
+    }
+    await pendingManifest.delete();
+    await marker.delete();
+    return true;
+  }
+
+  if (!await pendingManifest.exists()) {
+    throw StateError(
+      'A staged restore is incomplete. The current database was not changed.',
+    );
   }
 
   final metadata =
