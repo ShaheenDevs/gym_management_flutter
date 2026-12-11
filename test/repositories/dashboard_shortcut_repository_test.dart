@@ -23,6 +23,20 @@ void main() {
     );
   });
 
+  test('recovers from malformed saved shortcut preferences', () async {
+    await database.into(database.dashboardShortcutPreferences).insert(
+      DashboardShortcutPreferencesCompanion.insert(
+        id: const Value(1),
+        shortcutIds: const Value('members,unknown'),
+      ),
+    );
+
+    expect(
+      await repository.getShortcutIds(),
+      DashboardShortcutRepository.defaultShortcutIds,
+    );
+  });
+
   test('saves device shortcuts and rejects unsupported selections', () async {
     await repository.saveShortcutIds(['attendance', 'members']);
 
@@ -36,6 +50,10 @@ void main() {
 
     await expectLater(
       repository.saveShortcutIds(['not-a-shortcut']),
+      throwsA(isA<ArgumentError>()),
+    );
+    await expectLater(
+      repository.saveShortcutIds(['members', 'members']),
       throwsA(isA<ArgumentError>()),
     );
     await expectLater(
