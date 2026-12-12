@@ -343,6 +343,121 @@ void main() {
     expect(user?.id, admin.id);
   });
 
+  test('users change their password only after current-password verification', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+    await expectLater(
+      repository.changeOwnPassword(
+        actor: admin,
+        currentPassword: 'WrongPass123',
+        newPassword: 'NewStrongPass123',
+      ),
+      throwsA(isA<StateError>()),
+    );
+    expect(
+      await repository.login(username: 'owner', password: 'NewStrongPass123'),
+      isNull,
+    );
+    await repository.changeOwnPassword(
+      actor: admin,
+      currentPassword: 'StrongPass123',
+      newPassword: 'NewStrongPass123',
+    );
+    expect(
+      (await repository.login(username: 'owner', password: 'NewStrongPass123'))
+          ?.mustChangePassword,
+      isFalse,
+    );
+    final events = await repository.listSecurityActivity(actor: admin);
+    expect(events.map((event) => event.eventType), containsAll([
+      'password_change_failed',
+      'password_changed',
+    ]));
+  });
+
+  test('administrator reset signs target out and forces a new password', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+    await repository.createAccount(
+      actor: admin,
+      username: 'trainer',
+      displayName: 'Trainer',
+      password: 'TrainerPass123',
+      role: UserRole.staff,
+    );
+    final trainer = await repository.login(
+      username: 'trainer',
+      password: 'TrainerPass123',
+    );
+    expect(trainer?.mustChangePassword, isTrue);
+
+    await repository.resetAccountPassword(
+      actor: admin,
+      targetAccountId: trainer!.id,
+      newPassword: 'TempPass1234',
+    );
+    expect(await repository.restoreSession(), isNull);
+    final resetLogin = await repository.login(
+      username: 'trainer',
+      password: 'TempPass1234',
+    );
+    expect(resetLogin?.mustChangePassword, isTrue);
+
+    await repository.changeOwnPassword(
+      actor: resetLogin!,
+      currentPassword: 'TempPass1234',
+      newPassword: 'PrivatePass123',
+    );
+    final nextLogin = await repository.login(
+      username: 'trainer',
+      password: 'PrivatePass123',
+    );
+    expect(nextLogin?.mustChangePassword, isFalse);
+    final events = await repository.listSecurityActivity(actor: admin);
+    expect(events.map((event) => event.eventType), contains('admin_password_reset'));
+  });
+
+  test('non-admin cannot reset another account password and admin cannot reset self', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+    await repository.createAccount(
+      actor: admin,
+      username: 'manager',
+      displayName: 'Manager',
+      password: 'ManagerPass123',
+      role: UserRole.manager,
+    );
+    final manager = await repository.login(
+      username: 'manager',
+      password: 'ManagerPass123',
+    );
+    await expectLater(
+      repository.resetAccountPassword(
+        actor: manager!,
+        targetAccountId: admin.id,
+        newPassword: 'ResetPass123',
+      ),
+      throwsA(isA<StateError>()),
+    );
+    await expectLater(
+      repository.resetAccountPassword(
+        actor: admin,
+        targetAccountId: admin.id,
+        newPassword: 'ResetPass123',
+      ),
+      throwsA(isA<StateError>()),
+    );
+  });
+
   test('administrator can create manager and staff accounts', () async {
     final admin = await repository.createInitialAdmin(
       username: 'owner',
