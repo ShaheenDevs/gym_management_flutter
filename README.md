@@ -715,3 +715,9 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - The current administrator cannot revoke their own session from this panel.
 - Session revocation is recorded in the Security Activity log as `session_revoked`.
 - This is device-local session state in the offline-first application, not remote sign-out across multiple devices.
+
+### Account password security
+- Users can change their own password after verifying the current password.
+- Administrators can reset another staff/manager account password; the target is signed out and must replace the temporary password at the next sign-in.
+- Failed password verification, user password changes, and administrator resets are recorded in the local Security Activity log.
+- Existing accounts retain their current password and are not forced to reset after the schema migration.
