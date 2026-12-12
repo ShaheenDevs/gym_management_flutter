@@ -27,6 +27,24 @@ class ManagedAccount {
   final bool isActive;
 }
 
+class AccountSecurityStatus {
+  const AccountSecurityStatus({
+    required this.accountId,
+    required this.username,
+    required this.displayName,
+    required this.isActive,
+    required this.failedAttempts,
+    required this.lockedUntil,
+  });
+  final int accountId;
+  final String username;
+  final String displayName;
+  final bool isActive;
+  final int failedAttempts;
+  final DateTime? lockedUntil;
+  bool get isLocked => lockedUntil != null && lockedUntil!.isAfter(DateTime.now());
+}
+
 class ActiveSessionEntry {
   const ActiveSessionEntry({
     required this.accountId,
@@ -404,6 +422,57 @@ class AuthRepository {
       username: actor.username,
       eventType: 'session_locked',
       details: 'Session locked after inactivity or app backgrounding.',
+    );
+  }
+
+  Future<List<AccountSecurityStatus>> listAccountSecurityStatus({
+    required AuthenticatedUser actor,
+  }) async {
+    if (actor.role != UserRole.admin) {
+      throw StateError('Only an administrator can review account security.');
+    }
+    final rows = await (_database.select(_database.userAccounts)
+          ..orderBy([(row) => OrderingTerm.desc(row.failedLoginAttempts),
+            (row) => OrderingTerm.asc(row.username)]))
+        .get();
+    return rows.map((row) => AccountSecurityStatus(
+      accountId: row.id,
+      username: row.username,
+      displayName: row.displayName,
+      isActive: row.isActive,
+      failedAttempts: row.failedLoginAttempts,
+      lockedUntil: row.lockedUntil,
+    )).toList(growable: false);
+  }
+
+  Future<void> unlockAccount({
+    required AuthenticatedUser actor,
+    required int targetAccountId,
+  }) async {
+    if (actor.role != UserRole.admin) {
+      throw StateError('Only an administrator can unlock accounts.');
+    }
+    if (actor.id == targetAccountId) {
+      throw StateError('You cannot unlock your own account while signed in.');
+    }
+    final target = await (_database.select(_database.userAccounts)
+          ..where((row) => row.id.equals(targetAccountId)))
+        .getSingleOrNull();
+    if (target == null) {
+      throw StateError('The selected account no longer exists.');
+    }
+    await (_database.update(_database.userAccounts)
+          ..where((row) => row.id.equals(targetAccountId)))
+        .write(const UserAccountsCompanion(
+          failedLoginAttempts: Value(0),
+          lockedUntil: Value(null),
+          updatedAt: Value.absent(),
+        ));
+    await _recordActivity(
+      accountId: target.id,
+      username: target.username,
+      eventType: 'account_unlocked',
+      details: 'Lockout cleared by administrator ${actor.username}.',
     );
   }
 
