@@ -724,3 +724,8 @@ Financial amounts are stored as integer minor currency units rather than floatin
 
 - Schema v17 adds the `must_change_password` flag; legacy accounts default to false, while newly created and admin-reset accounts must change their password at next sign-in.
 - Sensitive account changes, session revocation, and database export/restore require current-password re-verification; success and failure are audited locally.
+### Security dashboard and account recovery
+- Admin security dashboard summarizes today's events, failed security events and currently locked accounts, with filters for today, failed attempts, lockouts and account changes.
+- Administrators can review account lockout status and manually clear another account's lockout after current-password re-verification.
+- Lockout clearance resets failed-attempt counters and records an `account_unlocked` event in the local security audit log.
+- This is local-device account recovery; no email/SMS password reset or cloud identity provider is configured.
