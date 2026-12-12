@@ -20,6 +20,8 @@ class AuthGateViewModel extends BaseViewModel {
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
 
+  bool get mustChangePassword => _session.currentUser?.mustChangePassword ?? false;
+
   bool isSetup = false;
   bool initialized = false;
   String? errorMessage;
