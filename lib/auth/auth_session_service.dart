@@ -7,12 +7,14 @@ class AuthenticatedUser {
     required this.username,
     required this.displayName,
     required this.role,
+    this.mustChangePassword = false,
   });
 
   final int id;
   final String username;
   final String displayName;
   final UserRole role;
+  final bool mustChangePassword;
 }
 
 class AuthSessionService extends ChangeNotifier {
