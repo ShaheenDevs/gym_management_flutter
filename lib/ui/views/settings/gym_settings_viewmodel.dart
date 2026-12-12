@@ -75,6 +75,7 @@ class GymSettingsViewModel extends BaseViewModel {
             addressController.text = settings.address ?? '';
             currencyController.text = settings.currencyCode;
             sessionTimeoutMinutes = settings.sessionTimeoutMinutes;
+            locator<AuthSessionService>().setSessionTimeoutMinutes(sessionTimeoutMinutes);
           }
         } catch (_) {
           feedbackMessage =
@@ -328,6 +329,7 @@ class GymSettingsViewModel extends BaseViewModel {
         currencyCode: currencyController.text,
         sessionTimeoutMinutes: sessionTimeoutMinutes,
       );
+      locator<AuthSessionService>().setSessionTimeoutMinutes(sessionTimeoutMinutes);
       saved = true;
       feedbackMessage = 'Gym settings saved on this device.';
     } catch (_) {
