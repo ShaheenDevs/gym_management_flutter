@@ -117,6 +117,36 @@ class UsersViewModel extends BaseViewModel {
     }
   }
 
+  Future<void> resetPassword(int accountId, String newPassword) async {
+    final actor = _session.currentUser;
+    if (actor == null || !canManageUsers) {
+      feedbackMessage = 'Only administrators can reset account passwords.';
+      saved = false;
+      notifyListeners();
+      return;
+    }
+    setBusy(true);
+    feedbackMessage = null;
+    saved = false;
+    try {
+      await _repository.resetAccountPassword(
+        actor: actor,
+        targetAccountId: accountId,
+        newPassword: newPassword,
+      );
+      saved = true;
+      feedbackMessage = 'Password reset. The user must change it at next sign-in.';
+    } on ArgumentError catch (error) {
+      feedbackMessage = error.message.toString();
+    } on StateError catch (error) {
+      feedbackMessage = error.message;
+    } catch (_) {
+      feedbackMessage = 'Could not reset the account password.';
+    } finally {
+      setBusy(false);
+    }
+  }
+
   Future<void> updateEmail(int accountId, String email) async {
     final actor = _session.currentUser;
     if (actor == null || !canManageUsers) {
