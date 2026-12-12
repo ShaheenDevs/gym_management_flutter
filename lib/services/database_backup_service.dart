@@ -559,8 +559,12 @@ class DatabaseBackupService {
     final database = sqlite3.open(file.path);
     try {
       if (fromKey != null) {
+        database.execute("PRAGMA cipher = 'aes256gcm'");
         database.execute("PRAGMA key = \"x'$fromKey'\"");
         database.select('SELECT count(*) FROM sqlite_master');
+      }
+      if (fromKey == null && toKey != null) {
+        database.execute("PRAGMA cipher = 'aes256gcm'");
       }
       if (toKey == null) {
         database.execute("PRAGMA rekey = ''");
