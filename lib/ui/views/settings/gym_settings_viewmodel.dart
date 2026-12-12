@@ -47,6 +47,8 @@ class GymSettingsViewModel extends BaseViewModel {
   bool backupSaved = false;
   List<DatabaseBackupResult> backupHistory = [];
   List<SecurityActivityEntry> securityActivity = [];
+  List<AccountSecurityStatus> accountSecurityStatuses = [];
+  String securityEventFilter = 'all';
   List<ActiveSessionEntry> activeSessions = [];
   String? activeSessionsError;
   String? securityActivityError;
@@ -63,6 +65,7 @@ class GymSettingsViewModel extends BaseViewModel {
 
       if (canManageSettings) {
         await loadSecurityActivity();
+        await loadAccountSecurityStatuses();
         await loadActiveSessions();
         try {
           backupHistory = await _backupService.listBackups();
@@ -100,6 +103,91 @@ class GymSettingsViewModel extends BaseViewModel {
       securityActivityError = 'Security activity could not be loaded.';
     }
     notifyListeners();
+  }
+
+  List<SecurityActivityEntry> get filteredSecurityActivity {
+    final now = DateTime.now();
+    final today = securityActivity.where((event) =>
+        event.occurredAt.year == now.year &&
+        event.occurredAt.month == now.month &&
+        event.occurredAt.day == now.day).length;
+    // Summary counts are exposed separately below; filtering remains local.
+    switch (securityEventFilter) {
+      case 'failed':
+        return securityActivity.where((event) =>
+          event.eventType == 'login_failed' ||
+          event.eventType == 'login_blocked' ||
+          event.eventType == 'reauthentication_failed' ||
+          event.eventType == 'password_change_failed').toList(growable: false);
+      case 'lockouts':
+        return securityActivity.where((event) =>
+          event.eventType == 'account_locked' ||
+          event.eventType == 'account_unlocked').toList(growable: false);
+      case 'account':
+        return securityActivity.where((event) =>
+          event.eventType.startsWith('account_') ||
+          event.eventType == 'admin_password_reset' ||
+          event.eventType == 'session_revoked').toList(growable: false);
+      case 'today':
+        return securityActivity.where((event) =>
+          event.occurredAt.year == now.year &&
+          event.occurredAt.month == now.month &&
+          event.occurredAt.day == now.day).toList(growable: false);
+      default:
+        return securityActivity;
+    }
+  }
+
+  int get failedSecurityEvents => securityActivity.where((event) =>
+    event.eventType == 'login_failed' ||
+    event.eventType == 'login_blocked' ||
+    event.eventType == 'reauthentication_failed' ||
+    event.eventType == 'password_change_failed').length;
+
+  int get lockedAccountCount => accountSecurityStatuses.where((entry) =>
+    entry.lockedUntil != null && entry.lockedUntil!.isAfter(DateTime.now())).length;
+
+  int get securityEventsToday => securityActivity.where((event) {
+    final now = DateTime.now();
+    return event.occurredAt.year == now.year &&
+      event.occurredAt.month == now.month &&
+      event.occurredAt.day == now.day;
+  }).length;
+
+  void setSecurityEventFilter(String filter) {
+    securityEventFilter = filter;
+    notifyListeners();
+  }
+
+  Future<void> loadAccountSecurityStatuses() async {
+    final actor = locator<AuthSessionService>().currentUser;
+    if (actor == null || actor.role != UserRole.admin) return;
+    try {
+      accountSecurityStatuses =
+          await _authRepository.listAccountSecurityStatus(actor: actor);
+      securityActivityError = null;
+    } catch (_) {
+      securityActivityError = 'Account security status could not be loaded.';
+    }
+    notifyListeners();
+  }
+
+  Future<void> unlockAccount(int accountId) async {
+    final actor = locator<AuthSessionService>().currentUser;
+    if (actor == null || actor.role != UserRole.admin) return;
+    setBusy(true);
+    try {
+      await _authRepository.unlockAccount(
+        actor: actor,
+        targetAccountId: accountId,
+      );
+      await loadAccountSecurityStatuses();
+      await loadSecurityActivity();
+    } catch (error) {
+      securityActivityError = error.toString().replaceFirst('Bad state: ', '');
+    } finally {
+      setBusy(false);
+    }
   }
 
   Future<void> loadActiveSessions() async {
