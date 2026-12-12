@@ -187,7 +187,10 @@ class DatabaseBackupService {
         // installation. Decrypt a temporary copy, then protect the portable
         // payload with the user-supplied AES-GCM backup password.
         portableCopy = File(
-          '${backup.file.path}.portable-${DateTime.now().microsecondsSinceEpoch}.tmp',
+          p.join(
+            Directory.systemTemp.path,
+            'gym_backup_portable_${DateTime.now().microsecondsSinceEpoch}.tmp',
+          ),
         );
         await backup.file.copy(portableCopy.path);
         _rekeyDatabaseFile(portableCopy, fromKey: databaseKey, toKey: null);
@@ -311,10 +314,9 @@ class DatabaseBackupService {
       );
     }
 
-    final documentsDirectory = await _directoryProvider();
     final importStamp = _clock().toUtc().microsecondsSinceEpoch;
     final importedFile = File(
-      p.join(documentsDirectory.path, 'encrypted_import_$importStamp.sqlite'),
+      p.join(Directory.systemTemp.path, 'gym_encrypted_import_$importStamp.sqlite'),
     );
     final importedManifest = File('${importedFile.path}.json');
     try {
