@@ -343,6 +343,35 @@ void main() {
     expect(user?.id, admin.id);
   });
 
+  test('re-verifies passwords and records sensitive-action audit events', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+    expect(
+      await repository.verifyCurrentPassword(
+        actor: admin,
+        password: 'WrongPass123',
+        action: 'restore database',
+      ),
+      isFalse,
+    );
+    expect(
+      await repository.verifyCurrentPassword(
+        actor: admin,
+        password: 'StrongPass123',
+        action: 'restore database',
+      ),
+      isTrue,
+    );
+    final events = await repository.listSecurityActivity(actor: admin);
+    expect(events.map((event) => event.eventType), containsAll([
+      'reauthentication_failed',
+      'sensitive_action_reauthenticated',
+    ]));
+  });
+
   test('users change their password only after current-password verification', () async {
     final admin = await repository.createInitialAdmin(
       username: 'owner',
