@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:gym_management_flutter/auth/role_permissions.dart';
 
 class AuthenticatedUser {
@@ -14,7 +15,7 @@ class AuthenticatedUser {
   final UserRole role;
 }
 
-class AuthSessionService {
+class AuthSessionService extends ChangeNotifier {
   AuthenticatedUser? _currentUser;
 
   AuthenticatedUser? get currentUser => _currentUser;
@@ -28,9 +29,12 @@ class AuthSessionService {
 
   void start(AuthenticatedUser user) {
     _currentUser = user;
+    notifyListeners();
   }
 
   void end() {
+    if (_currentUser == null) return;
     _currentUser = null;
+    notifyListeners();
   }
 }
