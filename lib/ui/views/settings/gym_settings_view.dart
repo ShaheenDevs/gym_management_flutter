@@ -324,21 +324,129 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
   }
 
   Widget _securityActivitySection(BuildContext context, GymSettingsViewModel viewModel) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('SECURITY ACTIVITY', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.2)),
-      const SizedBox(height: 6),
-      const Text('Recent sign-ins, failed attempts, lockouts, account status changes and sign-outs. Passwords are never recorded.'),
-      Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: viewModel.isBusy ? null : viewModel.loadSecurityActivity, icon: const Icon(Icons.refresh_rounded), label: const Text('Refresh'))),
-      if (viewModel.securityActivityError != null) Text(viewModel.securityActivityError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-      if (viewModel.securityActivity.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('No security events recorded yet.'))
-      else for (final event in viewModel.securityActivity) ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: Icon(event.eventType == 'login_succeeded' ? Icons.verified_user_rounded : event.eventType == 'account_locked' ? Icons.lock_clock_rounded : (event.eventType == 'login_failed' || event.eventType == 'login_blocked') ? Icons.warning_amber_rounded : Icons.security_rounded),
-        title: Text('${event.eventType.replaceAll('_', ' ').toUpperCase()} • ${event.username}', maxLines: 2, overflow: TextOverflow.ellipsis),
-        subtitle: Text([if (event.details != null) event.details!, event.occurredAt.toLocal().toString().substring(0, 16)].join(' • ')),
-      ),
-    ]);
+    final theme = Theme.of(context);
+    final lockedAccounts = viewModel.accountSecurityStatuses.where((entry) =>
+      entry.lockedUntil != null && entry.lockedUntil!.isAfter(DateTime.now())).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('SECURITY DASHBOARD', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+        const SizedBox(height: 6),
+        const Text('Review recent sign-ins, failed attempts, account lockouts and administrative security changes. Passwords are never recorded.'),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _securityMetric('Events today', viewModel.securityEventsToday, Icons.today_rounded),
+            _securityMetric('Failed events', viewModel.failedSecurityEvents, Icons.warning_amber_rounded),
+            _securityMetric('Locked accounts', viewModel.lockedAccountCount, Icons.lock_clock_rounded),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                value: viewModel.securityEventFilter,
+                decoration: const InputDecoration(labelText: 'Filter activity'),
+                items: const [
+                  DropdownMenuItem(value: 'all', child: Text('All events')),
+                  DropdownMenuItem(value: 'today', child: Text('Today')),
+                  DropdownMenuItem(value: 'failed', child: Text('Failed attempts')),
+                  DropdownMenuItem(value: 'lockouts', child: Text('Lockouts')),
+                  DropdownMenuItem(value: 'account', child: Text('Account changes')),
+                ],
+                onChanged: (value) {
+                  if (value != null) viewModel.setSecurityEventFilter(value);
+                },
+              ),
+            ),
+            IconButton(
+              tooltip: 'Refresh security dashboard',
+              onPressed: viewModel.isBusy ? null : () async {
+                await viewModel.loadSecurityActivity();
+                await viewModel.loadAccountSecurityStatuses();
+              },
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
+        ),
+        if (viewModel.securityActivityError != null)
+          Text(viewModel.securityActivityError!, style: TextStyle(color: theme.colorScheme.error)),
+        const SizedBox(height: 12),
+        Text('ACCOUNT LOCKOUTS', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800)),
+        if (lockedAccounts.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10),
+            child: Text('No accounts are currently locked.'),
+          )
+        else
+          for (final account in lockedAccounts)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.lock_clock_rounded, color: Colors.orange),
+              title: Text(account.displayName),
+              subtitle: Text('${account.username} • ${account.failedAttempts} failed attempts • until ${account.lockedUntil!.toLocal().toString().substring(0, 16)}'),
+              trailing: TextButton(
+                onPressed: viewModel.isBusy ? null : () async {
+                  if (await requirePasswordReauthentication(
+                    context,
+                    action: 'unlock ${account.displayName}\'s account',
+                  )) {
+                    await viewModel.unlockAccount(account.accountId);
+                  }
+                },
+                child: const Text('Unlock'),
+              ),
+            ),
+        const Divider(height: 24),
+        Text('RECENT ACTIVITY', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800)),
+        if (viewModel.filteredSecurityActivity.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Text('No events match this filter.'),
+          )
+        else
+          for (final event in viewModel.filteredSecurityActivity)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                event.eventType == 'login_succeeded'
+                    ? Icons.verified_user_rounded
+                    : event.eventType == 'account_locked'
+                        ? Icons.lock_clock_rounded
+                        : (event.eventType == 'login_failed' ||
+                           event.eventType == 'login_blocked' ||
+                           event.eventType == 'reauthentication_failed')
+                            ? Icons.warning_amber_rounded
+                            : Icons.security_rounded,
+              ),
+              title: Text('${event.eventType.replaceAll('_', ' ').toUpperCase()} • ${event.username}', maxLines: 2, overflow: TextOverflow.ellipsis),
+              subtitle: Text([if (event.details != null) event.details!, event.occurredAt.toLocal().toString().substring(0, 16)].join(' • ')),
+            ),
+      ],
+    );
   }
+
+  Widget _securityMetric(String label, int value, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18),
+          const SizedBox(width: 8),
+          Text('$label: $value', style: const TextStyle(fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+
   Widget _activeSessionsSection(
     BuildContext context,
     GymSettingsViewModel viewModel,
