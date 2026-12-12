@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:crypto/crypto.dart' show sha256;
 import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -78,14 +81,17 @@ class DatabaseEncryptionService {
     }
 
     if (key == null && !await databaseFile.exists()) {
-      if (await pendingRestore.exists()) {
+      final pendingMarker = File('${pendingRestore.path}.ready');
+      if (await pendingRestore.exists() && await pendingMarker.exists() &&
+          !_canOpenPlaintextDatabase(pendingRestore.path)) {
         throw StateError(
-          'The database encryption key is missing while a restore is pending. '
-          'The database was not changed.',
+          'The database encryption key is missing and the staged restore is '
+          'not a readable plaintext database. The staged data was left untouched.',
         );
       }
       key = _generateKey();
       await _keyStore.writeKey(key);
+      await _preparePendingRestore(pendingRestore, key);
       return key;
     }
 
@@ -96,6 +102,7 @@ class DatabaseEncryptionService {
       await _keyStore.writeKey(key);
       try {
         await _encryptPlaintextDatabase(databaseFile, key);
+        await _preparePendingRestore(pendingRestore, key);
       } catch (_) {
         await _keyStore.deleteKey();
         rethrow;
@@ -114,7 +121,53 @@ class DatabaseEncryptionService {
         );
       }
     }
+    await _preparePendingRestore(pendingRestore, key);
     return key;
+  }
+
+  Future<void> _preparePendingRestore(File pendingRestore, String key) async {
+    final marker = File('${pendingRestore.path}.ready');
+    final manifestFile = File('${pendingRestore.path}.json');
+    if (!await marker.exists()) return;
+    if (!await pendingRestore.exists() || !await manifestFile.exists()) {
+      throw StateError(
+        'The staged restore is incomplete. The current database was not changed.',
+      );
+    }
+
+    if (_canOpenEncryptedDatabase(pendingRestore.path, key)) return;
+    if (!_canOpenPlaintextDatabase(pendingRestore.path)) {
+      throw StateError(
+        'The staged restore cannot be opened with this installation key. '
+        'The current database was not changed.',
+      );
+    }
+
+    final metadata =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final manifest =
+        jsonDecode(await manifestFile.readAsString()) as Map<String, dynamic>;
+    final originalSize = await pendingRestore.length();
+    final originalHash = await sha256.bind(pendingRestore.openRead()).first;
+    if (metadata['fileSizeBytes'] != originalSize ||
+        metadata['sha256'] != originalHash.toString() ||
+        manifest['fileSizeBytes'] != originalSize ||
+        manifest['sha256'] != originalHash.toString()) {
+      throw StateError(
+        'The staged plaintext restore failed checksum validation. '
+        'The current database was not changed.',
+      );
+    }
+
+    await _encryptPlaintextDatabase(pendingRestore, key);
+    final encryptedSize = await pendingRestore.length();
+    final encryptedHash = await sha256.bind(pendingRestore.openRead()).first;
+    manifest['fileSizeBytes'] = encryptedSize;
+    manifest['sha256'] = encryptedHash.toString();
+    metadata['fileSizeBytes'] = encryptedSize;
+    metadata['sha256'] = encryptedHash.toString();
+    await manifestFile.writeAsString(jsonEncode(manifest), flush: true);
+    await marker.writeAsString(jsonEncode(metadata), flush: true);
   }
 
   String _generateKey() {
