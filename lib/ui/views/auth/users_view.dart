@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:gym_management_flutter/app/app.locator.dart';
 import 'package:gym_management_flutter/auth/auth_session_service.dart';
+import '../../common/reauthenticate_dialog.dart';
 import 'package:stacked/stacked.dart';
 import '../../../auth/role_permissions.dart';
 
@@ -286,8 +287,13 @@ class UsersView extends StackedView<UsersViewModel> {
                                             ),
                                           );
                                           controller.dispose();
-                                          if (password != null && password.isNotEmpty) {
-                                            await viewModel.resetPassword(account.id, password);
+                                          if (password != null && password.isNotEmpty && context.mounted) {
+                                            if (await requirePasswordReauthentication(
+                                              context,
+                                              action: 'reset ${account.displayName}\'s password',
+                                            )) {
+                                              await viewModel.resetPassword(account.id, password);
+                                            }
                                           }
                                         },
                                   icon: const Icon(Icons.lock_reset_outlined),
