@@ -669,6 +669,12 @@ class AuthRepository {
     if (actor.role != UserRole.admin) {
       throw StateError('Only an administrator can export security activity.');
     }
+    await _recordActivity(
+      accountId: actor.id,
+      username: actor.username,
+      eventType: 'security_logs_exported',
+      details: 'Administrator exported the local security audit CSV.',
+    );
     final rows = await (_database.select(_database.securityActivityLogs)
           ..orderBy([(row) => OrderingTerm.asc(row.occurredAt),
             (row) => OrderingTerm.asc(row.id)]))
