@@ -734,3 +734,15 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Admins can export the local audit history to CSV through the native share sheet. Export requires current-password re-verification.
 - Admins can manually delete events older than the selected retention period after re-verification and explicit confirmation; cleanup itself is recorded in the audit log.
 - Exported CSV files may contain account names and security event details. Store and share them carefully. No passwords or password hashes are included.
+
+
+### Native database encryption at rest (2026-12-12)
+- Native Android, iOS and desktop builds now use SQLite3MultipleCiphers through Drift's native SQLite executor; the database is encrypted with a random 256-bit key.
+- The key is stored through `flutter_secure_storage` using the platform secure-storage facility and is not stored in SQLite or ordinary app preferences.
+- On first launch after this update, an existing plaintext database is checkpointed, copied, encrypted, reopened and integrity-checked before it replaces the original. If the encrypted copy cannot be verified, the original database is retained.
+- If secure key storage is missing or the saved key cannot unlock the database, startup fails closed rather than silently creating a new database over existing data.
+- Native local backup snapshots are encrypted with the installation's database key. Password-protected `.gymbackup` exports are made portable by decrypting only a temporary copy and wrapping it with AES-256-GCM; restore re-encrypts the database with the receiving installation's key.
+- Existing plaintext backup files remain eligible for verified restore and are converted to the local encryption key while staging.
+- Android cloud auto-backup is disabled so a restored app-data snapshot cannot bring secure-storage ciphertext without its device-bound keystore key.
+- The Flutter web build continues to use Drift's browser/WASM database and is not covered by native SQLite file encryption. Web data protection remains a separate follow-up.
+- Automated migration, encrypted backup and restore tests are being added; physical-device verification is pending.
