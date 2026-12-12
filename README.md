@@ -685,3 +685,14 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Added admin-only security activity review in Gym Settings with refresh and newest-first ordering.
 - Added database migration and repository authorization/event coverage tests.
 - Testing status: GitHub Actions verification pending after commit; physical-device review remains with project owner.
+
+
+### Session Inactivity Lock (2026-12-12)
+
+- The app monitors touch/pointer and keyboard activity globally.
+- An authenticated session is automatically locked after five minutes without activity.
+- Moving the app to the background also locks the active session.
+- Locking clears the persisted signed-in flag and records a `session_locked` security event.
+- The app returns to the authentication screen; the account must enter its password to continue.
+- Session lock is applied across app routes and survives process restarts because the signed-in state is cleared in SQLite.
+- Timeout is currently fixed at five minutes; configurable timeout and owner policy controls remain future work.
