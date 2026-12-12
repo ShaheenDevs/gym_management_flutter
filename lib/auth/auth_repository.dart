@@ -449,6 +449,33 @@ class AuthRepository {
       details: 'Session ended by administrator ' + actor.username + '.',
     );
   }
+  Future<bool> verifyCurrentPassword({
+    required AuthenticatedUser actor,
+    required String password,
+    required String action,
+  }) async {
+    final account = await (_database.select(_database.userAccounts)
+          ..where((row) => row.id.equals(actor.id) & row.isActive.equals(true)))
+        .getSingleOrNull();
+    if (account == null) {
+      throw StateError('The signed-in account is no longer available.');
+    }
+    final candidate = await _derivePasswordHashInBackground(
+      password,
+      account.passwordSalt,
+    );
+    final valid = _constantTimeEquals(candidate, account.passwordHash);
+    await _recordActivity(
+      accountId: actor.id,
+      username: actor.username,
+      eventType: valid ? 'sensitive_action_reauthenticated' : 'reauthentication_failed',
+      details: valid
+          ? 'Password re-verified before: $action.'
+          : 'Password verification failed before: $action.',
+    );
+    return valid;
+  }
+
   Future<void> changeOwnPassword({
     required AuthenticatedUser actor,
     required String currentPassword,
