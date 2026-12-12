@@ -134,11 +134,6 @@ class DatabaseEncryptionService {
       return;
     }
 
-    if (_canOpenEncryptedDatabase(pendingRestore.path, key) ||
-        !_canOpenPlaintextDatabase(pendingRestore.path)) {
-      return;
-    }
-
     late final Map<String, dynamic> metadata;
     late final Map<String, dynamic> manifest;
     try {
@@ -147,14 +142,32 @@ class DatabaseEncryptionService {
     } catch (_) {
       return;
     }
+    if (manifest['format'] != 'gym-management-sqlite-backup' ||
+        manifest['schemaVersion'] != metadata['schemaVersion']) {
+      return;
+    }
 
+    if (_canOpenEncryptedDatabase(pendingRestore.path, key)) {
+      // Complete metadata refresh if the process stopped after encrypting the
+      // staged file but before updating its manifest and ready marker.
+      final encryptedSize = await pendingRestore.length();
+      final encryptedHash = await sha256.bind(pendingRestore.openRead()).first;
+      manifest['fileSizeBytes'] = encryptedSize;
+      manifest['sha256'] = encryptedHash.toString();
+      metadata['fileSizeBytes'] = encryptedSize;
+      metadata['sha256'] = encryptedHash.toString();
+      await manifestFile.writeAsString(jsonEncode(manifest), flush: true);
+      await marker.writeAsString(jsonEncode(metadata), flush: true);
+      return;
+    }
+
+    if (!_canOpenPlaintextDatabase(pendingRestore.path)) return;
     final originalSize = await pendingRestore.length();
     final originalHash = await sha256.bind(pendingRestore.openRead()).first;
     if (metadata['fileSizeBytes'] != originalSize ||
         metadata['sha256'] != originalHash.toString() ||
         manifest['fileSizeBytes'] != originalSize ||
-        manifest['sha256'] != originalHash.toString() ||
-        manifest['format'] != 'gym-management-sqlite-backup') {
+        manifest['sha256'] != originalHash.toString()) {
       return;
     }
 
