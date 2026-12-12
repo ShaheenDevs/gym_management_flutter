@@ -729,3 +729,8 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Administrators can review account lockout status and manually clear another account's lockout after current-password re-verification.
 - Lockout clearance resets failed-attempt counters and records an `account_unlocked` event in the local security audit log.
 - This is local-device account recovery; no email/SMS password reset or cloud identity provider is configured.
+### Security audit privacy and retention
+- Schema v18 stores the administrator-selected security audit retention period (30, 90, 180, 365 or 730 days; default 365).
+- Admins can export the local audit history to CSV through the native share sheet. Export requires current-password re-verification.
+- Admins can manually delete events older than the selected retention period after re-verification and explicit confirmation; cleanup itself is recorded in the audit log.
+- Exported CSV files may contain account names and security event details. Store and share them carefully. No passwords or password hashes are included.
