@@ -56,4 +56,27 @@ void main() {
     expect(settings?.phone, '03111234567');
     expect(settings?.currencyCode, 'USD');
   });
+
+  test('persists the configurable inactivity timeout and clamps invalid values', () async {
+    await repository.saveSettings(
+      gymName: 'Fit Zone',
+      phone: '',
+      email: '',
+      address: '',
+      currencyCode: 'PKR',
+      sessionTimeoutMinutes: 15,
+    );
+    expect((await repository.getSettings())?.sessionTimeoutMinutes, 15);
+
+    await repository.saveSettings(
+      gymName: 'Fit Zone',
+      phone: '',
+      email: '',
+      address: '',
+      currencyCode: 'PKR',
+      sessionTimeoutMinutes: 0,
+    );
+    expect((await repository.getSettings())?.sessionTimeoutMinutes, 1);
+  });
+
 }
