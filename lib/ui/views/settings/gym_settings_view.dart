@@ -631,8 +631,12 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
         const Text(
           'Create a consistent, integrity-checked copy of your local gym '
           'database. The backup is stored in this app\'s private documents '
-          'folder on this device. The latest 10 verified backups are kept '
-          'automatically; incomplete or damaged backups are never auto-deleted.',
+          'folder on this device. Native mobile and desktop database files '
+          'and local snapshots are encrypted with a key held by secure storage. '
+          'Use a password-protected export to move data to another installation. '
+          'The web build does not use native SQLite file encryption. The latest '
+          '10 verified backups are kept automatically; incomplete or damaged '
+          'backups are never auto-deleted.',
         ),
         const SizedBox(height: 12),
         if (viewModel.backupFeedbackMessage != null) ...[
@@ -718,13 +722,13 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    tooltip: 'Share verified backup (not encrypted)',
+                    tooltip: 'Share device-encrypted backup (same installation)',
                     onPressed: viewModel.isBusy
                         ? null
                         : () async {
                             if (await requirePasswordReauthentication(
                               context,
-                              action: 'export an unencrypted database backup',
+                              action: 'share a device-encrypted database backup',
                             )) {
                               await viewModel.shareBackup(backup);
                             }
