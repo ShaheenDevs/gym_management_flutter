@@ -463,9 +463,9 @@ class AuthRepository {
     }
     await (_database.update(_database.userAccounts)
           ..where((row) => row.id.equals(targetAccountId)))
-        .write(const UserAccountsCompanion(
-          failedLoginAttempts: Value(0),
-          lockedUntil: Value(null),
+        .write(UserAccountsCompanion(
+          failedLoginAttempts: const Value(0),
+          lockedUntil: const Value(null),
           updatedAt: Value(_clock()),
         ));
     await _recordActivity(
