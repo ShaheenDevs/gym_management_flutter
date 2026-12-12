@@ -663,6 +663,55 @@ class AuthRepository {
     )).toList(growable: false);
   }
 
+  Future<String> exportSecurityActivityCsv({
+    required AuthenticatedUser actor,
+  }) async {
+    if (actor.role != UserRole.admin) {
+      throw StateError('Only an administrator can export security activity.');
+    }
+    final rows = await (_database.select(_database.securityActivityLogs)
+          ..orderBy([(row) => OrderingTerm.asc(row.occurredAt),
+            (row) => OrderingTerm.asc(row.id)]))
+        .get();
+    String cell(Object? value) {
+      final text = value?.toString() ?? '';
+      return '"${text.replaceAll('"', '""')}"';
+    }
+    final output = StringBuffer()
+      ..writeln('id,username,event_type,details,occurred_at_utc');
+    for (final row in rows) {
+      output.writeln([
+        row.id,
+        cell(row.username),
+        cell(row.eventType),
+        cell(row.details),
+        cell(row.occurredAt.toUtc().toIso8601String()),
+      ].join(','));
+    }
+    return output.toString();
+  }
+
+  Future<int> purgeSecurityActivity({
+    required AuthenticatedUser actor,
+    required int retentionDays,
+  }) async {
+    if (actor.role != UserRole.admin) {
+      throw StateError('Only an administrator can manage security log retention.');
+    }
+    final days = retentionDays.clamp(30, 730).toInt();
+    final cutoff = _clock().subtract(Duration(days: days));
+    final deleted = await (_database.delete(_database.securityActivityLogs)
+          ..where((row) => row.occurredAt.isSmallerThanValue(cutoff)))
+        .go();
+    await _recordActivity(
+      accountId: actor.id,
+      username: actor.username,
+      eventType: 'security_logs_pruned',
+      details: 'Deleted $deleted audit event(s) older than $days days.',
+    );
+    return deleted;
+  }
+
   Future<void> _recordActivity({
     required int? accountId,
     required String username,
