@@ -159,7 +159,7 @@ void main() {
       final version = await database
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 17);
+      expect(version.read<int>('user_version'), 18);
       final tables = await database
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
           .get();
@@ -221,7 +221,7 @@ void main() {
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 17);
+    expect(version.read<int>('user_version'), 18);
 
     final account = await (database.select(database.userAccounts)
           ..where((row) => row.username.equals('legacy-owner')))
@@ -274,13 +274,26 @@ void main() {
     expect(settings.sessionTimeoutMinutes, 5);
     expect(settings.securityLogRetentionDays, 365);
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 17);
+    expect(version.read<int>('user_version'), 18);
   });
 
   test('upgrades version 16 accounts with password-change flag disabled by default', () async {
     await database.close();
     final legacyExecutor = NativeDatabase.memory(
       setup: (sqlite) {
+        sqlite.execute('''
+          CREATE TABLE gym_settings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            gym_name TEXT NOT NULL DEFAULT 'My Gym',
+            phone TEXT,
+            email TEXT,
+            address TEXT,
+            currency_code TEXT NOT NULL DEFAULT 'PKR',
+            session_timeout_minutes INTEGER NOT NULL DEFAULT 5,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+          )
+        ''');
         sqlite.execute('''
           CREATE TABLE user_accounts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -313,7 +326,7 @@ void main() {
         .getSingle();
     expect(account.mustChangePassword, isFalse);
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 17);
+    expect(version.read<int>('user_version'), 18);
   });
 
   test('upgrades version 17 gym settings with default audit retention', () async {
