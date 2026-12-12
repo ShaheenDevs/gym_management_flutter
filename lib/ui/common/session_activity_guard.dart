@@ -24,6 +24,7 @@ class _SessionActivityGuardState extends State<SessionActivityGuard>
   final _session = locator<AuthSessionService>();
   Timer? _inactivityTimer;
   bool _locking = false;
+  bool _lockPending = false;
 
   @override
   void initState() {
@@ -79,7 +80,11 @@ class _SessionActivityGuardState extends State<SessionActivityGuard>
     if (state == AppLifecycleState.paused) {
       _lockSession();
     } else if (state == AppLifecycleState.resumed) {
-      _recordActivity();
+      if (_lockPending) {
+        _lockSession();
+      } else {
+        _recordActivity();
+      }
     }
   }
 
@@ -92,10 +97,12 @@ class _SessionActivityGuardState extends State<SessionActivityGuard>
       await AuthRepository(locator<AppDatabase>()).lockSession(actor: user);
     } catch (error) {
       debugPrint('Could not persist the locked session: $error');
+      _lockPending = true;
       _locking = false;
       _inactivityTimer = Timer(const Duration(seconds: 30), _lockSession);
       return;
     }
+    _lockPending = false;
     _session.end();
     final navigator = StackedService.navigatorKey?.currentState;
     navigator?.pushAndRemoveUntil<void>(
