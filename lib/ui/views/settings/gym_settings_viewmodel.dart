@@ -32,6 +32,8 @@ class GymSettingsViewModel extends BaseViewModel {
   final emailController = TextEditingController();
   final addressController = TextEditingController();
   final currencyController = TextEditingController(text: 'PKR');
+  int sessionTimeoutMinutes = 5;
+  static const sessionTimeoutOptions = [1, 2, 5, 10, 15, 30, 60];
 
   String? feedbackMessage;
   bool saved = false;
@@ -72,6 +74,7 @@ class GymSettingsViewModel extends BaseViewModel {
             emailController.text = settings.email ?? '';
             addressController.text = settings.address ?? '';
             currencyController.text = settings.currencyCode;
+            sessionTimeoutMinutes = settings.sessionTimeoutMinutes;
           }
         } catch (_) {
           feedbackMessage =
@@ -92,6 +95,12 @@ class GymSettingsViewModel extends BaseViewModel {
     } catch (_) {
       securityActivityError = 'Security activity could not be loaded.';
     }
+    notifyListeners();
+  }
+
+  void setSessionTimeout(int minutes) {
+    if (!sessionTimeoutOptions.contains(minutes)) return;
+    sessionTimeoutMinutes = minutes;
     notifyListeners();
   }
 
@@ -317,6 +326,7 @@ class GymSettingsViewModel extends BaseViewModel {
         email: emailController.text,
         address: addressController.text,
         currencyCode: currencyController.text,
+        sessionTimeoutMinutes: sessionTimeoutMinutes,
       );
       saved = true;
       feedbackMessage = 'Gym settings saved on this device.';
