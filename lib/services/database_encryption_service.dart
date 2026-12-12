@@ -54,7 +54,28 @@ class DatabaseEncryptionService {
     final pendingRestore = File(
       p.join(directory.path, 'pending_restore.sqlite'),
     );
+    final migrationBackup =
+        File('${databaseFile.path}.plaintext-migration');
+    final migrationTemporary =
+        File('${databaseFile.path}.encrypted.tmp');
     var key = await _keyStore.readKey();
+
+    // Recover if the process stopped during the atomic file swap.
+    if (!await databaseFile.exists() && await migrationBackup.exists()) {
+      if (key != null &&
+          await migrationTemporary.exists() &&
+          _canOpenEncryptedDatabase(migrationTemporary.path, key)) {
+        await migrationTemporary.rename(databaseFile.path);
+        await migrationBackup.delete();
+      } else {
+        await migrationBackup.rename(databaseFile.path);
+      }
+    } else if (await databaseFile.exists() &&
+        key != null &&
+        _canOpenEncryptedDatabase(databaseFile.path, key)) {
+      if (await migrationBackup.exists()) await migrationBackup.delete();
+      if (await migrationTemporary.exists()) await migrationTemporary.delete();
+    }
 
     if (key == null && !await databaseFile.exists()) {
       if (await pendingRestore.exists()) {
