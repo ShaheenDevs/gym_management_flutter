@@ -7,6 +7,7 @@ import 'package:gym_management_flutter/services/database_backup_service.dart';
 import 'package:stacked/stacked.dart';
 
 import '../../common/app_theme.dart';
+import '../../common/reauthenticate_dialog.dart';
 import '../dashboard/dashboard_shortcuts.dart';
 import '../auth/password_change_view.dart';
 import 'gym_settings_viewmodel.dart';
@@ -533,7 +534,14 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                     tooltip: 'Share verified backup (not encrypted)',
                     onPressed: viewModel.isBusy
                         ? null
-                        : () => viewModel.shareBackup(backup),
+                        : () async {
+                            if (await requirePasswordReauthentication(
+                              context,
+                              action: 'export an unencrypted database backup',
+                            )) {
+                              await viewModel.shareBackup(backup);
+                            }
+                          },
                     icon: const Icon(Icons.share_rounded),
                   ),
                   IconButton(
@@ -611,6 +619,10 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
     GymSettingsViewModel viewModel,
     DatabaseBackupResult backup,
   ) async {
+    if (!await requirePasswordReauthentication(
+      context,
+      action: 'export an encrypted database backup',
+    )) return;
     final password = await _requestBackupPassword(
       context,
       title: 'Encrypt backup',
@@ -625,6 +637,10 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
     BuildContext context,
     GymSettingsViewModel viewModel,
   ) async {
+    if (!await requirePasswordReauthentication(
+      context,
+      action: 'restore an encrypted database backup',
+    )) return;
     final password = await _requestBackupPassword(
       context,
       title: 'Restore encrypted backup',
@@ -639,6 +655,10 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
     BuildContext context,
     GymSettingsViewModel viewModel,
   ) async {
+    if (!await requirePasswordReauthentication(
+      context,
+      action: 'restore the gym database',
+    )) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
