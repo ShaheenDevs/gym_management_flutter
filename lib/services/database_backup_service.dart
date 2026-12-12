@@ -169,56 +169,91 @@ class DatabaseBackupService {
       throw StateError('The source backup failed verification.');
     }
 
-    final manifest =
+    final sourceManifest =
         jsonDecode(await backup.manifestFile.readAsString())
             as Map<String, dynamic>;
-    final aad = utf8.encode(jsonEncode(manifest));
-    final salt = List<int>.generate(
-      16,
-      (_) => math.Random.secure().nextInt(256),
-    );
-    final algorithm = crypt.AesGcm.with256bits();
-    final nonce = algorithm.newNonce();
-    final key = await crypt.Pbkdf2(
-      macAlgorithm: crypt.Hmac.sha256(),
-      iterations: _encryptionIterations,
-      bits: 256,
-    ).deriveKey(secretKey: crypt.SecretKey(utf8.encode(password)), nonce: salt);
-    final encrypted = await algorithm.encrypt(
-      await backup.file.readAsBytes(),
-      secretKey: key,
-      nonce: nonce,
-      aad: utf8.encode('$_encryptedBackupAad:${base64Encode(aad)}'),
-    );
+    var manifest = Map<String, dynamic>.from(sourceManifest);
+    File? portableCopy;
+    late final List<int> exportBytes;
+    try {
+      final key = _database.encryptionKey;
+      if (key != null &&
+          validateDatabaseBackup(
+            backup.file.path,
+            _database.schemaVersion,
+            encryptionKey: key,
+          )) {
+        // The device-bound database key must not be required on another
+        // installation. Decrypt a temporary copy, then protect the portable
+        // payload with the user-supplied AES-GCM backup password.
+        portableCopy = File(
+          '${backup.file.path}.portable-${DateTime.now().microsecondsSinceEpoch}.tmp',
+        );
+        await backup.file.copy(portableCopy.path);
+        _rekeyDatabaseFile(portableCopy, fromKey: key, toKey: null);
+        final checksum = await sha256.bind(portableCopy.openRead()).first;
+        manifest = {
+          ...manifest,
+          'fileSizeBytes': await portableCopy.length(),
+          'sha256': checksum.toString(),
+        };
+        exportBytes = await portableCopy.readAsBytes();
+      } else {
+        exportBytes = await backup.file.readAsBytes();
+      }
 
-    final documentsDirectory = await _directoryProvider();
-    final exportDirectory = Directory(
-      p.join(documentsDirectory.path, 'backups', 'encrypted'),
-    );
-    await exportDirectory.create(recursive: true);
-    final stamp = _clock().toUtc().toIso8601String().replaceAll(
-      RegExp(r'[:.]'),
-      '-',
-    );
-    final exportFile = File(
-      p.join(exportDirectory.path, 'gym_backup_$stamp.gymbackup'),
-    );
-    final envelope = <String, Object>{
-      'format': _encryptedBackupFormat,
-      'cipher': 'AES-256-GCM',
-      'kdf': 'PBKDF2-HMAC-SHA256',
-      'iterations': _encryptionIterations,
-      'salt': base64Encode(salt),
-      'nonce': base64Encode(nonce),
-      'manifest': manifest,
-      'cipherText': base64Encode(encrypted.cipherText),
-      'mac': base64Encode(encrypted.mac.bytes),
-    };
-    await exportFile.writeAsString(
-      const JsonEncoder.withIndent('  ').convert(envelope),
-      flush: true,
-    );
-    return exportFile;
+      final aad = utf8.encode(jsonEncode(manifest));
+      final salt = List<int>.generate(
+        16,
+        (_) => math.Random.secure().nextInt(256),
+      );
+      final algorithm = crypt.AesGcm.with256bits();
+      final nonce = algorithm.newNonce();
+      final key = await crypt.Pbkdf2(
+        macAlgorithm: crypt.Hmac.sha256(),
+        iterations: _encryptionIterations,
+        bits: 256,
+      ).deriveKey(secretKey: crypt.SecretKey(utf8.encode(password)), nonce: salt);
+      final encrypted = await algorithm.encrypt(
+        exportBytes,
+        secretKey: key,
+        nonce: nonce,
+        aad: utf8.encode('$_encryptedBackupAad:${base64Encode(aad)}'),
+      );
+
+      final documentsDirectory = await _directoryProvider();
+      final exportDirectory = Directory(
+        p.join(documentsDirectory.path, 'backups', 'encrypted'),
+      );
+      await exportDirectory.create(recursive: true);
+      final stamp = _clock().toUtc().toIso8601String().replaceAll(
+        RegExp(r'[:.]'),
+        '-',
+      );
+      final exportFile = File(
+        p.join(exportDirectory.path, 'gym_backup_$stamp.gymbackup'),
+      );
+      final envelope = <String, Object>{
+        'format': _encryptedBackupFormat,
+        'cipher': 'AES-256-GCM',
+        'kdf': 'PBKDF2-HMAC-SHA256',
+        'iterations': _encryptionIterations,
+        'salt': base64Encode(salt),
+        'nonce': base64Encode(nonce),
+        'manifest': manifest,
+        'cipherText': base64Encode(encrypted.cipherText),
+        'mac': base64Encode(encrypted.mac.bytes),
+      };
+      await exportFile.writeAsString(
+        const JsonEncoder.withIndent('  ').convert(envelope),
+        flush: true,
+      );
+      return exportFile;
+    } finally {
+      if (portableCopy != null && await portableCopy.exists()) {
+        await portableCopy.delete();
+      }
+    }
   }
 
   Future<void> stageEncryptedRestore({
