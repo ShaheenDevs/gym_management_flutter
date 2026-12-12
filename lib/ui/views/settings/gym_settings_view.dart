@@ -334,6 +334,8 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
         const SizedBox(height: 6),
         const Text('Review recent sign-ins, failed attempts, account lockouts and administrative security changes. Passwords are never recorded.'),
         const SizedBox(height: 14),
+        const Text('The selected retention period is saved with the main “Save gym settings” action. Cleanup is manual; older events are not deleted automatically.'),
+        const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
