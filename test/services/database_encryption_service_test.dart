@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_management_flutter/services/database_encryption_service.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -135,6 +136,61 @@ void main() {
       );
     } finally {
       stillReadable.close();
+    }
+  });
+
+  test('converts a legacy plaintext staged restore before startup applies it', () async {
+    final pendingFile = File('${directory.path}/pending_restore.sqlite');
+    final legacy = sqlite3.open(pendingFile.path);
+    try {
+      legacy.execute('CREATE TABLE sample_data (value TEXT NOT NULL)');
+      legacy.execute(
+        "INSERT INTO sample_data (value) VALUES ('Legacy Pending Gym')",
+      );
+      legacy.execute('PRAGMA user_version = 18');
+    } finally {
+      legacy.close();
+    }
+    final originalHash = await sha256.bind(pendingFile.openRead()).first;
+    final originalSize = await pendingFile.length();
+    final manifest = File('${pendingFile.path}.json');
+    final markerFile = File('${pendingFile.path}.ready');
+    await manifest.writeAsString(jsonEncode({
+      'format': 'gym-management-sqlite-backup',
+      'schemaVersion': 18,
+      'createdAt': DateTime.utc(2026, 12, 12).toIso8601String(),
+      'fileName': 'pending_restore.sqlite',
+      'sha256': originalHash.toString(),
+      'fileSizeBytes': originalSize,
+    }));
+    await markerFile.writeAsString(jsonEncode({
+      'schemaVersion': 18,
+      'sha256': originalHash.toString(),
+      'fileSizeBytes': originalSize,
+    }));
+
+    final service = DatabaseEncryptionService(
+      keyStore: keyStore,
+      directoryProvider: () async => directory,
+    );
+    final key = await service.initialize();
+
+    final encryptedHash = await sha256.bind(pendingFile.openRead()).first;
+    final updatedMarker =
+        jsonDecode(await markerFile.readAsString()) as Map<String, dynamic>;
+    expect(updatedMarker['sha256'], encryptedHash.toString());
+    expect(updatedMarker['fileSizeBytes'], await pendingFile.length());
+
+    final encrypted = sqlite3.open(pendingFile.path, mode: OpenMode.readOnly);
+    try {
+      encrypted.execute("PRAGMA cipher = 'aes256gcm'");
+      encrypted.execute("PRAGMA key = \"x'$key'\"");
+      expect(
+        encrypted.select('SELECT value FROM sample_data').single['value'],
+        'Legacy Pending Gym',
+      );
+    } finally {
+      encrypted.close();
     }
   });
 
