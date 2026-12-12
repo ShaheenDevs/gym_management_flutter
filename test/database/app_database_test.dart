@@ -13,7 +13,7 @@ void main() {
     await database.close();
   });
 
-  test('creates the complete version 15 schema on a fresh database', () async {
+  test('creates the complete version 16 schema on a fresh database', () async {
     final rows = await database
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
         .get();
@@ -57,7 +57,7 @@ void main() {
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 15);
+    expect(version.read<int>('user_version'), 16);
 
     final accountColumns = await database
         .customSelect('PRAGMA table_info(user_accounts)')
@@ -66,6 +66,8 @@ void main() {
         .map((row) => row.read<String>('name'))
         .toSet();
     expect(accountColumnNames, containsAll({'email', 'is_signed_in', 'failed_login_attempts', 'locked_until'}));
+    final settingsColumns = await database.customSelect('PRAGMA table_info(gym_settings)').get();
+    expect(settingsColumns.map((row) => row.read<String>('name')), contains('session_timeout_minutes'));
   });
 
   test('upgrades a version 1 database and preserves existing data', () async {
@@ -91,7 +93,7 @@ void main() {
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 15);
+    expect(version.read<int>('user_version'), 16);
 
     final legacyMember = await database
         .customSelect('SELECT member_code FROM members WHERE id = 1')
@@ -133,7 +135,7 @@ void main() {
       final version = await database
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 15);
+      expect(version.read<int>('user_version'), 16);
       final tables = await database
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
           .get();
@@ -183,7 +185,7 @@ void main() {
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 15);
+    expect(version.read<int>('user_version'), 16);
 
     final account = await (database.select(database.userAccounts)
           ..where((row) => row.username.equals('legacy-owner')))
