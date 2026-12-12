@@ -706,3 +706,12 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - The settings repository clamps values to the supported 1–60 minute range.
 - Added schema and repository tests for timeout persistence and validation.
 - The background lock remains immediate; inactivity lock follows the configured duration.
+
+
+### Active Session Management (2026-12-12)
+
+- Administrators can review signed-in account records from Gym Settings.
+- An administrator can revoke another account's persisted local session; the affected account must authenticate again.
+- The current administrator cannot revoke their own session from this panel.
+- Session revocation is recorded in the Security Activity log as `session_revoked`.
+- This is device-local session state in the offline-first application, not remote sign-out across multiple devices.
