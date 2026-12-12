@@ -81,7 +81,6 @@ void main() {
         setup: (rawDb) {
           rawDb.execute("PRAGMA cipher = 'sqlcipher'");
           rawDb.execute('PRAGMA legacy = 4');
-              rawDb.execute('PRAGMA legacy = 4');
           rawDb.execute("PRAGMA key = \"x'$encryptionKey'\"");
         },
       ),
