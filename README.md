@@ -696,3 +696,13 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - The app returns to the authentication screen; the account must enter its password to continue.
 - Session lock is applied across app routes and survives process restarts because the signed-in state is cleared in SQLite.
 - Timeout is currently fixed at five minutes; configurable timeout and owner policy controls remain future work.
+
+
+### Configurable Session Security (2026-12-12)
+
+- Added Drift schema v16 with a persisted `session_timeout_minutes` setting (default five minutes).
+- Administrators can select 1, 2, 5, 10, 15, 30 or 60 minutes in Gym Settings.
+- The global session activity guard reloads the saved timeout when scheduling inactivity lock.
+- The settings repository clamps values to the supported 1–60 minute range.
+- Added schema and repository tests for timeout persistence and validation.
+- The background lock remains immediate; inactivity lock follows the configured duration.
