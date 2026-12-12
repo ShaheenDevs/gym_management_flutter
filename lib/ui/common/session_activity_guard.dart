@@ -92,6 +92,9 @@ class _SessionActivityGuardState extends State<SessionActivityGuard>
       await AuthRepository(locator<AppDatabase>()).lockSession(actor: user);
     } catch (error) {
       debugPrint('Could not persist the locked session: $error');
+      _locking = false;
+      _inactivityTimer = Timer(const Duration(seconds: 30), _lockSession);
+      return;
     }
     _session.end();
     final navigator = StackedService.navigatorKey?.currentState;
