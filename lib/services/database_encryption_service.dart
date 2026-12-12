@@ -235,7 +235,8 @@ class DatabaseEncryptionService {
     try {
       final db = sqlite3.open(path, mode: OpenMode.readOnly);
       try {
-        db.execute("PRAGMA cipher = 'aes256gcm'");
+        db.execute("PRAGMA cipher = 'sqlcipher'");
+        db.execute('PRAGMA legacy = 4');
         db.execute('PRAGMA key = "x\'$key\'"');
         db.select('SELECT count(*) FROM sqlite_master');
         final result = db.select('PRAGMA integrity_check');
@@ -285,7 +286,8 @@ class DatabaseEncryptionService {
 
     final encryptedCopy = sqlite3.open(temporary.path);
     try {
-      encryptedCopy.execute("PRAGMA cipher = 'aes256gcm'");
+      encryptedCopy.execute("PRAGMA cipher = 'sqlcipher'");
+      encryptedCopy.execute('PRAGMA legacy = 4');
       encryptedCopy.execute('PRAGMA rekey = "x\'$key\'"');
       encryptedCopy.select('SELECT count(*) FROM sqlite_master');
       final integrity = encryptedCopy.select('PRAGMA integrity_check');
