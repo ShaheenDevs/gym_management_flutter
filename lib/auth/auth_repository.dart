@@ -27,6 +27,21 @@ class ManagedAccount {
   final bool isActive;
 }
 
+class ActiveSessionEntry {
+  const ActiveSessionEntry({
+    required this.accountId,
+    required this.username,
+    required this.displayName,
+    required this.role,
+    required this.signedInAt,
+  });
+  final int accountId;
+  final String username;
+  final String displayName;
+  final UserRole role;
+  final DateTime signedInAt;
+}
+
 class SecurityActivityEntry {
   const SecurityActivityEntry({required this.id, required this.username,
     required this.eventType, required this.details, required this.occurredAt});
@@ -389,6 +404,48 @@ class AuthRepository {
     );
   }
 
+  Future<List<ActiveSessionEntry>> listActiveSessions({
+    required AuthenticatedUser actor,
+  }) async {
+    if (actor.role != UserRole.admin) {
+      throw StateError('Only an administrator can review active sessions.');
+    }
+    final rows = await (_database.select(_database.userAccounts)
+          ..where((row) => row.isSignedIn.equals(true) & row.isActive.equals(true))
+          ..orderBy([(row) => OrderingTerm.desc(row.updatedAt)]))
+        .get();
+    return rows.map((row) => ActiveSessionEntry(
+      accountId: row.id, username: row.username, displayName: row.displayName,
+      role: RolePermissions.parse(row.role), signedInAt: row.updatedAt,
+    )).toList(growable: false);
+  }
+
+  Future<void> forceSignOut({
+    required AuthenticatedUser actor,
+    required int targetAccountId,
+  }) async {
+    if (actor.role != UserRole.admin) {
+      throw StateError('Only an administrator can end another account session.');
+    }
+    if (actor.id == targetAccountId) {
+      throw StateError('Use the normal sign-out action for your own session.');
+    }
+    final target = await (_database.select(_database.userAccounts)
+          ..where((row) => row.id.equals(targetAccountId)))
+        .getSingleOrNull();
+    if (target == null) throw StateError('The selected account no longer exists.');
+    if (!target.isSignedIn) return;
+    await (_database.update(_database.userAccounts)
+          ..where((row) => row.id.equals(targetAccountId)))
+        .write(UserAccountsCompanion(
+          isSignedIn: const Value(false), updatedAt: Value(_clock()),
+        ));
+    await _recordActivity(
+      accountId: target.id, username: target.username,
+      eventType: 'session_revoked',
+      details: 'Session ended by administrator ' + actor.username + '.',
+    );
+  }
   Future<void> logout() async {
     final signedIn = await (_database.select(_database.userAccounts)
           ..where((row) => row.isSignedIn.equals(true)))
