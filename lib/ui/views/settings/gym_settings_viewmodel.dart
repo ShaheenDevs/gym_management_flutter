@@ -107,11 +107,7 @@ class GymSettingsViewModel extends BaseViewModel {
 
   List<SecurityActivityEntry> get filteredSecurityActivity {
     final now = DateTime.now();
-    final today = securityActivity.where((event) =>
-        event.occurredAt.year == now.year &&
-        event.occurredAt.month == now.month &&
-        event.occurredAt.day == now.day).length;
-    // Summary counts are exposed separately below; filtering remains local.
+    // Filtering remains local; summary counts are exposed separately.
     switch (securityEventFilter) {
       case 'failed':
         return securityActivity.where((event) =>
