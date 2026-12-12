@@ -79,6 +79,7 @@ void main() {
       NativeDatabase.createInBackground(
         liveDatabaseFile,
         setup: (rawDb) {
+          rawDb.execute("PRAGMA cipher = 'aes256gcm'");
           rawDb.execute("PRAGMA key = \"x'$encryptionKey'\"");
         },
       ),
