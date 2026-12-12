@@ -34,6 +34,8 @@ class UserAccounts extends Table {
 
   TextColumn get passwordSalt => text()();
 
+  BoolColumn get mustChangePassword => boolean().withDefault(const Constant(false))();
+
   TextColumn get role => text().withDefault(const Constant('staff'))();
 
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
@@ -579,7 +581,7 @@ class LocalNotifications extends Table {
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  static const int currentSchemaVersion = 16;
+  static const int currentSchemaVersion = 17;
 
   AppDatabase() : super(_openConnection());
 
@@ -667,6 +669,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 16) {
         await migrator.addColumn(gymSettings, gymSettings.sessionTimeoutMinutes);
+      }
+      if (from >= 2 && from < 17) {
+        await migrator.addColumn(userAccounts, userAccounts.mustChangePassword);
       }
     },
     beforeOpen: (OpeningDetails details) async {
