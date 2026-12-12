@@ -22,338 +22,385 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
     Widget? child,
   ) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final session = locator<AuthSessionService>();
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        title: Text(
-          viewModel.canManageSettings ? 'Gym Settings' : 'Dashboard Settings',
-          style: const TextStyle(fontWeight: FontWeight.w800),
+    final manager = viewModel.canManageSettings;
+    return DefaultTabController(
+      length: manager ? 3 : 2,
+      child: Scaffold(
+        extendBodyBehindAppBar: true,
+        appBar: AppBar(
+          title: Text(
+            manager ? 'Gym Settings' : 'Dashboard Settings',
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          bottom: TabBar(
+            tabs: [
+              const Tab(icon: Icon(Icons.tune_rounded), text: 'General'),
+              if (manager)
+                const Tab(
+                  icon: Icon(Icons.security_rounded),
+                  text: 'Security & Data',
+                ),
+              const Tab(icon: Icon(Icons.dashboard_rounded), text: 'Shortcuts'),
+            ],
+          ),
         ),
-      ),
-      body: Stack(
-        children: [
-          const _SettingsBackdrop(),
-          SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 680),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(28),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-                      child: Container(
-                        padding: const EdgeInsets.all(22),
-                        decoration: BoxDecoration(
-                          color: dark
-                              ? const Color(0xFF302B49).withValues(alpha: 0.78)
-                              : Colors.white.withValues(alpha: 0.64),
-                          borderRadius: BorderRadius.circular(28),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.72),
-                          ),
-                        ),
-                        child: Form(
-                          key: viewModel.formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'ACCOUNT SECURITY',
-                                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                  color: dark ? Colors.white70 : AppTheme.mutedInk,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.2,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: const CircleAvatar(child: Icon(Icons.lock_reset_rounded)),
-                                title: const Text('Change my password'),
-                                subtitle: const Text('Verify your current password before updating it.'),
-                                trailing: const Icon(Icons.chevron_right_rounded),
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const PasswordChangeView(),
-                                  ),
-                                ),
-                              ),
-                              const Divider(height: 24),
-                              if (viewModel.canManageSettings) ...[
-                                Text(
-                                  'BUSINESS PROFILE',
-                                  style: Theme.of(context).textTheme.labelLarge
-                                      ?.copyWith(
-                                        color: dark
-                                            ? Colors.white70
-                                            : AppTheme.mutedInk,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 1.2,
-                                      ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'These details are saved locally and can be '
-                                  'used later on receipts and reports.',
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                ),
-                                const SizedBox(height: 22),
-                                _field(
-                                  controller: viewModel.gymNameController,
-                                  label: 'Gym name',
-                                  icon: Icons.fitness_center_rounded,
-                                  required: true,
-                                ),
-                                _field(
-                                  controller: viewModel.phoneController,
-                                  label: 'Phone number',
-                                  icon: Icons.phone_rounded,
-                                  keyboardType: TextInputType.phone,
-                                ),
-                                _field(
-                                  controller: viewModel.emailController,
-                                  label: 'Email address',
-                                  icon: Icons.email_rounded,
-                                  keyboardType: TextInputType.emailAddress,
-                                ),
-                                _field(
-                                  controller: viewModel.addressController,
-                                  label: 'Business address',
-                                  icon: Icons.location_on_rounded,
-                                  maxLines: 2,
-                                ),
-                                _field(
-                                  controller: viewModel.currencyController,
-                                  label: 'Currency code (e.g. PKR)',
-                                  icon: Icons.currency_exchange_rounded,
-                                  required: true,
-                                ),
-                                const SizedBox(height: 12),
-                                DropdownButtonFormField<int>(
-                                  value: viewModel.sessionTimeoutMinutes,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Automatic session lock',
-                                    prefixIcon: Icon(Icons.lock_clock_rounded),
-                                    helperText: 'Lock after inactivity or when the app goes to background.',
-                                  ),
-                                  items: [
-                                    for (final minutes in GymSettingsViewModel.sessionTimeoutOptions)
-                                      DropdownMenuItem(
-                                        value: minutes,
-                                        child: Text('$minutes minute${minutes == 1 ? '' : 's'}'),
-                                      ),
-                                  ],
-                                  onChanged: viewModel.isBusy
-                                      ? null
-                                      : (value) {
-                                          if (value != null) viewModel.setSessionTimeout(value);
-                                        },
-                                ),
-                                const SizedBox(height: 8),
-                                if (viewModel.feedbackMessage != null) ...[
-                                  Text(
-                                    viewModel.feedbackMessage!,
-                                    style: TextStyle(
-                                      color: viewModel.saved
-                                          ? const Color(0xFF23845E)
-                                          : Theme.of(context).colorScheme.error,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                ],
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: FilledButton.icon(
-                                    onPressed: viewModel.isBusy
-                                        ? null
-                                        : viewModel.save,
-                                    icon: viewModel.isBusy
-                                        ? const SizedBox(
-                                            width: 18,
-                                            height: 18,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : const Icon(Icons.save_rounded),
-                                    label: const Text('Save gym settings'),
-                                  ),
-                                ),
-                                const SizedBox(height: 28),
-                                _backupSection(context, viewModel),
-                                const SizedBox(height: 26),
-                                _securityActivitySection(context, viewModel),
-                                const SizedBox(height: 24),
-                                _activeSessionsSection(context, viewModel),
-                              ],
-                              const SizedBox(height: 28),
-                              Text(
-                                'DASHBOARD SHORTCUTS',
-                                style: Theme.of(context).textTheme.labelLarge
-                                    ?.copyWith(
-                                      color: dark
-                                          ? Colors.white70
-                                          : AppTheme.mutedInk,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1.2,
-                                    ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Choose up to four shortcuts for the dashboard '
-                                'bottom bar. These choices apply to everyone '
-                                'using this device.',
-                                style: Theme.of(context).textTheme.bodyMedium,
-                              ),
-                              const SizedBox(height: 12),
-                              for (final option
-                                  in dashboardShortcutOptions) ...[
-                                Builder(
-                                  builder: (context) {
-                                    final selected = viewModel
-                                        .selectedShortcutIds
-                                        .contains(option.id);
-                                    final available = option.isAvailableFor(
-                                      session,
-                                    );
-                                    final availableSelectedCount =
-                                        dashboardShortcutOptions
-                                            .where(
-                                              (item) =>
-                                                  item.isAvailableFor(
-                                                    session,
-                                                  ) &&
-                                                  viewModel.selectedShortcutIds
-                                                      .contains(item.id),
-                                            )
-                                            .length;
-                                    return CheckboxListTile(
-                                      contentPadding: EdgeInsets.zero,
-                                      secondary: Icon(option.icon),
-                                      title: Text(option.label),
-                                      subtitle: available
-                                          ? null
-                                          : const Text(
-                                              'Not available for your account',
-                                            ),
-                                      value: selected,
-                                      onChanged:
-                                          !available ||
-                                              viewModel.isBusy ||
-                                              (selected &&
-                                                  availableSelectedCount <= 1) ||
-                                              (!selected &&
-                                                  viewModel.selectedShortcutIds
-                                                          .length >=
-                                                      4)
-                                          ? null
-                                          : (value) {
-                                              viewModel.toggleShortcut(
-                                                option.id,
-                                                value ?? false,
-                                              );
-                                            },
-                                      controlAffinity:
-                                          ListTileControlAffinity.trailing,
-                                    );
-                                  },
-                                ),
-                              ],
-                              if (viewModel.selectedShortcutIds.length >= 4)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: Text(
-                                    'You can select up to four shortcuts.',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
-                                  ),
-                                ),
-                              if (viewModel.shortcutFeedbackMessage != null) ...[
-                                Text(
-                                  viewModel.shortcutFeedbackMessage!,
-                                  style: TextStyle(
-                                    color: viewModel.shortcutsSaved
-                                        ? const Color(0xFF23845E)
-                                        : viewModel.shortcutFeedbackMessage!
-                                              .contains('could not')
-                                        ? Theme.of(context).colorScheme.error
-                                        : AppTheme.mutedInk,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                              ],
-                              SizedBox(
-                                width: double.infinity,
-                                child: FilledButton.icon(
-                                  onPressed:
-                                      viewModel.isBusy ||
-                                          viewModel.selectedShortcutIds.isEmpty
-                                      ? null
-                                      : viewModel.saveShortcuts,
-                                  icon: viewModel.isBusy
-                                      ? const SizedBox(
-                                          width: 18,
-                                          height: 18,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : const Icon(Icons.save_rounded),
-                                  label: const Text('Save shortcuts'),
-                                ),
-                              ),
-                            ],
-                          ),
+        body: Stack(
+          children: [
+            const _SettingsBackdrop(),
+            SafeArea(
+              child: Form(
+                key: viewModel.formKey,
+                child: TabBarView(
+                  children: [
+                    _settingsTab(
+                      context,
+                      dark,
+                      _generalTab(context, viewModel, dark),
+                    ),
+                    if (manager)
+                      _settingsTab(
+                        context,
+                        dark,
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _backupSection(context, viewModel),
+                            const SizedBox(height: 26),
+                            _securityActivitySection(context, viewModel),
+                            const SizedBox(height: 24),
+                            _activeSessionsSection(context, viewModel),
+                          ],
                         ),
                       ),
+                    _settingsTab(
+                      context,
+                      dark,
+                      _shortcutsTab(context, viewModel),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _securityActivitySection(BuildContext context, GymSettingsViewModel viewModel) {
-    final theme = Theme.of(context);
-    final lockedAccounts = viewModel.accountSecurityStatuses.where((entry) =>
-      entry.lockedUntil != null && entry.lockedUntil!.isAfter(DateTime.now())).toList();
+  Widget _settingsTab(BuildContext context, bool dark, Widget child) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: dark
+                      ? const Color(0xFF302B49).withValues(alpha: 0.78)
+                      : Colors.white.withValues(alpha: 0.64),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.72),
+                  ),
+                ),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _generalTab(
+    BuildContext context,
+    GymSettingsViewModel viewModel,
+    bool dark,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('SECURITY DASHBOARD', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+        Text(
+          'ACCOUNT SECURITY',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: dark ? Colors.white70 : AppTheme.mutedInk,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 10),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const CircleAvatar(child: Icon(Icons.lock_reset_rounded)),
+          title: const Text('Change my password'),
+          subtitle: const Text(
+            'Verify your current password before updating it.',
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const PasswordChangeView()),
+          ),
+        ),
+        if (viewModel.canManageSettings) ...[
+          const Divider(height: 24),
+          Text(
+            'BUSINESS PROFILE',
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: dark ? Colors.white70 : AppTheme.mutedInk,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'These details are saved locally and can be used later on '
+            'receipts and reports.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 22),
+          _field(
+            controller: viewModel.gymNameController,
+            label: 'Gym name',
+            icon: Icons.fitness_center_rounded,
+            required: true,
+          ),
+          _field(
+            controller: viewModel.phoneController,
+            label: 'Phone number',
+            icon: Icons.phone_rounded,
+            keyboardType: TextInputType.phone,
+          ),
+          _field(
+            controller: viewModel.emailController,
+            label: 'Email address',
+            icon: Icons.email_rounded,
+            keyboardType: TextInputType.emailAddress,
+          ),
+          _field(
+            controller: viewModel.addressController,
+            label: 'Business address',
+            icon: Icons.location_on_rounded,
+            maxLines: 2,
+          ),
+          _field(
+            controller: viewModel.currencyController,
+            label: 'Currency code (e.g. PKR)',
+            icon: Icons.currency_exchange_rounded,
+            required: true,
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<int>(
+            initialValue: viewModel.sessionTimeoutMinutes,
+            decoration: const InputDecoration(
+              labelText: 'Automatic session lock',
+              prefixIcon: Icon(Icons.lock_clock_rounded),
+              helperText:
+                  'Lock after inactivity or when the app goes to background.',
+            ),
+            items: [
+              for (final minutes in GymSettingsViewModel.sessionTimeoutOptions)
+                DropdownMenuItem(
+                  value: minutes,
+                  child: Text('$minutes minute${minutes == 1 ? '' : 's'}'),
+                ),
+            ],
+            onChanged: viewModel.isBusy
+                ? null
+                : (value) {
+                    if (value != null) {
+                      viewModel.setSessionTimeout(value);
+                    }
+                  },
+          ),
+          const SizedBox(height: 8),
+          if (viewModel.feedbackMessage != null) ...[
+            Text(
+              viewModel.feedbackMessage!,
+              style: TextStyle(
+                color: viewModel.saved
+                    ? const Color(0xFF23845E)
+                    : Theme.of(context).colorScheme.error,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: viewModel.isBusy ? null : viewModel.save,
+              icon: viewModel.isBusy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.save_rounded),
+              label: const Text('Save gym settings'),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _shortcutsTab(BuildContext context, GymSettingsViewModel viewModel) {
+    final session = locator<AuthSessionService>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'DASHBOARD SHORTCUTS',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white70
+                : AppTheme.mutedInk,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Choose up to four shortcuts for the dashboard bottom bar. '
+          'These choices apply to everyone using this device.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 12),
+        for (final option in dashboardShortcutOptions)
+          Builder(
+            builder: (context) {
+              final selected = viewModel.selectedShortcutIds.contains(
+                option.id,
+              );
+              final available = option.isAvailableFor(session);
+              final availableSelectedCount = dashboardShortcutOptions
+                  .where(
+                    (item) =>
+                        item.isAvailableFor(session) &&
+                        viewModel.selectedShortcutIds.contains(item.id),
+                  )
+                  .length;
+              return CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: Icon(option.icon),
+                title: Text(option.label),
+                subtitle: available
+                    ? null
+                    : const Text('Not available for your account'),
+                value: selected,
+                onChanged:
+                    !available ||
+                        viewModel.isBusy ||
+                        (selected && availableSelectedCount <= 1) ||
+                        (!selected && viewModel.selectedShortcutIds.length >= 4)
+                    ? null
+                    : (value) {
+                        viewModel.toggleShortcut(option.id, value ?? false);
+                      },
+                controlAffinity: ListTileControlAffinity.trailing,
+              );
+            },
+          ),
+        if (viewModel.selectedShortcutIds.length >= 4)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              'You can select up to four shortcuts.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        if (viewModel.shortcutFeedbackMessage != null) ...[
+          Text(
+            viewModel.shortcutFeedbackMessage!,
+            style: TextStyle(
+              color: viewModel.shortcutsSaved
+                  ? const Color(0xFF23845E)
+                  : viewModel.shortcutFeedbackMessage!.contains('could not')
+                  ? Theme.of(context).colorScheme.error
+                  : AppTheme.mutedInk,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: viewModel.isBusy || viewModel.selectedShortcutIds.isEmpty
+                ? null
+                : viewModel.saveShortcuts,
+            icon: viewModel.isBusy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.save_rounded),
+            label: const Text('Save shortcuts'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _securityActivitySection(
+    BuildContext context,
+    GymSettingsViewModel viewModel,
+  ) {
+    final theme = Theme.of(context);
+    final lockedAccounts = viewModel.accountSecurityStatuses
+        .where(
+          (entry) =>
+              entry.lockedUntil != null &&
+              entry.lockedUntil!.isAfter(DateTime.now()),
+        )
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'SECURITY DASHBOARD',
+          style: theme.textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.2,
+          ),
+        ),
         const SizedBox(height: 6),
-        const Text('Review recent sign-ins, failed attempts, account lockouts and administrative security changes. Passwords are never recorded.'),
+        const Text(
+          'Review recent sign-ins, failed attempts, account lockouts and administrative security changes. Passwords are never recorded.',
+        ),
         const SizedBox(height: 14),
-        const Text('The selected retention period is saved with the main “Save gym settings” action. Cleanup is manual; older events are not deleted automatically.'),
+        const Text(
+          'The selected retention period is saved with the main “Save gym settings” action. Cleanup is manual; older events are not deleted automatically.',
+        ),
         const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
               child: DropdownButtonFormField<int>(
-                value: viewModel.securityLogRetentionDays,
+                initialValue: viewModel.securityLogRetentionDays,
                 decoration: const InputDecoration(
                   labelText: 'Audit log retention',
                   helperText: 'Choose how long security events are kept.',
                   prefixIcon: Icon(Icons.history_rounded),
                 ),
                 items: [
-                  for (final days in GymSettingsViewModel.securityLogRetentionOptions)
+                  for (final days
+                      in GymSettingsViewModel.securityLogRetentionOptions)
                     DropdownMenuItem(value: days, child: Text('$days days')),
                 ],
                 onChanged: viewModel.isBusy
                     ? null
                     : (value) {
-                        if (value != null) viewModel.setSecurityLogRetentionDays(value);
+                        if (value != null) {
+                          viewModel.setSecurityLogRetentionDays(value);
+                        }
                       },
               ),
             ),
@@ -365,43 +412,67 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
           runSpacing: 8,
           children: [
             OutlinedButton.icon(
-              onPressed: viewModel.isBusy ? null : () async {
-                if (await requirePasswordReauthentication(
-                  context,
-                  action: 'export the security audit log',
-                )) {
-                  await viewModel.exportSecurityLogs();
-                }
-              },
+              onPressed: viewModel.isBusy
+                  ? null
+                  : () async {
+                      if (await requirePasswordReauthentication(
+                        context,
+                        action: 'export the security audit log',
+                      )) {
+                        if (context.mounted) {
+                          await viewModel.exportSecurityLogs();
+                        }
+                      }
+                    },
               icon: const Icon(Icons.file_download_outlined),
               label: const Text('Export CSV'),
             ),
             OutlinedButton.icon(
-              onPressed: viewModel.isBusy ? null : () async {
-                if (!await requirePasswordReauthentication(
-                  context,
-                  action: 'delete security logs older than ${viewModel.securityLogRetentionDays} days',
-                )) return;
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (dialogContext) => AlertDialog(
-                    title: const Text('Clean up old security logs?'),
-                    content: Text('This permanently deletes audit events older than ${viewModel.securityLogRetentionDays} days. Export a copy first if you need an archive.'),
-                    actions: [
-                      TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-                      FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete old logs')),
-                    ],
-                  ),
-                );
-                if (confirmed == true) {
-                  final deleted = await viewModel.purgeSecurityLogs();
-                  if (context.mounted && deleted != null) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Deleted $deleted old security event(s).')),
-                    );
-                  }
-                }
-              },
+              onPressed: viewModel.isBusy
+                  ? null
+                  : () async {
+                      if (!await requirePasswordReauthentication(
+                        context,
+                        action:
+                            'delete security logs older than ${viewModel.securityLogRetentionDays} days',
+                      )) {
+                        return;
+                      }
+                      if (!context.mounted) return;
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (dialogContext) => AlertDialog(
+                          title: const Text('Clean up old security logs?'),
+                          content: Text(
+                            'This permanently deletes audit events older than ${viewModel.securityLogRetentionDays} days. Export a copy first if you need an archive.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () =>
+                                  Navigator.pop(dialogContext, false),
+                              child: const Text('Cancel'),
+                            ),
+                            FilledButton(
+                              onPressed: () =>
+                                  Navigator.pop(dialogContext, true),
+                              child: const Text('Delete old logs'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirmed == true) {
+                        final deleted = await viewModel.purgeSecurityLogs();
+                        if (context.mounted && deleted != null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Deleted $deleted old security event(s).',
+                              ),
+                            ),
+                          );
+                        }
+                      }
+                    },
               icon: const Icon(Icons.delete_sweep_outlined),
               label: const Text('Clean old logs'),
             ),
@@ -412,9 +483,24 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            _securityMetric(context, 'Events today', viewModel.securityEventsToday, Icons.today_rounded),
-            _securityMetric(context, 'Failed events', viewModel.failedSecurityEvents, Icons.warning_amber_rounded),
-            _securityMetric(context, 'Locked accounts', viewModel.lockedAccountCount, Icons.lock_clock_rounded),
+            _securityMetric(
+              context,
+              'Events today',
+              viewModel.securityEventsToday,
+              Icons.today_rounded,
+            ),
+            _securityMetric(
+              context,
+              'Failed events',
+              viewModel.failedSecurityEvents,
+              Icons.warning_amber_rounded,
+            ),
+            _securityMetric(
+              context,
+              'Locked accounts',
+              viewModel.lockedAccountCount,
+              Icons.lock_clock_rounded,
+            ),
           ],
         ),
         const SizedBox(height: 16),
@@ -422,14 +508,20 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
           children: [
             Expanded(
               child: DropdownButtonFormField<String>(
-                value: viewModel.securityEventFilter,
+                initialValue: viewModel.securityEventFilter,
                 decoration: const InputDecoration(labelText: 'Filter activity'),
                 items: const [
                   DropdownMenuItem(value: 'all', child: Text('All events')),
                   DropdownMenuItem(value: 'today', child: Text('Today')),
-                  DropdownMenuItem(value: 'failed', child: Text('Failed attempts')),
+                  DropdownMenuItem(
+                    value: 'failed',
+                    child: Text('Failed attempts'),
+                  ),
                   DropdownMenuItem(value: 'lockouts', child: Text('Lockouts')),
-                  DropdownMenuItem(value: 'account', child: Text('Account changes')),
+                  DropdownMenuItem(
+                    value: 'account',
+                    child: Text('Account changes'),
+                  ),
                 ],
                 onChanged: (value) {
                   if (value != null) viewModel.setSecurityEventFilter(value);
@@ -438,18 +530,28 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
             ),
             IconButton(
               tooltip: 'Refresh security dashboard',
-              onPressed: viewModel.isBusy ? null : () async {
-                await viewModel.loadSecurityActivity();
-                await viewModel.loadAccountSecurityStatuses();
-              },
+              onPressed: viewModel.isBusy
+                  ? null
+                  : () async {
+                      await viewModel.loadSecurityActivity();
+                      await viewModel.loadAccountSecurityStatuses();
+                    },
               icon: const Icon(Icons.refresh_rounded),
             ),
           ],
         ),
         if (viewModel.securityActivityError != null)
-          Text(viewModel.securityActivityError!, style: TextStyle(color: theme.colorScheme.error)),
+          Text(
+            viewModel.securityActivityError!,
+            style: TextStyle(color: theme.colorScheme.error),
+          ),
         const SizedBox(height: 12),
-        Text('ACCOUNT LOCKOUTS', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800)),
+        Text(
+          'ACCOUNT LOCKOUTS',
+          style: theme.textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         if (lockedAccounts.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 10),
@@ -459,23 +561,35 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
           for (final account in lockedAccounts)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.lock_clock_rounded, color: Colors.orange),
+              leading: const Icon(
+                Icons.lock_clock_rounded,
+                color: Colors.orange,
+              ),
               title: Text(account.displayName),
-              subtitle: Text('${account.username} • ${account.failedAttempts} failed attempts • until ${account.lockedUntil!.toLocal().toString().substring(0, 16)}'),
+              subtitle: Text(
+                '${account.username} • ${account.failedAttempts} failed attempts • until ${account.lockedUntil!.toLocal().toString().substring(0, 16)}',
+              ),
               trailing: TextButton(
-                onPressed: viewModel.isBusy ? null : () async {
-                  if (await requirePasswordReauthentication(
-                    context,
-                    action: 'unlock ${account.displayName}\'s account',
-                  )) {
-                    await viewModel.unlockAccount(account.accountId);
-                  }
-                },
+                onPressed: viewModel.isBusy
+                    ? null
+                    : () async {
+                        if (await requirePasswordReauthentication(
+                          context,
+                          action: 'unlock ${account.displayName}\'s account',
+                        )) {
+                          await viewModel.unlockAccount(account.accountId);
+                        }
+                      },
                 child: const Text('Unlock'),
               ),
             ),
         const Divider(height: 24),
-        Text('RECENT ACTIVITY', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800)),
+        Text(
+          'RECENT ACTIVITY',
+          style: theme.textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         if (viewModel.filteredSecurityActivity.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
@@ -489,25 +603,41 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                 event.eventType == 'login_succeeded'
                     ? Icons.verified_user_rounded
                     : event.eventType == 'account_locked'
-                        ? Icons.lock_clock_rounded
-                        : (event.eventType == 'login_failed' ||
-                           event.eventType == 'login_blocked' ||
-                           event.eventType == 'reauthentication_failed')
-                            ? Icons.warning_amber_rounded
-                            : Icons.security_rounded,
+                    ? Icons.lock_clock_rounded
+                    : (event.eventType == 'login_failed' ||
+                          event.eventType == 'login_blocked' ||
+                          event.eventType == 'reauthentication_failed')
+                    ? Icons.warning_amber_rounded
+                    : Icons.security_rounded,
               ),
-              title: Text('${event.eventType.replaceAll('_', ' ').toUpperCase()} • ${event.username}', maxLines: 2, overflow: TextOverflow.ellipsis),
-              subtitle: Text([if (event.details != null) event.details!, event.occurredAt.toLocal().toString().substring(0, 16)].join(' • ')),
+              title: Text(
+                '${event.eventType.replaceAll('_', ' ').toUpperCase()} • ${event.username}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                [
+                  if (event.details != null) event.details!,
+                  event.occurredAt.toLocal().toString().substring(0, 16),
+                ].join(' • '),
+              ),
             ),
       ],
     );
   }
 
-  Widget _securityMetric(BuildContext context, String label, int value, IconData icon) {
+  Widget _securityMetric(
+    BuildContext context,
+    String label,
+    int value,
+    IconData icon,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -515,7 +645,10 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
         children: [
           Icon(icon, size: 18),
           const SizedBox(width: 8),
-          Text('$label: $value', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(
+            '$label: $value',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
         ],
       ),
     );
@@ -584,11 +717,13 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                                   ),
                                   actions: [
                                     TextButton(
-                                      onPressed: () => Navigator.pop(dialogContext, false),
+                                      onPressed: () =>
+                                          Navigator.pop(dialogContext, false),
                                       child: const Text('Cancel'),
                                     ),
                                     FilledButton(
-                                      onPressed: () => Navigator.pop(dialogContext, true),
+                                      onPressed: () =>
+                                          Navigator.pop(dialogContext, true),
                                       child: const Text('End session'),
                                     ),
                                   ],
@@ -597,9 +732,12 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                               if (confirm == true && context.mounted) {
                                 if (await requirePasswordReauthentication(
                                   context,
-                                  action: 'end ${session.displayName}\'s active session',
+                                  action:
+                                      'end ${session.displayName}\'s active session',
                                 )) {
-                                  await viewModel.forceSignOut(session.accountId);
+                                  await viewModel.forceSignOut(
+                                    session.accountId,
+                                  );
                                 }
                               }
                             },
@@ -610,10 +748,7 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
     );
   }
 
-  Widget _backupSection(
-    BuildContext context,
-    GymSettingsViewModel viewModel,
-  ) {
+  Widget _backupSection(BuildContext context, GymSettingsViewModel viewModel) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -726,13 +861,15 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    tooltip: 'Share local database backup (device-bound if encrypted)',
+                    tooltip:
+                        'Share local database backup (device-bound if encrypted)',
                     onPressed: viewModel.isBusy
                         ? null
                         : () async {
                             if (await requirePasswordReauthentication(
                               context,
-                              action: 'share a device-encrypted database backup',
+                              action:
+                                  'share a device-encrypted database backup',
                             )) {
                               await viewModel.shareBackup(backup);
                             }
@@ -743,7 +880,11 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                     tooltip: 'Export password-protected backup',
                     onPressed: viewModel.isBusy
                         ? null
-                        : () => _promptEncryptedExport(context, viewModel, backup),
+                        : () => _promptEncryptedExport(
+                            context,
+                            viewModel,
+                            backup,
+                          ),
                     icon: const Icon(Icons.lock_outline_rounded),
                   ),
                 ],
@@ -753,8 +894,6 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
       ],
     );
   }
-
-
 
   Future<String?> _requestBackupPassword(
     BuildContext context, {
@@ -817,7 +956,10 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
     if (!await requirePasswordReauthentication(
       context,
       action: 'export an encrypted database backup',
-    )) return;
+    )) {
+      return;
+    }
+    if (!context.mounted) return;
     final password = await _requestBackupPassword(
       context,
       title: 'Encrypt backup',
@@ -835,7 +977,10 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
     if (!await requirePasswordReauthentication(
       context,
       action: 'restore an encrypted database backup',
-    )) return;
+    )) {
+      return;
+    }
+    if (!context.mounted) return;
     final password = await _requestBackupPassword(
       context,
       title: 'Restore encrypted backup',
@@ -853,7 +998,10 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
     if (!await requirePasswordReauthentication(
       context,
       action: 'restore the gym database',
-    )) return;
+    )) {
+      return;
+    }
+    if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -879,6 +1027,7 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
       await viewModel.selectAndStageRestore();
     }
   }
+
   Widget _field({
     required TextEditingController controller,
     required String label,
