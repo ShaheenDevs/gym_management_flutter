@@ -12,6 +12,8 @@ class StartupViewModel extends BaseViewModel {
   final AuthRepository _repository;
   final AuthSessionService _session;
 
+  bool get mustChangePassword => _session.currentUser?.mustChangePassword ?? false;
+
   bool ready = false;
   bool _redirected = false;
 
