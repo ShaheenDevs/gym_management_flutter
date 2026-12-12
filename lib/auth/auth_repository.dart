@@ -158,6 +158,7 @@ class AuthRepository {
             displayName: displayName.trim(),
             passwordHash: hash,
             passwordSalt: salt,
+            mustChangePassword: const Value(true),
             role: Value(role.name),
           ),
         );
@@ -278,6 +279,7 @@ class AuthRepository {
       username: account.username,
       displayName: account.displayName,
       role: RolePermissions.parse(account.role),
+      mustChangePassword: account.mustChangePassword,
     );
   }
 
@@ -386,6 +388,7 @@ class AuthRepository {
       username: account.username,
       displayName: account.displayName,
       role: RolePermissions.parse(account.role),
+      mustChangePassword: account.mustChangePassword,
     );
   }
 
@@ -446,6 +449,93 @@ class AuthRepository {
       details: 'Session ended by administrator ' + actor.username + '.',
     );
   }
+  Future<void> changeOwnPassword({
+    required AuthenticatedUser actor,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    if (newPassword.length < 8) {
+      throw ArgumentError('New password must contain at least 8 characters.');
+    }
+    final account = await (_database.select(_database.userAccounts)
+          ..where((row) => row.id.equals(actor.id)))
+        .getSingleOrNull();
+    if (account == null || !account.isActive) {
+      throw StateError('The signed-in account is no longer available.');
+    }
+    final candidate = await _derivePasswordHashInBackground(
+      currentPassword,
+      account.passwordSalt,
+    );
+    if (!_constantTimeEquals(candidate, account.passwordHash)) {
+      await _recordActivity(
+        accountId: actor.id,
+        username: actor.username,
+        eventType: 'password_change_failed',
+        details: 'Current password verification failed.',
+      );
+      throw StateError('Current password is incorrect.');
+    }
+    if (currentPassword == newPassword) {
+      throw ArgumentError('Choose a password different from the current one.');
+    }
+    final salt = _createSalt();
+    final hash = await _derivePasswordHashInBackground(newPassword, salt);
+    await (_database.update(_database.userAccounts)
+          ..where((row) => row.id.equals(actor.id)))
+        .write(UserAccountsCompanion(
+          passwordHash: Value(hash),
+          passwordSalt: Value(salt),
+          mustChangePassword: const Value(false),
+          updatedAt: Value(_clock()),
+        ));
+    await _recordActivity(
+      accountId: actor.id,
+      username: actor.username,
+      eventType: 'password_changed',
+      details: 'Password changed by account owner.',
+    );
+  }
+
+  Future<void> resetAccountPassword({
+    required AuthenticatedUser actor,
+    required int targetAccountId,
+    required String newPassword,
+  }) async {
+    if (actor.role != UserRole.admin) {
+      throw StateError('Only an administrator can reset account passwords.');
+    }
+    if (actor.id == targetAccountId) {
+      throw StateError('Use Change My Password to update your own password.');
+    }
+    if (newPassword.length < 8) {
+      throw ArgumentError('Temporary password must contain at least 8 characters.');
+    }
+    final target = await (_database.select(_database.userAccounts)
+          ..where((row) => row.id.equals(targetAccountId)))
+        .getSingleOrNull();
+    if (target == null) {
+      throw StateError('The selected account no longer exists.');
+    }
+    final salt = _createSalt();
+    final hash = await _derivePasswordHashInBackground(newPassword, salt);
+    await (_database.update(_database.userAccounts)
+          ..where((row) => row.id.equals(targetAccountId)))
+        .write(UserAccountsCompanion(
+          passwordHash: Value(hash),
+          passwordSalt: Value(salt),
+          mustChangePassword: const Value(true),
+          isSignedIn: const Value(false),
+          updatedAt: Value(_clock()),
+        ));
+    await _recordActivity(
+      accountId: target.id,
+      username: target.username,
+      eventType: 'admin_password_reset',
+      details: 'Password reset by administrator ${actor.username}; change required at next sign-in.',
+    );
+  }
+
   Future<void> logout() async {
     final signedIn = await (_database.select(_database.userAccounts)
           ..where((row) => row.isSignedIn.equals(true)))
