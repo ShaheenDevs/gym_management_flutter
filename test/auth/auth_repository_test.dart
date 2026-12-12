@@ -176,6 +176,67 @@ void main() {
     );
   });
 
+  test('administrator can review locked accounts and clear a lockout', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+    await repository.createAccount(
+      actor: admin,
+      username: 'trainer',
+      displayName: 'Trainer',
+      password: 'TrainerPass123',
+      role: UserRole.staff,
+    );
+    final trainer = (await repository.listAccounts())
+        .singleWhere((account) => account.username == 'trainer');
+    for (var attempt = 0; attempt < AuthRepository.maxFailedLoginAttempts; attempt++) {
+      expect(await repository.login(username: 'trainer', password: 'WrongPass123'), isNull);
+    }
+    final statuses = await repository.listAccountSecurityStatus(actor: admin);
+    final locked = statuses.singleWhere((entry) => entry.accountId == trainer.id);
+    expect(locked.failedAttempts, AuthRepository.maxFailedLoginAttempts);
+    expect(locked.lockedUntil, isNotNull);
+
+    await repository.unlockAccount(actor: admin, targetAccountId: trainer.id);
+    final cleared = (await repository.listAccountSecurityStatus(actor: admin))
+        .singleWhere((entry) => entry.accountId == trainer.id);
+    expect(cleared.failedAttempts, 0);
+    expect(cleared.lockedUntil, isNull);
+    expect(await repository.login(username: 'trainer', password: 'TrainerPass123'), isNotNull);
+    final events = await repository.listSecurityActivity(actor: admin);
+    expect(events.map((event) => event.eventType), contains('account_unlocked'));
+  });
+
+  test('only administrators can review or clear account lockouts', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+    await repository.createAccount(
+      actor: admin,
+      username: 'manager',
+      displayName: 'Manager',
+      password: 'ManagerPass123',
+      role: UserRole.manager,
+    );
+    final manager = await repository.login(username: 'manager', password: 'ManagerPass123');
+    await expectLater(
+      repository.listAccountSecurityStatus(actor: manager!),
+      throwsA(isA<StateError>()),
+    );
+    await expectLater(
+      repository.unlockAccount(actor: manager, targetAccountId: admin.id),
+      throwsA(isA<StateError>()),
+    );
+    await expectLater(
+      repository.unlockAccount(actor: admin, targetAccountId: admin.id),
+      throwsA(isA<StateError>()),
+    );
+  });
+
   test('locks an account after five failed passwords and unlocks after 15 minutes', () async {
     final admin = await repository.createInitialAdmin(
       username: 'owner',
