@@ -126,6 +126,24 @@ class DatabaseEncryptionService {
   }
 
   Future<void> _preparePendingRestore(File pendingRestore, String key) async {
+    final migrationBackup =
+        File('${pendingRestore.path}.plaintext-migration');
+    final migrationTemporary =
+        File('${pendingRestore.path}.encrypted.tmp');
+    if (!await pendingRestore.exists() && await migrationBackup.exists()) {
+      if (await migrationTemporary.exists() &&
+          _canOpenEncryptedDatabase(migrationTemporary.path, key)) {
+        await migrationTemporary.rename(pendingRestore.path);
+        await migrationBackup.delete();
+      } else {
+        await migrationBackup.rename(pendingRestore.path);
+      }
+    } else if (await pendingRestore.exists() &&
+        _canOpenEncryptedDatabase(pendingRestore.path, key)) {
+      if (await migrationBackup.exists()) await migrationBackup.delete();
+      if (await migrationTemporary.exists()) await migrationTemporary.delete();
+    }
+
     final marker = File('${pendingRestore.path}.ready');
     final manifestFile = File('${pendingRestore.path}.json');
     if (!await marker.exists() ||
