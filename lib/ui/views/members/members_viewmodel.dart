@@ -158,4 +158,19 @@ class MembersViewModel extends BaseViewModel {
     await _repository.archiveMember(id);
     await initialise();
   }
+
+  Future<void> activateMember(int id) async {
+    if (!canManage) throw StateError('Member management is not permitted.');
+    try {
+      final updatedCount = await _repository.activateMember(id);
+      if (updatedCount == 0) {
+        throw StateError('The selected member could not be found.');
+      }
+      statusFilter = MemberStatusFilter.active;
+      await initialise();
+    } catch (_) {
+      errorMessage = 'Member could not be activated. Please try again.';
+      notifyListeners();
+    }
+  }
 }

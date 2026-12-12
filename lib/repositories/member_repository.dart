@@ -23,6 +23,7 @@ abstract interface class MemberRepository {
   Future<int> addMember(MembersCompanion member);
   Future<bool> updateMember(Member member);
   Future<int> archiveMember(int id);
+  Future<int> activateMember(int id);
 }
 
 class LocalMemberRepository implements MemberRepository {
@@ -59,4 +60,6 @@ class LocalMemberRepository implements MemberRepository {
   Future<bool> updateMember(Member member) => _dao.updateMember(member);
   @override
   Future<int> archiveMember(int id) => _dao.archiveMember(id);
+  @override
+  Future<int> activateMember(int id) => _dao.activateMember(id);
 }

@@ -4,17 +4,22 @@ import 'package:gym_management_flutter/auth/auth_session_service.dart';
 import 'package:gym_management_flutter/auth/role_permissions.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:gym_management_flutter/repositories/business_repository.dart';
+import 'package:gym_management_flutter/repositories/dashboard_shortcut_repository.dart';
 import 'package:stacked/stacked.dart';
 
 class BusinessViewModel extends BaseViewModel {
   BusinessViewModel()
     : _database = locator<AppDatabase>(),
-      _session = locator<AuthSessionService>() {
+      _session = locator<AuthSessionService>(),
+      _shortcutPreferences = DashboardShortcutRepository(
+        locator<AppDatabase>(),
+      ) {
     _repository = BusinessRepository(_database);
   }
 
   final AppDatabase _database;
   final AuthSessionService _session;
+  final DashboardShortcutRepository _shortcutPreferences;
   late final BusinessRepository _repository;
 
   List<ExpenseCategory> categories = [];
@@ -27,10 +32,11 @@ class BusinessViewModel extends BaseViewModel {
   InventoryValuation? inventoryValuation;
   String? errorMessage;
   String? successMessage;
+  String? tabPreferenceErrorMessage;
+  bool showTabIcons = true;
   DateTime selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
 
-  String get monthLabel =>
-      _monthNames[selectedMonth.month - 1] + ' ${selectedMonth.year}';
+  String get monthLabel => '${_monthNames[selectedMonth.month - 1]} ${selectedMonth.year}';
   DateTime get defaultEntryDate {
     final now = DateTime.now();
     final lastDay = DateTime(
@@ -84,7 +90,14 @@ class BusinessViewModel extends BaseViewModel {
     }
     setBusy(true);
     errorMessage = null;
+    tabPreferenceErrorMessage = null;
     try {
+      try {
+        showTabIcons = await _shortcutPreferences.getTabIconsVisible();
+      } catch (_) {
+        tabPreferenceErrorMessage =
+            'Tab display preference could not be loaded.';
+      }
       final from = selectedMonth;
       final to = DateTime(selectedMonth.year, selectedMonth.month + 1);
       if (canManageFinance) {

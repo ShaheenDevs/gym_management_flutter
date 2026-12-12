@@ -90,19 +90,9 @@ class FinanceView extends StackedView<FinanceViewModel> {
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           subtitle: Text(
-                            'Subscription #' +
-                                s.id.toString() +
-                                ' • ' +
-                                s.status.toUpperCase() +
-                                '\n' +
-                                _date(s.startDate) +
-                                ' – ' +
-                                _date(s.endDate) +
-                                (s.renewedFromSubscriptionId == null
+                            'Subscription #${s.id} • ${s.status.toUpperCase()}\n${_date(s.startDate)} – ${_date(s.endDate)}${s.renewedFromSubscriptionId == null
                                     ? ''
-                                    : '\nRenewal of #' +
-                                          s.renewedFromSubscriptionId
-                                              .toString()),
+                                    : '\nRenewal of #${s.renewedFromSubscriptionId}'}',
                           ),
                           isThreeLine: true,
                           trailing: PopupMenuButton<String>(
@@ -122,8 +112,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        'Could not update subscription: ' +
-                                            error.toString(),
+                                        'Could not update subscription: $error',
                                       ),
                                     ),
                                   );
@@ -202,18 +191,13 @@ class FinanceView extends StackedView<FinanceViewModel> {
                               ),
                               const SizedBox(height: 5),
                               Text(
-                                vm.memberName(invoice.memberId) +
-                                    ' • ' +
-                                    invoice.status.toUpperCase(),
+                                '${vm.memberName(invoice.memberId)} • ${invoice.status.toUpperCase()}',
                               ),
                               Text(
-                                'Total: ' +
-                                    _money(total) +
-                                    '  |  Paid: ' +
-                                    _money(paid),
+                                'Total: ${_money(total)}  |  Paid: ${_money(paid)}',
                               ),
                               Text(
-                                'Balance: ' + _money(balance),
+                                'Balance: ${_money(balance)}',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w900,
                                   color: balance > 0
@@ -239,8 +223,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
                                             ).showSnackBar(
                                               SnackBar(
                                                 content: Text(
-                                                  'Could not prepare invoice: ' +
-                                                      error.toString(),
+                                                  'Could not prepare invoice: $error',
                                                 ),
                                               ),
                                             );
@@ -288,15 +271,11 @@ class FinanceView extends StackedView<FinanceViewModel> {
                             color: Color(0xFF3C9C77),
                           ),
                           title: Text(
-                            p.receiptNumber ?? 'Payment #' + p.id.toString(),
+                            p.receiptNumber ?? 'Payment #${p.id}',
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           subtitle: Text(
-                            vm.memberName(p.memberId) +
-                                ' • ' +
-                                p.paymentMethod +
-                                ' • ' +
-                                _date(p.paidAt),
+                            '${vm.memberName(p.memberId)} • ${p.paymentMethod} • ${_date(p.paidAt)}',
                           ),
                           trailing: PopupMenuButton<String>(
                             onSelected: (action) async {
@@ -310,8 +289,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(
-                                          'Could not prepare receipt: ' +
-                                              error.toString(),
+                                          'Could not prepare receipt: $error',
                                         ),
                                       ),
                                     );
@@ -335,8 +313,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(
-                                          'Could not start refund: ' +
-                                              error.toString(),
+                                          'Could not start refund: $error',
                                         ),
                                       ),
                                     );
@@ -385,10 +362,10 @@ class FinanceView extends StackedView<FinanceViewModel> {
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           subtitle: Text(
-                            refund.reason + ' • ' + _date(refund.processedAt),
+                            '${refund.reason} • ${_date(refund.processedAt)}',
                           ),
                           trailing: Text(
-                            '- ' + _money(refund.amountMinorUnits),
+                            '- ${_money(refund.amountMinorUnits)}',
                           ),
                         ),
                       );
@@ -442,7 +419,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
                           (p) => DropdownMenuItem(
                             value: p.id,
                             child: Text(
-                              p.name + ' • ' + _money(p.priceMinorUnits),
+                              '${p.name} • ${_money(p.priceMinorUnits)}',
                             ),
                           ),
                         )
@@ -518,7 +495,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Could not create subscription: ' + error.toString(),
+                'Could not create subscription: $error',
               ),
             ),
           );
@@ -549,7 +526,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Remaining refundable amount: ' + _money(refundable)),
+                Text('Remaining refundable amount: ${_money(refundable)}'),
                 TextFormField(
                   controller: amount,
                   keyboardType: const TextInputType.numberWithOptions(
@@ -606,7 +583,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Could not record refund: ' + error.toString()),
+              content: Text('Could not record refund: $error'),
             ),
           );
         }
@@ -711,7 +688,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
         if (context.mounted)
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Could not record payment: ' + error.toString()),
+              content: Text('Could not record payment: $error'),
             ),
           );
       }
@@ -910,7 +887,7 @@ class _CollectionReportState extends State<_CollectionReport> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  _date(_range.start) + ' – ' + _date(_range.end),
+                  '${_date(_range.start)} – ${_date(_range.end)}',
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 TextButton.icon(
@@ -957,10 +934,6 @@ class _CollectionReportState extends State<_CollectionReport> {
   }
 }
 
-String _money(int minor) => 'PKR ' + (minor / 100).toStringAsFixed(2);
+String _money(int minor) => 'PKR ${(minor / 100).toStringAsFixed(2)}';
 String _date(DateTime value) =>
-    value.day.toString().padLeft(2, '0') +
-    '/' +
-    value.month.toString().padLeft(2, '0') +
-    '/' +
-    value.year.toString();
+    '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';

@@ -70,4 +70,12 @@ class MemberDao extends DatabaseAccessor<AppDatabase> with _$MemberDaoMixin {
           updatedAt: Value(DateTime.now()),
         ),
       );
+
+  Future<int> activateMember(int id) =>
+      (update(members)..where((t) => t.id.equals(id))).write(
+        MembersCompanion(
+          status: const Value('active'),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
 }

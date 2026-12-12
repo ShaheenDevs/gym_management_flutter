@@ -208,17 +208,52 @@ class MembersView extends StackedView<MembersViewModel> {
                                     if (confirmed == true) {
                                       await viewModel.archiveMember(member.id);
                                     }
+                                  } else if (value == 'activate') {
+                                    final confirmed = await showDialog<bool>(
+                                      context: context,
+                                      builder: (dialogContext) => AlertDialog(
+                                        title: const Text('Activate member?'),
+                                        content: Text(
+                                          'Move ${member.fullName} back to the active members list?',
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(
+                                              dialogContext,
+                                              false,
+                                            ),
+                                            child: const Text('Cancel'),
+                                          ),
+                                          FilledButton(
+                                            onPressed: () => Navigator.pop(
+                                              dialogContext,
+                                              true,
+                                            ),
+                                            child: const Text('Activate'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                    if (confirmed == true && context.mounted) {
+                                      await viewModel.activateMember(member.id);
+                                    }
                                   }
                                 },
-                                itemBuilder: (_) => const [
-                                  PopupMenuItem(
+                                itemBuilder: (_) => [
+                                  const PopupMenuItem(
                                     value: 'edit',
                                     child: Text('Edit member'),
                                   ),
-                                  PopupMenuItem(
-                                    value: 'archive',
-                                    child: Text('Archive member'),
-                                  ),
+                                  if (member.status == 'active')
+                                    const PopupMenuItem(
+                                      value: 'archive',
+                                      child: Text('Archive member'),
+                                    )
+                                  else
+                                    const PopupMenuItem(
+                                      value: 'activate',
+                                      child: Text('Activate member'),
+                                    ),
                                 ],
                               ),
                             ),

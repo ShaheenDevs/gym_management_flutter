@@ -62,6 +62,12 @@ void main() {
     expect(await dao.archiveMember(id), 1);
     final archived = await dao.getMemberById(id);
     expect(archived?.status, 'archived');
+
+    expect(await dao.activateMember(id), 1);
+    final activated = await dao.getMemberById(id);
+    expect(activated?.status, 'active');
+    expect(await dao.searchMembers('', status: 'archived'), isEmpty);
+    expect((await dao.searchMembers('', status: 'active')).single.id, id);
   });
 
   test('persists optional gender and date of birth profile fields', () async {

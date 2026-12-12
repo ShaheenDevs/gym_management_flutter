@@ -21,15 +21,27 @@ class BusinessView extends StackedView<BusinessViewModel> {
   @override
   Widget builder(BuildContext context, BusinessViewModel vm, Widget? child) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final cardTheme = Theme.of(context).cardTheme.copyWith(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(
+          color: Colors.white.withValues(alpha: dark ? 0.12 : 0.72),
+        ),
+      ),
+    );
     return DefaultTabController(
       length: 4,
       child: Scaffold(
         extendBodyBehindAppBar: true,
         appBar: AppBar(
           title: const Text('Business & Inventory'),
-          bottom: const PreferenceTabBar(
+          toolbarHeight: kToolbarHeight,
+          bottom: PreferenceTabBar(
+            showIcons: vm.showTabIcons,
             isScrollable: true,
-            tabs: [
+            tabs: const [
               PreferenceTab(
                 label: 'Expenses',
                 icon: Icons.receipt_long_rounded,
@@ -69,6 +81,16 @@ class BusinessView extends StackedView<BusinessViewModel> {
                               style: const TextStyle(color: Colors.red),
                             ),
                           ),
+                        if (vm.tabPreferenceErrorMessage != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                            child: Text(
+                              vm.tabPreferenceErrorMessage!,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ),
                         if (vm.successMessage != null)
                           Padding(
                             padding: const EdgeInsets.symmetric(
@@ -82,16 +104,22 @@ class BusinessView extends StackedView<BusinessViewModel> {
                               ),
                             ),
                           ),
-                        _MonthSelector(vm: vm),
-                        if (vm.summary != null) _SummaryStrip(vm: vm),
+                        _BusinessOverviewPanel(vm: vm, isDark: dark),
+                        if (vm.summary != null)
+                          _SummaryStrip(vm: vm, isDark: dark),
                         Expanded(
-                          child: TabBarView(
-                            children: [
-                              _expensesTab(context, vm),
-                              _incomeTab(context, vm),
-                              _inventoryTab(context, vm),
-                              _reportsTab(context, vm),
-                            ],
+                          child: Theme(
+                            data: Theme.of(
+                              context,
+                            ).copyWith(cardTheme: cardTheme),
+                            child: TabBarView(
+                              children: [
+                                _expensesTab(context, vm),
+                                _incomeTab(context, vm),
+                                _inventoryTab(context, vm),
+                                _reportsTab(context, vm),
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -1207,74 +1235,177 @@ class BusinessView extends StackedView<BusinessViewModel> {
   void onViewModelReady(BusinessViewModel viewModel) => viewModel.initialise();
 }
 
-class _MonthSelector extends StatelessWidget {
-  const _MonthSelector({required this.vm});
+class _BusinessOverviewPanel extends StatelessWidget {
+  const _BusinessOverviewPanel({required this.vm, required this.isDark});
+
   final BusinessViewModel vm;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Previous month',
-            onPressed: vm.isBusy ? null : () => vm.changeMonth(-1),
-            icon: const Icon(Icons.chevron_left_rounded),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isDark
+              ? const Color(0xFF302B49).withValues(alpha: 0.82)
+              : Colors.white.withValues(alpha: 0.72),
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: isDark ? 0.14 : 0.8),
           ),
-          Expanded(
-            child: Center(
-              child: Text(
-                vm.monthLabel,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w900,
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.ink.withValues(alpha: isDark ? 0.12 : 0.07),
+              blurRadius: 22,
+              offset: const Offset(0, 9),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: const LinearGradient(
+                      colors: [AppTheme.blue, AppTheme.lavender],
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.insights_rounded,
+                    color: Colors.white,
+                  ),
                 ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'BUSINESS OVERVIEW',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: isDark ? Colors.white60 : AppTheme.mutedInk,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.1,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Your business at a glance',
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: isDark ? Colors.white : AppTheme.ink,
+                              fontWeight: FontWeight.w900,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.07)
+                    : AppTheme.blue.withValues(alpha: 0.09),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(
+                children: [
+                  IconButton.filledTonal(
+                    tooltip: 'Previous month',
+                    onPressed: vm.isBusy ? null : () => vm.changeMonth(-1),
+                    icon: const Icon(Icons.chevron_left_rounded),
+                  ),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text(
+                          'REPORTING PERIOD',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: isDark
+                                    ? Colors.white60
+                                    : AppTheme.mutedInk,
+                                letterSpacing: 0.8,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          vm.monthLabel,
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(
+                                color: isDark ? Colors.white : AppTheme.ink,
+                                fontWeight: FontWeight.w900,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton.filledTonal(
+                    tooltip: 'Next month',
+                    onPressed: vm.isBusy || !vm.canAdvanceMonth
+                        ? null
+                        : () => vm.changeMonth(1),
+                    icon: const Icon(Icons.chevron_right_rounded),
+                  ),
+                ],
               ),
             ),
-          ),
-          IconButton(
-            tooltip: 'Next month',
-            onPressed: vm.isBusy || !vm.canAdvanceMonth
-                ? null
-                : () => vm.changeMonth(1),
-            icon: const Icon(Icons.chevron_right_rounded),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
 class _SummaryStrip extends StatelessWidget {
-  const _SummaryStrip({required this.vm});
+  const _SummaryStrip({required this.vm, required this.isDark});
+
   final BusinessViewModel vm;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
     final summary = vm.summary!;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
+    return SizedBox(
+      height: 108,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+        scrollDirection: Axis.horizontal,
         children: [
           _SummaryCard(
-            label: 'Income this month',
+            label: 'Income',
             value: _money(summary.incomeMinorUnits),
             color: const Color(0xFF5FAE8C),
+            icon: Icons.trending_up_rounded,
+            isDark: isDark,
           ),
+          const SizedBox(width: 10),
           _SummaryCard(
-            label: 'Expenses this month',
+            label: 'Expenses',
             value: _money(summary.expenseMinorUnits),
             color: const Color(0xFFD77D9D),
+            icon: Icons.trending_down_rounded,
+            isDark: isDark,
           ),
+          const SizedBox(width: 10),
           _SummaryCard(
             label: 'Net operating',
             value: _money(summary.netMinorUnits),
             color: summary.netMinorUnits >= 0
                 ? const Color(0xFF648FD4)
                 : const Color(0xFFBE754F),
+            icon: Icons.account_balance_wallet_rounded,
+            isDark: isDark,
           ),
         ],
       ),
@@ -1287,36 +1418,76 @@ class _SummaryCard extends StatelessWidget {
     required this.label,
     required this.value,
     required this.color,
+    required this.icon,
+    required this.isDark,
   });
+
   final String label;
   final String value;
   final Color color;
+  final IconData icon;
+  final bool isDark;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 190,
-    child: Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: const TextStyle(fontSize: 11, color: AppTheme.mutedInk),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w900,
-                color: color,
-              ),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => Container(
+    width: 208,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    decoration: BoxDecoration(
+      color: isDark
+          ? const Color(0xFF302B49).withValues(alpha: 0.84)
+          : Colors.white.withValues(alpha: 0.78),
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(
+        color: Colors.white.withValues(alpha: isDark ? 0.12 : 0.8),
       ),
+      boxShadow: [
+        BoxShadow(
+          color: AppTheme.ink.withValues(alpha: isDark ? 0.09 : 0.04),
+          blurRadius: 14,
+          offset: const Offset(0, 5),
+        ),
+      ],
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.18),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(icon, color: color, size: 21),
+        ),
+        const SizedBox(width: 11),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: isDark ? Colors.white60 : AppTheme.mutedInk,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }

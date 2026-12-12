@@ -17,6 +17,18 @@ class DashboardViewModel extends BaseViewModel {
   String? shortcutErrorMessage;
   List<String> shortcutIds = DashboardShortcutRepository.defaultShortcutIds;
 
+  Future<List<Member>> getMembers({bool activeOnly = false}) =>
+      _repository.getMembers(activeOnly: activeOnly);
+
+  Future<List<DashboardActiveSubscription>> getActiveSubscriptions() =>
+      _repository.getActiveSubscriptions();
+
+  Future<List<DashboardAttendanceEntry>> getTodayAttendance() =>
+      _repository.getTodayAttendance();
+
+  Future<List<DashboardCollectionEntry>> getTodayCollections() =>
+      _repository.getTodayCollections();
+
   Future<void> initialise() async {
     setBusy(true);
     errorMessage = null;

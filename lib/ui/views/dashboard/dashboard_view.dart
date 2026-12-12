@@ -4,6 +4,7 @@ import 'package:gym_management_flutter/auth/auth_session_service.dart';
 import 'package:gym_management_flutter/auth/auth_repository.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:gym_management_flutter/auth/role_permissions.dart';
+import 'package:gym_management_flutter/repositories/dashboard_repository.dart';
 import 'package:stacked/stacked.dart';
 
 import '../../common/app_theme.dart';
@@ -104,6 +105,40 @@ class DashboardView extends StackedView<DashboardViewModel> {
                               icon: Icons.groups_rounded,
                               accent: AppTheme.lavender,
                               isDark: isDark,
+                              onTap: session.can(AppPermission.manageMembers)
+                                  ? () => _showDetailsSheet<Member>(
+                                      context,
+                                      title: 'Total members',
+                                      subtitle: 'All registered gym members',
+                                      icon: Icons.groups_rounded,
+                                      accent: AppTheme.lavender,
+                                      records: viewModel.getMembers(),
+                                      emptyMessage: 'No members found.',
+                                      itemBuilder: (context, member) => ListTile(
+                                        leading: _memberAvatar(
+                                          member.fullName,
+                                          AppTheme.lavender,
+                                        ),
+                                        title: Text(
+                                          member.fullName,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        subtitle: Text(
+                                          '${member.memberCode} • ${member.phone}',
+                                        ),
+                                        trailing: Text(
+                                          member.status,
+                                          style: TextStyle(
+                                            color: member.status == 'active'
+                                                ? const Color(0xFF79C8A8)
+                                                : AppTheme.mutedInk,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : null,
                             ),
                             _MetricCard(
                               title: 'Active members',
@@ -111,6 +146,38 @@ class DashboardView extends StackedView<DashboardViewModel> {
                               icon: Icons.verified_user_rounded,
                               accent: AppTheme.blue,
                               isDark: isDark,
+                              onTap: session.can(AppPermission.manageMembers)
+                                  ? () => _showDetailsSheet<Member>(
+                                      context,
+                                      title: 'Active members',
+                                      subtitle: 'Members with active status',
+                                      icon: Icons.verified_user_rounded,
+                                      accent: AppTheme.blue,
+                                      records: viewModel.getMembers(
+                                        activeOnly: true,
+                                      ),
+                                      emptyMessage: 'No active members found.',
+                                      itemBuilder: (context, member) => ListTile(
+                                        leading: _memberAvatar(
+                                          member.fullName,
+                                          AppTheme.blue,
+                                        ),
+                                        title: Text(
+                                          member.fullName,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        subtitle: Text(
+                                          '${member.memberCode} • ${member.phone}',
+                                        ),
+                                        trailing: const Icon(
+                                          Icons.verified_rounded,
+                                          color: Color(0xFF79C8A8),
+                                        ),
+                                      ),
+                                    )
+                                  : null,
                             ),
                             _MetricCard(
                               title: 'Active subscriptions',
@@ -118,6 +185,42 @@ class DashboardView extends StackedView<DashboardViewModel> {
                               icon: Icons.card_membership_rounded,
                               accent: AppTheme.pink,
                               isDark: isDark,
+                              onTap: session.can(AppPermission.manageMembers)
+                                  ? () => _showDetailsSheet<DashboardActiveSubscription>(
+                                      context,
+                                      title: 'Active subscriptions',
+                                      subtitle:
+                                          'Members with a current membership',
+                                      icon: Icons.card_membership_rounded,
+                                      accent: AppTheme.pink,
+                                      records: viewModel
+                                          .getActiveSubscriptions(),
+                                      emptyMessage:
+                                          'There are no active subscriptions today.',
+                                      itemBuilder: (context, entry) => ListTile(
+                                        leading: _memberAvatar(
+                                          entry.member.fullName,
+                                          AppTheme.pink,
+                                        ),
+                                        title: Text(
+                                          entry.member.fullName,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        subtitle: Text(
+                                          '${entry.member.memberCode} • ${entry.member.phone}\n'
+                                          '${entry.plan.name} • '
+                                          'Valid through ${_formatDate(entry.subscription.endDate)}',
+                                        ),
+                                        isThreeLine: true,
+                                        trailing: const Icon(
+                                          Icons.check_circle_rounded,
+                                          color: Color(0xFF79C8A8),
+                                        ),
+                                      ),
+                                    )
+                                  : null,
                             ),
                             _MetricCard(
                               title: "Today's check-ins",
@@ -125,6 +228,39 @@ class DashboardView extends StackedView<DashboardViewModel> {
                               icon: Icons.how_to_reg_rounded,
                               accent: const Color(0xFF79C8A8),
                               isDark: isDark,
+                              onTap: session.can(AppPermission.markAttendance)
+                                  ? () => _showDetailsSheet<DashboardAttendanceEntry>(
+                                      context,
+                                      title: "Today's check-ins",
+                                      subtitle: 'Attendance records for today',
+                                      icon: Icons.how_to_reg_rounded,
+                                      accent: const Color(0xFF79C8A8),
+                                      records: viewModel.getTodayAttendance(),
+                                      emptyMessage:
+                                          'No check-ins recorded today.',
+                                      itemBuilder: (context, entry) => ListTile(
+                                        leading: _memberAvatar(
+                                          entry.member.fullName,
+                                          const Color(0xFF79C8A8),
+                                        ),
+                                        title: Text(
+                                          entry.member.fullName,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        subtitle: Text(
+                                          '${entry.member.memberCode} • '
+                                          'In ${TimeOfDay.fromDateTime(entry.attendance.checkInAt).format(context)}'
+                                          '${entry.attendance.checkOutAt == null ? ' • Currently inside' : ' • Out ${TimeOfDay.fromDateTime(entry.attendance.checkOutAt!).format(context)}'}',
+                                        ),
+                                        trailing: const Icon(
+                                          Icons.login_rounded,
+                                          color: Color(0xFF79C8A8),
+                                        ),
+                                      ),
+                                    )
+                                  : null,
                             ),
                             _MetricCard(
                               title: "Today's collections",
@@ -134,6 +270,45 @@ class DashboardView extends StackedView<DashboardViewModel> {
                               icon: Icons.account_balance_wallet_rounded,
                               accent: const Color(0xFFF0B66D),
                               isDark: isDark,
+                              onTap: session.can(AppPermission.managePayments)
+                                  ? () => _showDetailsSheet<DashboardCollectionEntry>(
+                                      context,
+                                      title: "Today's collections",
+                                      subtitle:
+                                          'Completed payments received today',
+                                      icon:
+                                          Icons.account_balance_wallet_rounded,
+                                      accent: const Color(0xFFF0B66D),
+                                      records: viewModel.getTodayCollections(),
+                                      emptyMessage:
+                                          'No completed payments recorded today.',
+                                      itemBuilder: (context, entry) => ListTile(
+                                        leading: _memberAvatar(
+                                          entry.member.fullName,
+                                          const Color(0xFFF0B66D),
+                                        ),
+                                        title: Text(
+                                          entry.member.fullName,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        subtitle: Text(
+                                          '${entry.payment.receiptNumber ?? 'Payment #${entry.payment.id}'} • '
+                                          '${entry.payment.paymentMethod} • '
+                                          '${_formatDate(entry.payment.paidAt)}',
+                                        ),
+                                        trailing: Text(
+                                          _formatCurrency(
+                                            entry.payment.amountMinorUnits,
+                                          ),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : null,
                             ),
                           ],
                         );
@@ -271,6 +446,154 @@ class DashboardView extends StackedView<DashboardViewModel> {
     );
   }
 
+  Future<void> _showDetailsSheet<T>(
+    BuildContext context, {
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color accent,
+    required Future<List<T>> records,
+    required String emptyMessage,
+    required Widget Function(BuildContext context, T record) itemBuilder,
+  }) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.72,
+        minChildSize: 0.42,
+        maxChildSize: 0.92,
+        builder: (context, scrollController) {
+          final dark = Theme.of(context).brightness == Brightness.dark;
+          return Container(
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF211D35) : const Color(0xFFF8F6FF),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          child: Icon(icon, color: accent),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(fontWeight: FontWeight.w900),
+                              ),
+                              Text(
+                                subtitle,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Close',
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: FutureBuilder<List<T>>(
+                      future: records,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
+                        }
+                        if (snapshot.hasError) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Text(
+                                'Details could not be loaded. Please try again.',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          );
+                        }
+                        final entries = snapshot.data ?? <T>[];
+                        if (entries.isEmpty) {
+                          return Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                emptyMessage,
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          );
+                        }
+                        return ListView.separated(
+                          controller: scrollController,
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                          itemCount: entries.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            return Card(
+                              elevation: 0,
+                              color: dark
+                                  ? const Color(
+                                      0xFF302B49,
+                                    ).withValues(alpha: 0.82)
+                                  : Colors.white.withValues(alpha: 0.84),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                                side: BorderSide(
+                                  color: Colors.white.withValues(
+                                    alpha: dark ? 0.12 : 0.8,
+                                  ),
+                                ),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                child: itemBuilder(context, entries[index]),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   DashboardViewModel viewModelBuilder(BuildContext context) =>
       DashboardViewModel();
@@ -286,6 +609,17 @@ String _formatCurrency(int minorUnits) {
   final amount = minorUnits / 100;
   return 'PKR ${amount.toStringAsFixed(2)}';
 }
+
+String _formatDate(DateTime value) =>
+    '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
+
+Widget _memberAvatar(String name, Color accent) => CircleAvatar(
+  backgroundColor: accent.withValues(alpha: 0.2),
+  child: Text(
+    name.isEmpty ? '?' : name[0].toUpperCase(),
+    style: const TextStyle(fontWeight: FontWeight.w800),
+  ),
+);
 
 class _DashboardBackdrop extends StatelessWidget {
   const _DashboardBackdrop();
@@ -377,6 +711,7 @@ class _MetricCard extends StatelessWidget {
     required this.icon,
     required this.accent,
     required this.isDark,
+    this.onTap,
   });
 
   final String title;
@@ -384,10 +719,11 @@ class _MetricCard extends StatelessWidget {
   final IconData icon;
   final Color accent;
   final bool isDark;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return _GlassSurface(
+    final card = _GlassSurface(
       isDark: isDark,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       child: Row(
@@ -430,7 +766,22 @@ class _MetricCard extends StatelessWidget {
               ],
             ),
           ),
+          if (onTap != null)
+            Icon(
+              Icons.chevron_right_rounded,
+              color: isDark ? Colors.white54 : AppTheme.mutedInk,
+            ),
         ],
+      ),
+    );
+    if (onTap == null) return card;
+    return Semantics(
+      button: true,
+      label: '$title, $value. Tap to view details.',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(26),
+        child: card,
       ),
     );
   }
