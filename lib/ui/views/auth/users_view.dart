@@ -304,10 +304,20 @@ class UsersView extends StackedView<UsersViewModel> {
                                       : 'Activate account',
                                   onPressed: viewModel.isBusy
                                       ? null
-                                      : () => viewModel.setAccountActive(
-                                          account.id,
-                                          !account.isActive,
-                                        ),
+                                      : () async {
+                                          final action = account.isActive
+                                              ? 'deactivate ${account.displayName}\'s account'
+                                              : 'activate ${account.displayName}\'s account';
+                                          if (await requirePasswordReauthentication(
+                                            context,
+                                            action: action,
+                                          )) {
+                                            await viewModel.setAccountActive(
+                                              account.id,
+                                              !account.isActive,
+                                            );
+                                          }
+                                        },
                                   icon: Icon(
                                     account.isActive
                                         ? Icons.person_off_outlined
