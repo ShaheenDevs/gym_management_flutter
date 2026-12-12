@@ -374,6 +374,21 @@ class AuthRepository {
     );
   }
 
+  Future<void> lockSession({required AuthenticatedUser actor}) async {
+    await (_database.update(_database.userAccounts)
+          ..where((row) => row.id.equals(actor.id) & row.isSignedIn.equals(true)))
+        .write(UserAccountsCompanion(
+          isSignedIn: const Value(false),
+          updatedAt: Value(_clock()),
+        ));
+    await _recordActivity(
+      accountId: actor.id,
+      username: actor.username,
+      eventType: 'session_locked',
+      details: 'Session locked after inactivity or app backgrounding.',
+    );
+  }
+
   Future<void> logout() async {
     final signedIn = await (_database.select(_database.userAccounts)
           ..where((row) => row.isSignedIn.equals(true)))
