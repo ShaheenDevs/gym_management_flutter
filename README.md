@@ -737,7 +737,7 @@ Financial amounts are stored as integer minor currency units rather than floatin
 
 
 ### Native database encryption at rest (2026-12-12)
-- Native Android, iOS and desktop builds now use SQLite3MultipleCiphers through Drift's native SQLite executor; the database is encrypted with a random 256-bit key.
+- Native Android, iOS and desktop builds now use SQLite3MultipleCiphers through Drift's native SQLite executor with the SQLCipher v4-compatible AES-256-CBC/HMAC cipher and a random 256-bit raw key.
 - The key is stored through `flutter_secure_storage` using the platform secure-storage facility and is not stored in SQLite or ordinary app preferences.
 - On first launch after this update, an existing plaintext database is checkpointed, copied, encrypted, reopened and integrity-checked before it replaces the original. If the encrypted copy cannot be verified, the original database is retained.
 - If secure key storage is missing or the saved key cannot unlock the database, startup fails closed rather than silently creating a new database over existing data.
