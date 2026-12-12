@@ -334,6 +334,78 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
         const SizedBox(height: 6),
         const Text('Review recent sign-ins, failed attempts, account lockouts and administrative security changes. Passwords are never recorded.'),
         const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<int>(
+                value: viewModel.securityLogRetentionDays,
+                decoration: const InputDecoration(
+                  labelText: 'Audit log retention',
+                  helperText: 'Choose how long security events are kept.',
+                  prefixIcon: Icon(Icons.history_rounded),
+                ),
+                items: [
+                  for (final days in GymSettingsViewModel.securityLogRetentionOptions)
+                    DropdownMenuItem(value: days, child: Text('$days days')),
+                ],
+                onChanged: viewModel.isBusy
+                    ? null
+                    : (value) {
+                        if (value != null) viewModel.setSecurityLogRetentionDays(value);
+                      },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: viewModel.isBusy ? null : () async {
+                if (await requirePasswordReauthentication(
+                  context,
+                  action: 'export the security audit log',
+                )) {
+                  await viewModel.exportSecurityLogs();
+                }
+              },
+              icon: const Icon(Icons.file_download_outlined),
+              label: const Text('Export CSV'),
+            ),
+            OutlinedButton.icon(
+              onPressed: viewModel.isBusy ? null : () async {
+                if (!await requirePasswordReauthentication(
+                  context,
+                  action: 'delete security logs older than ${viewModel.securityLogRetentionDays} days',
+                )) return;
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: const Text('Clean up old security logs?'),
+                    content: Text('This permanently deletes audit events older than ${viewModel.securityLogRetentionDays} days. Export a copy first if you need an archive.'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+                      FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete old logs')),
+                    ],
+                  ),
+                );
+                if (confirmed == true) {
+                  final deleted = await viewModel.purgeSecurityLogs();
+                  if (context.mounted && deleted != null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Deleted $deleted old security event(s).')),
+                    );
+                  }
+                }
+              },
+              icon: const Icon(Icons.delete_sweep_outlined),
+              label: const Text('Clean old logs'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
         Wrap(
           spacing: 8,
           runSpacing: 8,
