@@ -721,3 +721,6 @@ Financial amounts are stored as integer minor currency units rather than floatin
 - Administrators can reset another staff/manager account password; the target is signed out and must replace the temporary password at the next sign-in.
 - Failed password verification, user password changes, and administrator resets are recorded in the local Security Activity log.
 - Existing accounts retain their current password and are not forced to reset after the schema migration.
+
+- Schema v17 adds the `must_change_password` flag; legacy accounts default to false, while newly created and admin-reset accounts must change their password at next sign-in.
+- Sensitive account changes, session revocation, and database export/restore require current-password re-verification; success and failure are audited locally.
