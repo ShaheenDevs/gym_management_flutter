@@ -9,20 +9,43 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-LazyDatabase openDatabaseConnection() {
+LazyDatabase openDatabaseConnection({String? encryptionKey}) {
   return LazyDatabase(() async {
     final directory = await getApplicationDocumentsDirectory();
     final file = File(p.join(directory.path, 'gym_management.sqlite'));
 
-    return NativeDatabase.createInBackground(file);
+    return NativeDatabase.createInBackground(
+      file,
+      setup: encryptionKey == null
+          ? null
+          : (rawDb) {
+              if (rawDb.select('PRAGMA cipher').isEmpty) {
+                throw UnsupportedError(
+                  'Encrypted SQLite support is unavailable in this build.',
+                );
+              }
+              rawDb.execute("PRAGMA key = \"x'$encryptionKey'\"");
+              // Force page decryption now so a missing/wrong key fails before
+              // Drift starts migrations or issues application queries.
+              rawDb.select('SELECT count(*) FROM sqlite_master');
+            },
+    );
   });
 }
 
  
-bool validateDatabaseBackup(String path, int expectedSchemaVersion) {
+bool validateDatabaseBackup(
+  String path,
+  int expectedSchemaVersion, {
+  String? encryptionKey,
+}) {
   try {
     final database = sqlite3.open(path, mode: OpenMode.readOnly);
     try {
+      if (encryptionKey != null) {
+        database.execute("PRAGMA key = \"x'$encryptionKey'\"");
+        database.select('SELECT count(*) FROM sqlite_master');
+      }
       final integrity = database.select('PRAGMA integrity_check');
       final version = database.select('PRAGMA user_version');
       return integrity.isNotEmpty &&
@@ -40,11 +63,13 @@ bool validateDatabaseBackup(String path, int expectedSchemaVersion) {
 
 Future<bool> applyPendingDatabaseRestore({
   required int currentSchemaVersion,
+  String? encryptionKey,
 }) async {
   final directory = await getApplicationDocumentsDirectory();
   return applyPendingDatabaseRestoreInDirectory(
     directory: directory,
     currentSchemaVersion: currentSchemaVersion,
+    encryptionKey: encryptionKey,
   );
 }
 
@@ -53,6 +78,7 @@ Future<bool> applyPendingDatabaseRestore({
 Future<bool> applyPendingDatabaseRestoreInDirectory({
   required Directory directory,
   required int currentSchemaVersion,
+  String? encryptionKey,
 }) async {
   final databaseFile = File(p.join(directory.path, 'gym_management.sqlite'));
   final pendingFile = File(p.join(directory.path, 'pending_restore.sqlite'));
@@ -86,7 +112,7 @@ Future<bool> applyPendingDatabaseRestoreInDirectory({
     }
     final installedHash = await sha256.bind(databaseFile.openRead()).first;
     if (installedHash.toString() != expectedHash ||
-        !validateDatabaseBackup(databaseFile.path, currentSchemaVersion)) {
+        !validateDatabaseBackup(databaseFile.path, currentSchemaVersion, encryptionKey: encryptionKey)) {
       throw StateError(
         'The installed restore could not be verified. The recovery marker was preserved.',
       );
@@ -123,9 +149,11 @@ Future<bool> applyPendingDatabaseRestoreInDirectory({
     );
   }
 
-  final header = await pendingFile.openRead(0, 16).first;
-  if (!_restoreBytesEqual(header, utf8.encode('SQLite format 3\u0000'))) {
-    throw StateError('The staged restore is not a valid SQLite file. The current database was not changed.');
+  if (encryptionKey == null) {
+    final header = await pendingFile.openRead(0, 16).first;
+    if (!_restoreBytesEqual(header, utf8.encode('SQLite format 3\u0000'))) {
+      throw StateError('The staged restore is not a valid SQLite file. The current database was not changed.');
+    }
   }
   final checksum = await sha256.bind(pendingFile.openRead()).first;
   if (checksum.toString() != expectedHash) {
@@ -141,7 +169,7 @@ Future<bool> applyPendingDatabaseRestoreInDirectory({
     throw StateError('The staged restore manifest is invalid. The current database was not changed.');
   }
 
-  if (!validateDatabaseBackup(pendingFile.path, currentSchemaVersion)) {
+  if (!validateDatabaseBackup(pendingFile.path, currentSchemaVersion, encryptionKey: encryptionKey)) {
     throw StateError('The staged restore failed SQLite integrity validation. The current database was not changed.');
   }
 
