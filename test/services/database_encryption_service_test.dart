@@ -75,9 +75,6 @@ void main() {
     try {
       encrypted.execute("PRAGMA cipher = 'sqlcipher'");
       encrypted.execute('PRAGMA legacy = 4');
-      encrypted.execute("PRAGMA cipher = 'sqlcipher'");
-      encrypted.execute('PRAGMA legacy = 4');
-              rawDb.execute('PRAGMA legacy = 4');
       encrypted.execute("PRAGMA key = \"x'$key'\"");
       final row = encrypted.select('SELECT value FROM sample_data').single;
       expect(row['value'], 'Sensitive Gym Member');
@@ -103,6 +100,8 @@ void main() {
     expect(key, keyStore.value);
     final encrypted = sqlite3.open(databaseFile.path, mode: OpenMode.readOnly);
     try {
+      encrypted.execute("PRAGMA cipher = 'sqlcipher'");
+      encrypted.execute('PRAGMA legacy = 4');
       encrypted.execute("PRAGMA key = \"x'$key'\"");
       expect(
         encrypted.select('SELECT value FROM sample_data').single['value'],
@@ -133,7 +132,6 @@ void main() {
     try {
       stillReadable.execute("PRAGMA cipher = 'sqlcipher'");
       stillReadable.execute('PRAGMA legacy = 4');
-              rawDb.execute('PRAGMA legacy = 4');
       stillReadable.execute("PRAGMA key = \"x'$correctKey'\"");
       expect(
         stillReadable.select('SELECT value FROM sample_data').single['value'],
@@ -190,7 +188,6 @@ void main() {
     try {
       encrypted.execute("PRAGMA cipher = 'sqlcipher'");
       encrypted.execute('PRAGMA legacy = 4');
-              rawDb.execute('PRAGMA legacy = 4');
       encrypted.execute("PRAGMA key = \"x'$key'\"");
       expect(
         encrypted.select('SELECT value FROM sample_data').single['value'],
