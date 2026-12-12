@@ -176,12 +176,12 @@ class DatabaseBackupService {
     File? portableCopy;
     late final List<int> exportBytes;
     try {
-      final key = _database.encryptionKey;
-      if (key != null &&
+      final databaseKey = _database.encryptionKey;
+      if (databaseKey != null &&
           validateDatabaseBackup(
             backup.file.path,
             _database.schemaVersion,
-            encryptionKey: key,
+            encryptionKey: databaseKey,
           )) {
         // The device-bound database key must not be required on another
         // installation. Decrypt a temporary copy, then protect the portable
@@ -190,7 +190,7 @@ class DatabaseBackupService {
           '${backup.file.path}.portable-${DateTime.now().microsecondsSinceEpoch}.tmp',
         );
         await backup.file.copy(portableCopy.path);
-        _rekeyDatabaseFile(portableCopy, fromKey: key, toKey: null);
+        _rekeyDatabaseFile(portableCopy, fromKey: databaseKey, toKey: null);
         final checksum = await sha256.bind(portableCopy.openRead()).first;
         manifest = {
           ...manifest,
@@ -209,14 +209,14 @@ class DatabaseBackupService {
       );
       final algorithm = crypt.AesGcm.with256bits();
       final nonce = algorithm.newNonce();
-      final key = await crypt.Pbkdf2(
+      final passwordKey = await crypt.Pbkdf2(
         macAlgorithm: crypt.Hmac.sha256(),
         iterations: _encryptionIterations,
         bits: 256,
       ).deriveKey(secretKey: crypt.SecretKey(utf8.encode(password)), nonce: salt);
       final encrypted = await algorithm.encrypt(
         exportBytes,
-        secretKey: key,
+        secretKey: passwordKey,
         nonce: nonce,
         aad: utf8.encode('$_encryptedBackupAad:${base64Encode(aad)}'),
       );
