@@ -237,6 +237,84 @@ void main() {
     );
   });
 
+  test('exports security activity as correctly escaped CSV for administrators', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+    await database.into(database.securityActivityLogs).insert(
+      SecurityActivityLogsCompanion.insert(
+        username: 'bad,"user',
+        eventType: 'login_failed',
+        details: const Value('wrong, "password"'),
+        occurredAt: Value(now),
+      ),
+    );
+
+    final csv = await repository.exportSecurityActivityCsv(actor: admin);
+    expect(csv, contains('id,username,event_type,details,occurred_at_utc'));
+    expect(csv, contains('"bad,""user"'));
+    expect(csv, contains('"wrong, ""password"""'));
+    expect(csv, contains(now.toUtc().toIso8601String()));
+  });
+
+  test('purges only audit events older than retention and records cleanup', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+    await database.into(database.securityActivityLogs).insert(
+      SecurityActivityLogsCompanion.insert(
+        username: 'old-user',
+        eventType: 'login_failed',
+        occurredAt: Value(now.subtract(const Duration(days: 31))),
+      ),
+    );
+    await database.into(database.securityActivityLogs).insert(
+      SecurityActivityLogsCompanion.insert(
+        username: 'recent-user',
+        eventType: 'login_succeeded',
+        occurredAt: Value(now.subtract(const Duration(days: 2))),
+      ),
+    );
+
+    final deleted = await repository.purgeSecurityActivity(
+      actor: admin,
+      retentionDays: 30,
+    );
+    expect(deleted, 1);
+    final remaining = await database.select(database.securityActivityLogs).get();
+    expect(remaining.map((row) => row.username), contains('recent-user'));
+    expect(remaining.map((row) => row.eventType), contains('security_logs_pruned'));
+    expect(remaining.map((row) => row.username), isNot(contains('old-user')));
+  });
+
+  test('non-admin cannot export or purge security activity', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+    await repository.createAccount(
+      actor: admin,
+      username: 'manager',
+      displayName: 'Manager',
+      password: 'ManagerPass123',
+      role: UserRole.manager,
+    );
+    final manager = await repository.login(username: 'manager', password: 'ManagerPass123');
+    await expectLater(
+      repository.exportSecurityActivityCsv(actor: manager!),
+      throwsA(isA<StateError>()),
+    );
+    await expectLater(
+      repository.purgeSecurityActivity(actor: manager, retentionDays: 30),
+      throwsA(isA<StateError>()),
+    );
+  });
+
   test('locks an account after five failed passwords and unlocks after 15 minutes', () async {
     final admin = await repository.createInitialAdmin(
       username: 'owner',
