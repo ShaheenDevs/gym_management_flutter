@@ -105,7 +105,7 @@ void main() {
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 16);
+    expect(version.read<int>('user_version'), 17);
 
     final legacyMember = await database
         .customSelect('SELECT member_code FROM members WHERE id = 1')
@@ -159,7 +159,7 @@ void main() {
       final version = await database
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 16);
+      expect(version.read<int>('user_version'), 17);
       final tables = await database
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
           .get();
@@ -221,7 +221,7 @@ void main() {
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 16);
+    expect(version.read<int>('user_version'), 17);
 
     final account = await (database.select(database.userAccounts)
           ..where((row) => row.username.equals('legacy-owner')))
@@ -256,7 +256,46 @@ void main() {
     expect(settings.gymName, 'Legacy Gym');
     expect(settings.sessionTimeoutMinutes, 5);
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 16);
+    expect(version.read<int>('user_version'), 17);
+  });
+
+  test('upgrades version 16 accounts with password-change flag disabled by default', () async {
+    await database.close();
+    final legacyExecutor = NativeDatabase.memory(
+      setup: (sqlite) {
+        sqlite.execute('''
+          CREATE TABLE user_accounts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE,
+            email TEXT,
+            is_signed_in INTEGER NOT NULL DEFAULT 0,
+            failed_login_attempts INTEGER NOT NULL DEFAULT 0,
+            locked_until INTEGER,
+            display_name TEXT NOT NULL,
+            password_hash TEXT NOT NULL,
+            password_salt TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'staff',
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+          )
+        ''');
+        sqlite.execute("""
+          INSERT INTO user_accounts
+            (username, display_name, password_hash, password_salt, role, created_at, updated_at)
+          VALUES ('legacy-user', 'Legacy User', 'hash', 'salt', 'staff', 1, 1)
+        """);
+        sqlite.execute('PRAGMA user_version = 16');
+      },
+    );
+    database = AppDatabase.forTesting(legacyExecutor);
+
+    final account = await (database.select(database.userAccounts)
+          ..where((row) => row.username.equals('legacy-user')))
+        .getSingle();
+    expect(account.mustChangePassword, isFalse);
+    final version = await database.customSelect('PRAGMA user_version').getSingle();
+    expect(version.read<int>('user_version'), 17);
   });
 
   test('enables SQLite foreign-key enforcement', () async {
