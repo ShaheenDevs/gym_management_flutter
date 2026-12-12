@@ -70,14 +70,13 @@ class DatabaseEncryptionService {
 
     if (key == null) {
       key = _generateKey();
-      await _encryptPlaintextDatabase(databaseFile, key);
+      // Persist the key first. If the process stops before migration, the
+      // next launch sees the key and safely resumes from the plaintext file.
+      await _keyStore.writeKey(key);
       try {
-        await _keyStore.writeKey(key);
+        await _encryptPlaintextDatabase(databaseFile, key);
       } catch (_) {
-        // Keep the original database recoverable if secure storage is
-        // unavailable. The encrypted copy is not installed until the key is
-        // safely persisted.
-        await _restorePlaintextMigrationBackup(databaseFile);
+        await _keyStore.deleteKey();
         rethrow;
       }
       return key;
@@ -214,11 +213,4 @@ class DatabaseEncryptionService {
     }
   }
 
-  Future<void> _restorePlaintextMigrationBackup(File databaseFile) async {
-    final migrationBackup = File('${databaseFile.path}.plaintext-migration');
-    if (await migrationBackup.exists()) {
-      if (await databaseFile.exists()) await databaseFile.delete();
-      await migrationBackup.rename(databaseFile.path);
-    }
-  }
 }
