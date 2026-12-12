@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift/wasm.dart';
 
-LazyDatabase openDatabaseConnection() {
+LazyDatabase openDatabaseConnection({String? encryptionKey}) {
   return LazyDatabase(() async {
     final result = await WasmDatabase.open(
       databaseName: 'gym_management',
@@ -15,6 +15,7 @@ LazyDatabase openDatabaseConnection() {
 
 Future<bool> applyPendingDatabaseRestore({
   required int currentSchemaVersion,
+  String? encryptionKey,
 }) async => false;
 
-bool validateDatabaseBackup(String path, int expectedSchemaVersion) => false;
+bool validateDatabaseBackup(String path, int expectedSchemaVersion, {String? encryptionKey}) => false;
