@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:gym_management_flutter/database/app_database_connection.dart';
 import 'package:gym_management_flutter/services/database_backup_service.dart';
 
 void main() {
@@ -67,6 +68,65 @@ void main() {
       expect(savedSettings.gymName, 'Backup Test Gym');
     } finally {
       await backupDatabase.close();
+    }
+  });
+
+  test('encrypted database backups remain encrypted and portable exports restore', () async {
+    const encryptionKey =
+        '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+    final liveDatabaseFile = File('${temporaryDirectory.path}/live_encrypted.sqlite');
+    final encryptedDatabase = AppDatabase.forTesting(
+      NativeDatabase.createInBackground(
+        liveDatabaseFile,
+        setup: (rawDb) {
+          rawDb.execute("PRAGMA key = \"x'$encryptionKey'\"");
+        },
+      ),
+      encryptionKey: encryptionKey,
+    );
+    try {
+      await encryptedDatabase.into(encryptedDatabase.gymSettings).insert(
+        GymSettingsCompanion.insert(
+          gymName: const Value('Encrypted Portable Gym'),
+        ),
+      );
+      final service = DatabaseBackupService(
+        encryptedDatabase,
+        directoryProvider: () async => temporaryDirectory,
+      );
+      final backup = await service.createBackup();
+
+      expect(
+        validateDatabaseBackup(
+          backup.file.path,
+          encryptedDatabase.schemaVersion,
+          encryptionKey: encryptionKey,
+        ),
+        isTrue,
+      );
+      expect(await service.verifyBackup(backup), isTrue);
+
+      final portable = await service.createEncryptedExport(
+        backup,
+        password: 'PortableBackupPassword123!',
+      );
+      expect(await portable.readAsString(), isNot(contains('Encrypted Portable Gym')));
+
+      await service.stageEncryptedRestore(
+        encryptedFile: portable,
+        password: 'PortableBackupPassword123!',
+      );
+      final pending = File('${temporaryDirectory.path}/pending_restore.sqlite');
+      expect(
+        validateDatabaseBackup(
+          pending.path,
+          encryptedDatabase.schemaVersion,
+          encryptionKey: encryptionKey,
+        ),
+        isTrue,
+      );
+    } finally {
+      await encryptedDatabase.close();
     }
   });
 
