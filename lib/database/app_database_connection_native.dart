@@ -25,7 +25,6 @@ LazyDatabase openDatabaseConnection({String? encryptionKey}) {
                 );
               }
               rawDb.execute("PRAGMA cipher = 'sqlcipher'");
-          rawDb.execute('PRAGMA legacy = 4');
               rawDb.execute('PRAGMA legacy = 4');
               rawDb.execute("PRAGMA key = \"x'$encryptionKey'\"");
               // Force page decryption now so a missing/wrong key fails before
