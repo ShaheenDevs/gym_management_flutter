@@ -17,6 +17,16 @@ class AuthenticatedUser {
 
 class AuthSessionService extends ChangeNotifier {
   AuthenticatedUser? _currentUser;
+  int _sessionTimeoutMinutes = 5;
+
+  int get sessionTimeoutMinutes => _sessionTimeoutMinutes;
+
+  void setSessionTimeoutMinutes(int value) {
+    final normalized = value.clamp(1, 60).toInt();
+    if (_sessionTimeoutMinutes == normalized) return;
+    _sessionTimeoutMinutes = normalized;
+    notifyListeners();
+  }
 
   AuthenticatedUser? get currentUser => _currentUser;
 
