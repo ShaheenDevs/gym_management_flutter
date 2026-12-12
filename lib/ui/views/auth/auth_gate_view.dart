@@ -5,6 +5,7 @@ import 'package:stacked/stacked.dart';
 
 import '../../common/app_theme.dart';
 import '../dashboard/dashboard_view.dart';
+import 'password_change_view.dart';
 import 'auth_gate_viewmodel.dart';
 
 class AuthGateView extends StackedView<AuthGateViewModel> {
@@ -178,8 +179,9 @@ class AuthGateView extends StackedView<AuthGateViewModel> {
                                                     context,
                                                   ).pushReplacement(
                                                     MaterialPageRoute<void>(
-                                                      builder: (_) =>
-                                                          const DashboardView(),
+                                                      builder: (_) => viewModel.mustChangePassword
+                                                          ? const PasswordChangeView(forced: true)
+                                                          : const DashboardView(),
                                                     ),
                                                   );
                                                 }
