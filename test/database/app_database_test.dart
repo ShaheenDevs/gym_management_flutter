@@ -230,6 +230,35 @@ void main() {
     expect(account.lockedUntil, isNull);
   });
 
+  test('upgrades version 15 gym settings with the default session timeout', () async {
+    await database.close();
+    final legacyExecutor = NativeDatabase.memory(
+      setup: (sqlite) {
+        sqlite.execute('''
+          CREATE TABLE gym_settings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            gym_name TEXT NOT NULL DEFAULT 'My Gym',
+            phone TEXT,
+            email TEXT,
+            address TEXT,
+            currency_code TEXT NOT NULL DEFAULT 'PKR',
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+          )
+        ''');
+        sqlite.execute("INSERT INTO gym_settings (gym_name, currency_code, created_at, updated_at) VALUES ('Legacy Gym', 'PKR', 1, 1)");
+        sqlite.execute('PRAGMA user_version = 15');
+      },
+    );
+    database = AppDatabase.forTesting(legacyExecutor);
+
+    final settings = await database.select(database.gymSettings).getSingle();
+    expect(settings.gymName, 'Legacy Gym');
+    expect(settings.sessionTimeoutMinutes, 5);
+    final version = await database.customSelect('PRAGMA user_version').getSingle();
+    expect(version.read<int>('user_version'), 16);
+  });
+
   test('enables SQLite foreign-key enforcement', () async {
     final result = await database
         .customSelect('PRAGMA foreign_keys')
