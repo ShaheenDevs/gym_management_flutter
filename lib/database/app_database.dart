@@ -70,6 +70,8 @@ class GymSettings extends Table {
 
   TextColumn get currencyCode => text().withDefault(const Constant('PKR'))();
 
+  IntColumn get sessionTimeoutMinutes => integer().withDefault(const Constant(5))();
+
   DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
 
   DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
@@ -577,7 +579,7 @@ class LocalNotifications extends Table {
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  static const int currentSchemaVersion = 15;
+  static const int currentSchemaVersion = 16;
 
   AppDatabase() : super(_openConnection());
 
@@ -662,6 +664,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 15) {
         await migrator.createTable(securityActivityLogs);
+      }
+      if (from < 16) {
+        await migrator.addColumn(gymSettings, gymSettings.sessionTimeoutMinutes);
       }
     },
     beforeOpen: (OpeningDetails details) async {
