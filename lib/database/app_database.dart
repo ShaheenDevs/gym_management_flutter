@@ -74,6 +74,8 @@ class GymSettings extends Table {
 
   IntColumn get sessionTimeoutMinutes => integer().withDefault(const Constant(5))();
 
+  IntColumn get securityLogRetentionDays => integer().withDefault(const Constant(365))();
+
   DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
 
   DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
@@ -581,7 +583,7 @@ class LocalNotifications extends Table {
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  static const int currentSchemaVersion = 17;
+  static const int currentSchemaVersion = 18;
 
   AppDatabase() : super(_openConnection());
 
@@ -672,6 +674,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from >= 2 && from < 17) {
         await migrator.addColumn(userAccounts, userAccounts.mustChangePassword);
+      }
+      if (from < 18) {
+        await migrator.addColumn(gymSettings, gymSettings.securityLogRetentionDays);
       }
     },
     beforeOpen: (OpeningDetails details) async {
