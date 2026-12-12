@@ -412,8 +412,13 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                                   ],
                                 ),
                               );
-                              if (confirm == true) {
-                                await viewModel.forceSignOut(session.accountId);
+                              if (confirm == true && context.mounted) {
+                                if (await requirePasswordReauthentication(
+                                  context,
+                                  action: 'end ${session.displayName}\'s active session',
+                                )) {
+                                  await viewModel.forceSignOut(session.accountId);
+                                }
                               }
                             },
                       icon: const Icon(Icons.logout_rounded),
