@@ -247,6 +247,23 @@ void main() {
           )
         ''');
         sqlite.execute("INSERT INTO gym_settings (gym_name, currency_code, created_at, updated_at) VALUES ('Legacy Gym', 'PKR', 1, 1)");
+        sqlite.execute('''
+          CREATE TABLE user_accounts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE,
+            email TEXT,
+            is_signed_in INTEGER NOT NULL DEFAULT 0,
+            failed_login_attempts INTEGER NOT NULL DEFAULT 0,
+            locked_until INTEGER,
+            display_name TEXT NOT NULL,
+            password_hash TEXT NOT NULL,
+            password_salt TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'staff',
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+          )
+        ''');
         sqlite.execute('PRAGMA user_version = 15');
       },
     );
