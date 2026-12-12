@@ -134,7 +134,7 @@ class DatabaseEncryptionService {
         return result.isNotEmpty &&
             result.first.values.first.toString().toLowerCase() == 'ok';
       } finally {
-        db.dispose();
+        db.close();
       }
     } catch (_) {
       return false;
@@ -152,7 +152,7 @@ class DatabaseEncryptionService {
         return result.isNotEmpty &&
             result.first.values.first.toString().toLowerCase() == 'ok';
       } finally {
-        db.dispose();
+        db.close();
       }
     } catch (_) {
       return false;
@@ -168,7 +168,7 @@ class DatabaseEncryptionService {
         );
       }
     } finally {
-      cipherCheck.dispose();
+      cipherCheck.close();
     }
 
     if (!_canOpenPlaintextDatabase(databaseFile.path)) {
@@ -190,7 +190,7 @@ class DatabaseEncryptionService {
       final escapedPath = _escape(temporary.path);
       source.execute("VACUUM INTO '$escapedPath'");
     } finally {
-      source.dispose();
+      source.close();
     }
 
     final encryptedCopy = sqlite3.open(temporary.path);
@@ -204,7 +204,7 @@ class DatabaseEncryptionService {
         throw StateError('The encrypted database copy failed integrity check.');
       }
     } finally {
-      encryptedCopy.dispose();
+      encryptedCopy.close();
     }
 
     if (!_canOpenEncryptedDatabase(temporary.path, key)) {
