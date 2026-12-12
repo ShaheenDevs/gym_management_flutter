@@ -569,7 +569,6 @@ class DatabaseBackupService {
       if (fromKey == null && toKey != null) {
         database.execute("PRAGMA cipher = 'sqlcipher'");
         database.execute('PRAGMA legacy = 4');
-              rawDb.execute('PRAGMA legacy = 4');
       }
       if (toKey == null) {
         database.execute("PRAGMA rekey = ''");
