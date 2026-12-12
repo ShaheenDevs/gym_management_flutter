@@ -56,7 +56,6 @@ class _SessionActivityGuardState extends State<SessionActivityGuard>
     if (_session.isAuthenticated) {
       _scheduleLock();
     } else {
-      _scheduleGeneration++;
       _inactivityTimer?.cancel();
       _inactivityTimer = null;
     }
@@ -95,7 +94,7 @@ class _SessionActivityGuardState extends State<SessionActivityGuard>
       debugPrint('Could not persist the locked session: $error');
     }
     _session.end();
-    final navigator = StackedService.navigatorKey.currentState;
+    final navigator = StackedService.navigatorKey?.currentState;
     navigator?.pushAndRemoveUntil<void>(
       MaterialPageRoute<void>(builder: (_) => const AuthGateView()),
       (route) => false,
