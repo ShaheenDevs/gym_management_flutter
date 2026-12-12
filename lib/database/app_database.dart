@@ -584,11 +584,21 @@ class LocalNotifications extends Table {
 )
 class AppDatabase extends _$AppDatabase {
   static const int currentSchemaVersion = 18;
+  static String? _configuredEncryptionKey;
 
-  AppDatabase() : super(_openConnection());
+  static void configureEncryptionKey(String key) {
+    _configuredEncryptionKey = key;
+  }
+
+  AppDatabase()
+      : encryptionKey = _configuredEncryptionKey,
+        super(_openConnection(_configuredEncryptionKey));
 
   @visibleForTesting
-  AppDatabase.forTesting(QueryExecutor executor) : super(executor);
+  AppDatabase.forTesting(QueryExecutor executor, {this.encryptionKey})
+      : super(executor);
+
+  final String? encryptionKey;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -685,6 +695,6 @@ class AppDatabase extends _$AppDatabase {
   );
 }
 
-LazyDatabase _openConnection() {
-  return openDatabaseConnection();
+LazyDatabase _openConnection(String? encryptionKey) {
+  return openDatabaseConnection(encryptionKey: encryptionKey);
 }
