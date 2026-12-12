@@ -102,11 +102,11 @@ class DatabaseEncryptionService {
       await _keyStore.writeKey(key);
       try {
         await _encryptPlaintextDatabase(databaseFile, key);
-        await _preparePendingRestore(pendingRestore, key);
       } catch (_) {
         await _keyStore.deleteKey();
         rethrow;
       }
+      await _preparePendingRestore(pendingRestore, key);
       return key;
     }
 
@@ -128,35 +128,34 @@ class DatabaseEncryptionService {
   Future<void> _preparePendingRestore(File pendingRestore, String key) async {
     final marker = File('${pendingRestore.path}.ready');
     final manifestFile = File('${pendingRestore.path}.json');
-    if (!await marker.exists()) return;
-    if (!await pendingRestore.exists() || !await manifestFile.exists()) {
-      throw StateError(
-        'The staged restore is incomplete. The current database was not changed.',
-      );
+    if (!await marker.exists() ||
+        !await pendingRestore.exists() ||
+        !await manifestFile.exists()) {
+      return;
     }
 
-    if (_canOpenEncryptedDatabase(pendingRestore.path, key)) return;
-    if (!_canOpenPlaintextDatabase(pendingRestore.path)) {
-      throw StateError(
-        'The staged restore cannot be opened with this installation key. '
-        'The current database was not changed.',
-      );
+    if (_canOpenEncryptedDatabase(pendingRestore.path, key) ||
+        !_canOpenPlaintextDatabase(pendingRestore.path)) {
+      return;
     }
 
-    final metadata =
-        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
-    final manifest =
-        jsonDecode(await manifestFile.readAsString()) as Map<String, dynamic>;
+    late final Map<String, dynamic> metadata;
+    late final Map<String, dynamic> manifest;
+    try {
+      metadata = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+      manifest = jsonDecode(await manifestFile.readAsString()) as Map<String, dynamic>;
+    } catch (_) {
+      return;
+    }
+
     final originalSize = await pendingRestore.length();
     final originalHash = await sha256.bind(pendingRestore.openRead()).first;
     if (metadata['fileSizeBytes'] != originalSize ||
         metadata['sha256'] != originalHash.toString() ||
         manifest['fileSizeBytes'] != originalSize ||
-        manifest['sha256'] != originalHash.toString()) {
-      throw StateError(
-        'The staged plaintext restore failed checksum validation. '
-        'The current database was not changed.',
-      );
+        manifest['sha256'] != originalHash.toString() ||
+        manifest['format'] != 'gym-management-sqlite-backup') {
+      return;
     }
 
     await _encryptPlaintextDatabase(pendingRestore, key);
