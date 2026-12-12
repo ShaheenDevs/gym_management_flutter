@@ -72,6 +72,7 @@ void main() {
 
     final encrypted = sqlite3.open(databaseFile.path, mode: OpenMode.readOnly);
     try {
+      encrypted.execute("PRAGMA cipher = 'aes256gcm'");
       encrypted.execute("PRAGMA key = \"x'$key'\"");
       final row = encrypted.select('SELECT value FROM sample_data').single;
       expect(row['value'], 'Sensitive Gym Member');
@@ -125,6 +126,7 @@ void main() {
     expect(await databaseFile.readAsBytes(), before);
     final stillReadable = sqlite3.open(databaseFile.path, mode: OpenMode.readOnly);
     try {
+      stillReadable.execute("PRAGMA cipher = 'aes256gcm'");
       stillReadable.execute("PRAGMA key = \"x'$correctKey'\"");
       expect(
         stillReadable.select('SELECT value FROM sample_data').single['value'],
