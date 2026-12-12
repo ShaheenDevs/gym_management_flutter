@@ -1,6 +1,8 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:gym_management_flutter/app/app.locator.dart';
+import 'package:gym_management_flutter/auth/auth_session_service.dart';
 import 'package:stacked/stacked.dart';
 import '../../../auth/role_permissions.dart';
 
@@ -253,6 +255,42 @@ class UsersView extends StackedView<UsersViewModel> {
                                           }
                                         },
                                   icon: const Icon(Icons.edit_outlined),
+                                ),
+                                IconButton(
+                                  tooltip: 'Reset account password',
+                                  onPressed: viewModel.isBusy || account.id == locator<AuthSessionService>().currentUser?.id
+                                      ? null
+                                      : () async {
+                                          final controller = TextEditingController();
+                                          final password = await showDialog<String>(
+                                            context: context,
+                                            builder: (dialogContext) => AlertDialog(
+                                              title: Text('Reset password for ${account.displayName}'),
+                                              content: TextField(
+                                                controller: controller,
+                                                obscureText: true,
+                                                decoration: const InputDecoration(
+                                                  labelText: 'Temporary password (8+ characters)',
+                                                ),
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () => Navigator.pop(dialogContext),
+                                                  child: const Text('Cancel'),
+                                                ),
+                                                FilledButton(
+                                                  onPressed: () => Navigator.pop(dialogContext, controller.text),
+                                                  child: const Text('Reset password'),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                          controller.dispose();
+                                          if (password != null && password.isNotEmpty) {
+                                            await viewModel.resetPassword(account.id, password);
+                                          }
+                                        },
+                                  icon: const Icon(Icons.lock_reset_outlined),
                                 ),
                                 IconButton(
                                   tooltip: account.isActive
