@@ -107,6 +107,75 @@ void main() {
     expect(await repository.restoreSession(), isNull);
   });
 
+  test('administrator can review and revoke another account session', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+    await repository.createAccount(
+      actor: admin,
+      username: 'front desk',
+      displayName: 'Front Desk',
+      password: 'StaffPass123',
+      role: UserRole.staff,
+    );
+    final staff = await repository.login(
+      username: 'front desk',
+      password: 'StaffPass123',
+    );
+    expect(staff, isNotNull);
+
+    final sessions = await repository.listActiveSessions(actor: admin);
+    expect(sessions, hasLength(1));
+    expect(sessions.single.username, 'front desk');
+
+    await repository.forceSignOut(
+      actor: admin,
+      targetAccountId: staff!.id,
+    );
+    expect(await repository.restoreSession(), isNull);
+    expect(await repository.login(
+      username: 'front desk',
+      password: 'StaffPass123',
+    ), isNotNull);
+
+    final events = await repository.listSecurityActivity(actor: admin);
+    expect(events.any((event) => event.eventType == 'session_revoked'), isTrue);
+  });
+
+  test('non-admin cannot review or revoke sessions and admin cannot revoke self', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+    await repository.createAccount(
+      actor: admin,
+      username: 'manager',
+      displayName: 'Manager',
+      password: 'ManagerPass123',
+      role: UserRole.manager,
+    );
+    final manager = await repository.login(
+      username: 'manager',
+      password: 'ManagerPass123',
+    );
+    expect(manager, isNotNull);
+    await expectLater(
+      repository.listActiveSessions(actor: manager!),
+      throwsA(isA<StateError>()),
+    );
+    await expectLater(
+      repository.forceSignOut(actor: manager, targetAccountId: admin.id),
+      throwsA(isA<StateError>()),
+    );
+    await expectLater(
+      repository.forceSignOut(actor: admin, targetAccountId: admin.id),
+      throwsA(isA<StateError>()),
+    );
+  });
+
   test('locks an account after five failed passwords and unlocks after 15 minutes', () async {
     final admin = await repository.createInitialAdmin(
       username: 'owner',
