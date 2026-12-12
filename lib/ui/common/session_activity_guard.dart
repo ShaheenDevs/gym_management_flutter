@@ -6,6 +6,7 @@ import 'package:gym_management_flutter/app/app.locator.dart';
 import 'package:gym_management_flutter/auth/auth_repository.dart';
 import 'package:gym_management_flutter/auth/auth_session_service.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:gym_management_flutter/repositories/gym_settings_repository.dart';
 import 'package:gym_management_flutter/ui/views/auth/auth_gate_view.dart';
 import 'package:stacked_services/stacked_services.dart';
 
@@ -20,11 +21,10 @@ class SessionActivityGuard extends StatefulWidget {
 
 class _SessionActivityGuardState extends State<SessionActivityGuard>
     with WidgetsBindingObserver {
-  static const inactivityTimeout = Duration(minutes: 5);
-
   final _session = locator<AuthSessionService>();
   Timer? _inactivityTimer;
   bool _locking = false;
+  int _scheduleGeneration = 0;
 
   @override
   void initState() {
@@ -46,15 +46,25 @@ class _SessionActivityGuardState extends State<SessionActivityGuard>
     if (_session.isAuthenticated) {
       _scheduleLock();
     } else {
+      _scheduleGeneration++;
       _inactivityTimer?.cancel();
       _inactivityTimer = null;
     }
   }
 
-  void _scheduleLock() {
+  Future<void> _scheduleLock() async {
     _inactivityTimer?.cancel();
+    final generation = ++_scheduleGeneration;
     if (!_session.isAuthenticated || _locking) return;
-    _inactivityTimer = Timer(inactivityTimeout, _lockSession);
+    var timeoutMinutes = 5;
+    try {
+      final settings = await GymSettingsRepository(locator<AppDatabase>()).getSettings();
+      timeoutMinutes = settings?.sessionTimeoutMinutes ?? 5;
+    } catch (error) {
+      debugPrint('Could not load session timeout setting: $error');
+    }
+    if (!mounted || generation != _scheduleGeneration || !_session.isAuthenticated || _locking) return;
+    _inactivityTimer = Timer(Duration(minutes: timeoutMinutes.clamp(1, 60)), _lockSession);
   }
 
   void _recordActivity() {
