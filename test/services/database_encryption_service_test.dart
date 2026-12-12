@@ -48,7 +48,7 @@ void main() {
       );
       database.execute('PRAGMA user_version = 18');
     } finally {
-      database.dispose();
+      database.close();
     }
   }
 
@@ -82,7 +82,7 @@ void main() {
         'ok',
       );
     } finally {
-      encrypted.dispose();
+      encrypted.close();
     }
   });
 
@@ -105,7 +105,7 @@ void main() {
         'Sensitive Gym Member',
       );
     } finally {
-      encrypted.dispose();
+      encrypted.close();
     }
   });
 
@@ -134,7 +134,7 @@ void main() {
         'Sensitive Gym Member',
       );
     } finally {
-      stillReadable.dispose();
+      stillReadable.close();
     }
   });
 
