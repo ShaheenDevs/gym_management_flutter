@@ -47,6 +47,8 @@ class GymSettingsViewModel extends BaseViewModel {
   bool backupSaved = false;
   List<DatabaseBackupResult> backupHistory = [];
   List<SecurityActivityEntry> securityActivity = [];
+  List<ActiveSessionEntry> activeSessions = [];
+  String? activeSessionsError;
   String? securityActivityError;
 
   Future<void> initialise() async {
@@ -61,6 +63,7 @@ class GymSettingsViewModel extends BaseViewModel {
 
       if (canManageSettings) {
         await loadSecurityActivity();
+        await loadActiveSessions();
         try {
           backupHistory = await _backupService.listBackups();
         } catch (_) {
@@ -97,6 +100,36 @@ class GymSettingsViewModel extends BaseViewModel {
       securityActivityError = 'Security activity could not be loaded.';
     }
     notifyListeners();
+  }
+
+  Future<void> loadActiveSessions() async {
+    final actor = locator<AuthSessionService>().currentUser;
+    if (actor == null || actor.role != UserRole.admin) return;
+    try {
+      activeSessions = await _authRepository.listActiveSessions(actor: actor);
+      activeSessionsError = null;
+    } catch (_) {
+      activeSessionsError = 'Active sessions could not be loaded.';
+    }
+    notifyListeners();
+  }
+
+  Future<void> forceSignOut(int accountId) async {
+    final actor = locator<AuthSessionService>().currentUser;
+    if (actor == null || actor.role != UserRole.admin) return;
+    setBusy(true);
+    try {
+      await _authRepository.forceSignOut(
+        actor: actor,
+        targetAccountId: accountId,
+      );
+      await loadActiveSessions();
+      await loadSecurityActivity();
+    } catch (error) {
+      activeSessionsError = error.toString().replaceFirst('Bad state: ', '');
+    } finally {
+      setBusy(false);
+    }
   }
 
   void setSessionTimeout(int minutes) {
