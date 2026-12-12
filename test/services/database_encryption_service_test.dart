@@ -75,7 +75,6 @@ void main() {
     try {
       encrypted.execute("PRAGMA cipher = 'sqlcipher'");
       encrypted.execute('PRAGMA legacy = 4');
-              rawDb.execute('PRAGMA legacy = 4');
       encrypted.execute("PRAGMA cipher = 'sqlcipher'");
       encrypted.execute('PRAGMA legacy = 4');
               rawDb.execute('PRAGMA legacy = 4');
