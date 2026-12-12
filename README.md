@@ -111,7 +111,7 @@ Statuses below reflect the current implementation; items marked [~] still requir
 
 - [x] Material 3 responsive UI, lavender/pink/blue palette, glassmorphism surfaces, light/dark themes, and animated 3D-style SVG fitness illustration (CI passed).
 - [ ] Stacked View/ViewModel separation and service locator.
-- [~] Drift schema v15, v1-to-v15 migrations, foreign keys, indexed member/plan/subscription/payment/refund queries, invoices, receipts, refund records, linked subscription renewals, inventory, equipment, maintenance and local notifications are implemented; latest CI verification is pending.
+- [~] Drift schema v17, v1-to-v17 migrations, foreign keys, indexed member/plan/subscription/payment/refund queries, invoices, receipts, refund records, linked subscription renewals, inventory, equipment, maintenance and local notifications are implemented; latest CI verification is pending.
 - [ ] Repository implementations and dependency registration.
 - [ ] Local file storage abstraction.
 - [ ] Input validation and consistent error/loading/empty/success states.
@@ -276,7 +276,7 @@ GitHub Actions runs dependency resolution, Stacked/Drift code generation, `flutt
 - No backend repository was provided because backend functionality is not required for the offline core.
 - Multiple branches and cloud synchronization are future extensions; conflict-resolution and business rules must be designed before implementation.
 - Premium entitlement enforcement must never disable core offline data access.
-- The local Drift schema is version 14 and covers authentication, gym profile and device-wide dashboard shortcut preferences, membership and finance, attendance, staff, fitness, business inventory, equipment, and reminders.
+- The local Drift schema is version 17 and covers authentication, gym profile and device-wide dashboard shortcut preferences, membership and finance, attendance, staff, fitness, business inventory, equipment, and reminders.
 
 
 ## Phase 1 Implementation Status — 2026-12-09
