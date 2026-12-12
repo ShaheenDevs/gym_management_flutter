@@ -9,6 +9,7 @@ import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:gym_management_flutter/database/app_database_connection.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 typedef BackupDirectoryProvider = Future<Directory> Function();
 
@@ -109,10 +110,18 @@ class DatabaseBackupService {
           manifest['fileSizeBytes'] != await backup.file.length()) {
         return false;
       }
-      final header = await backup.file.openRead(0, 16).first;
-      if (!_bytesEqual(header, utf8.encode('SQLite format 3\u0000'))) {
-        return false;
-      }
+      final key = _database.encryptionKey;
+      final isReadable = validateDatabaseBackup(
+            backup.file.path,
+            _database.schemaVersion,
+            encryptionKey: key,
+          ) ||
+          (key != null &&
+              validateDatabaseBackup(
+                backup.file.path,
+                _database.schemaVersion,
+              ));
+      if (!isReadable) return false;
       final checksum = await sha256.bind(backup.file.openRead()).first;
       return checksum.toString() == manifest['sha256'] &&
           checksum.toString() == backup.sha256;
@@ -330,7 +339,15 @@ class DatabaseBackupService {
       );
     }
 
-    if (!validateDatabaseBackup(backupFile.path, _database.schemaVersion)) {
+    final key = _database.encryptionKey;
+    final isEncryptedForThisInstall = validateDatabaseBackup(
+      backupFile.path,
+      _database.schemaVersion,
+      encryptionKey: key,
+    );
+    final isLegacyPlaintext = key != null &&
+        validateDatabaseBackup(backupFile.path, _database.schemaVersion);
+    if (!isEncryptedForThisInstall && !isLegacyPlaintext) {
       throw StateError(
         'The selected database failed SQLite integrity or schema validation.',
       );
@@ -347,19 +364,42 @@ class DatabaseBackupService {
     final temporaryFile = File('${pendingFile.path}.tmp');
     if (await temporaryFile.exists()) await temporaryFile.delete();
     await backupFile.copy(temporaryFile.path);
+    if (isLegacyPlaintext && key != null) {
+      _rekeyDatabaseFile(temporaryFile, fromKey: null, toKey: key);
+    }
     final copiedChecksum = await sha256.bind(temporaryFile.openRead()).first;
-    if (copiedChecksum.toString() != backup.sha256) {
+    final copiedSize = await temporaryFile.length();
+    if (!validateDatabaseBackup(
+          temporaryFile.path,
+          _database.schemaVersion,
+          encryptionKey: key,
+        ) ||
+        (key == null &&
+            !_bytesEqual(
+              await temporaryFile.openRead(0, 16).first,
+              utf8.encode('SQLite format 3\u0000'),
+            ))) {
       await temporaryFile.delete();
-      throw StateError('The staged backup copy failed checksum verification.');
+      throw StateError('The staged backup copy failed validation.');
     }
     if (await pendingFile.exists()) await pendingFile.delete();
     await temporaryFile.rename(pendingFile.path);
-    await manifestFile.copy(pendingManifest.path);
+    await pendingManifest.writeAsString(
+      jsonEncode({
+        'format': 'gym-management-sqlite-backup',
+        'schemaVersion': backup.schemaVersion,
+        'createdAt': backup.createdAt.toUtc().toIso8601String(),
+        'fileName': p.basename(pendingFile.path),
+        'sha256': copiedChecksum.toString(),
+        'fileSizeBytes': copiedSize,
+      }),
+      flush: true,
+    );
     await marker.writeAsString(
       jsonEncode({
         'schemaVersion': backup.schemaVersion,
-        'sha256': backup.sha256,
-        'fileSizeBytes': backup.fileSizeBytes,
+        'sha256': copiedChecksum.toString(),
+        'fileSizeBytes': copiedSize,
       }),
       flush: true,
     );
@@ -412,10 +452,27 @@ class DatabaseBackupService {
         throw StateError('The database backup file is incomplete.');
       }
 
-      final header = await backupFile.openRead(0, 16).first;
-      final expectedHeader = utf8.encode('SQLite format 3\u0000');
-      if (!_bytesEqual(header, expectedHeader)) {
-        throw StateError('The generated file is not a valid SQLite database.');
+      final key = _database.encryptionKey;
+      if (key != null &&
+          !validateDatabaseBackup(
+            backupFile.path,
+            _database.schemaVersion,
+            encryptionKey: key,
+          )) {
+        if (!validateDatabaseBackup(
+          backupFile.path,
+          _database.schemaVersion,
+        )) {
+          throw StateError('The generated file is not a valid SQLite database.');
+        }
+        _rekeyDatabaseFile(backupFile, fromKey: null, toKey: key);
+      }
+      if (!validateDatabaseBackup(
+        backupFile.path,
+        _database.schemaVersion,
+        encryptionKey: key,
+      )) {
+        throw StateError('The generated database backup failed validation.');
       }
 
       final checksum = await sha256.bind(backupFile.openRead()).first;
@@ -456,6 +513,33 @@ class DatabaseBackupService {
         await manifestFile.delete();
       }
       rethrow;
+    }
+  }
+
+  void _rekeyDatabaseFile(
+    File file, {
+    required String? fromKey,
+    required String? toKey,
+  }) {
+    final database = sqlite3.open(file.path);
+    try {
+      if (fromKey != null) {
+        database.execute("PRAGMA key = \"x'$fromKey'\"");
+        database.select('SELECT count(*) FROM sqlite_master');
+      }
+      if (toKey == null) {
+        database.execute("PRAGMA rekey = ''");
+      } else {
+        database.execute("PRAGMA rekey = \"x'$toKey'\"");
+      }
+      database.select('SELECT count(*) FROM sqlite_master');
+      final integrity = database.select('PRAGMA integrity_check');
+      if (integrity.isEmpty ||
+          integrity.first.values.first.toString().toLowerCase() != 'ok') {
+        throw StateError('The database encryption transition failed integrity validation.');
+      }
+    } finally {
+      database.dispose();
     }
   }
 
