@@ -5,6 +5,7 @@ import 'package:gym_management_flutter/auth/role_permissions.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:stacked/stacked.dart';
 
+import '../../common/preference_tab_bar.dart';
 import 'operations_viewmodel.dart';
 
 class OperationsView extends StackedView<OperationsViewModel> {
@@ -34,20 +35,20 @@ class OperationsView extends StackedView<OperationsViewModel> {
           return Scaffold(
             appBar: AppBar(
               title: const Text('Equipment & Reminders'),
-              bottom: const TabBar(
+              bottom: const PreferenceTabBar(
                 isScrollable: true,
                 tabs: [
-                  Tab(
-                    icon: Icon(Icons.fitness_center_rounded),
-                    text: 'Equipment',
+                  PreferenceTab(
+                    label: 'Equipment',
+                    icon: Icons.fitness_center_rounded,
                   ),
-                  Tab(
-                    icon: Icon(Icons.build_circle_outlined),
-                    text: 'Maintenance',
+                  PreferenceTab(
+                    label: 'Maintenance',
+                    icon: Icons.build_circle_outlined,
                   ),
-                  Tab(
-                    icon: Icon(Icons.notifications_active_outlined),
-                    text: 'Reminders',
+                  PreferenceTab(
+                    label: 'Reminders',
+                    icon: Icons.notifications_active_outlined,
                   ),
                 ],
               ),

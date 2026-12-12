@@ -7,6 +7,7 @@ import 'package:gym_management_flutter/services/database_backup_service.dart';
 import 'package:stacked/stacked.dart';
 
 import '../../common/app_theme.dart';
+import '../../common/preference_tab_bar.dart';
 import '../../common/reauthenticate_dialog.dart';
 import '../dashboard/dashboard_shortcuts.dart';
 import '../auth/password_change_view.dart';
@@ -28,19 +29,24 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
       child: Scaffold(
         extendBodyBehindAppBar: true,
         appBar: AppBar(
+          toolbarHeight: 48,
           title: Text(
             manager ? 'Gym Settings' : 'Dashboard Settings',
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
-          bottom: TabBar(
+          bottom: PreferenceTabBar(
+            showIcons: viewModel.showTabIcons,
             tabs: [
-              const Tab(icon: Icon(Icons.tune_rounded), text: 'General'),
+              const PreferenceTab(label: 'General', icon: Icons.tune_rounded),
               if (manager)
-                const Tab(
-                  icon: Icon(Icons.security_rounded),
-                  text: 'Security & Data',
+                const PreferenceTab(
+                  label: 'Security & Data',
+                  icon: Icons.security_rounded,
                 ),
-              const Tab(icon: Icon(Icons.dashboard_rounded), text: 'Shortcuts'),
+              const PreferenceTab(
+                label: 'Shortcuts',
+                icon: Icons.dashboard_rounded,
+              ),
             ],
           ),
         ),
@@ -272,6 +278,27 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Show icons in app tabs'),
+          subtitle: const Text(
+            'Show or hide icons in the top tab bars throughout the app.',
+          ),
+          value: viewModel.showTabIcons,
+          onChanged: viewModel.setTabIconsVisible,
+        ),
+        if (viewModel.tabIconsFeedbackMessage != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              viewModel.tabIconsFeedbackMessage!,
+              style: TextStyle(
+                color: viewModel.tabIconsFeedbackMessage!.contains('could not')
+                    ? Theme.of(context).colorScheme.error
+                    : AppTheme.mutedInk,
+              ),
+            ),
+          ),
         for (final option in dashboardShortcutOptions)
           Builder(
             builder: (context) {

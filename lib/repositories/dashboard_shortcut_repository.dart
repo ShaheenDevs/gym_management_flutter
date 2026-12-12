@@ -25,6 +25,7 @@ class DashboardShortcutRepository {
     'business',
     'operations',
   };
+  static const _tabIconPreferenceId = 2;
 
   Future<List<String>> getShortcutIds() async {
     final preferences = await (_database.select(
@@ -42,6 +43,25 @@ class DashboardShortcutRepository {
       return defaultShortcutIds;
     }
     return shortcutIds;
+  }
+
+  Future<bool> getTabIconsVisible() async {
+    final preferences = await (_database.select(
+      _database.dashboardShortcutPreferences,
+    )..where((row) => row.id.equals(_tabIconPreferenceId))).getSingleOrNull();
+    return preferences?.shortcutIds != 'false';
+  }
+
+  Future<void> saveTabIconsVisible(bool visible) async {
+    await _database
+        .into(_database.dashboardShortcutPreferences)
+        .insertOnConflictUpdate(
+          DashboardShortcutPreferencesCompanion.insert(
+            id: const Value(_tabIconPreferenceId),
+            shortcutIds: Value(visible.toString()),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
   }
 
   Future<void> saveShortcutIds(List<String> shortcutIds) async {

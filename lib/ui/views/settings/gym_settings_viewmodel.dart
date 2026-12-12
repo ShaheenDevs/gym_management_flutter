@@ -43,6 +43,8 @@ class GymSettingsViewModel extends BaseViewModel {
       DashboardShortcutRepository.defaultShortcutIds;
   String? shortcutFeedbackMessage;
   bool shortcutsSaved = false;
+  bool showTabIcons = true;
+  String? tabIconsFeedbackMessage;
   String? backupFeedbackMessage;
   String? backupFileName;
   int? backupFileSizeBytes;
@@ -60,6 +62,7 @@ class GymSettingsViewModel extends BaseViewModel {
     try {
       try {
         selectedShortcutIds = await _shortcutRepository.getShortcutIds();
+        showTabIcons = await _shortcutRepository.getTabIconsVisible();
       } catch (_) {
         shortcutFeedbackMessage =
             'Dashboard shortcuts could not be loaded. Please try again.';
@@ -303,6 +306,24 @@ class GymSettingsViewModel extends BaseViewModel {
     }
   }
 
+  Future<void> setTabIconsVisible(bool visible) async {
+    final previous = showTabIcons;
+    showTabIcons = visible;
+    tabIconsFeedbackMessage = null;
+    notifyListeners();
+    try {
+      await _shortcutRepository.saveTabIconsVisible(visible);
+      tabIconsFeedbackMessage = 'Tab icon preference saved on this device.';
+    } catch (_) {
+      showTabIcons = previous;
+      tabIconsFeedbackMessage =
+          'Tab icon preference could not be saved. Please try again.';
+    }
+    notifyListeners();
+  }
+
+
+
   Future<void> createDatabaseBackup() async {
     if (!canManageSettings) {
       backupSaved = false;
@@ -330,8 +351,6 @@ class GymSettingsViewModel extends BaseViewModel {
       setBusy(false);
     }
   }
-
-
 
   Future<void> selectAndStageRestore() async {
     if (!canManageSettings) return;
@@ -381,6 +400,7 @@ class GymSettingsViewModel extends BaseViewModel {
       setBusy(false);
     }
   }
+
   Future<void> shareBackup(DatabaseBackupResult backup) async {
     if (!canManageSettings) return;
     setBusy(true);

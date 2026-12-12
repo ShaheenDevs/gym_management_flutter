@@ -53,14 +53,42 @@ class AttendanceView extends StackedView<AttendanceViewModel> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Enter the member code printed on the membership card.',
+                    'Select an active member or enter a member ID or code.',
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownMenu<int>(
+                    key: ValueKey(viewModel.selectedMemberId),
+                    enabled: !viewModel.isBusy,
+                    width: MediaQuery.sizeOf(context).width - 72,
+                    enableFilter: true,
+                    requestFocusOnTap: true,
+                    initialSelection: viewModel.selectedMemberId,
+                    label: const Text('Search active members'),
+                    leadingIcon: const Icon(Icons.search_rounded),
+                    dropdownMenuEntries: [
+                      for (final member in viewModel.activeMembers)
+                        DropdownMenuEntry(
+                          value: member.id,
+                          label: '${member.fullName} • ${member.memberCode}',
+                        ),
+                    ],
+                    onSelected: viewModel.selectMember,
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    onPressed:
+                        viewModel.isBusy || viewModel.selectedMemberId == null
+                        ? null
+                        : viewModel.checkInSelectedMember,
+                    icon: const Icon(Icons.person_pin_circle_rounded),
+                    label: const Text('Check in selected member'),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     enabled: !viewModel.isBusy,
-                    textCapitalization: TextCapitalization.characters,
+                    keyboardType: TextInputType.text,
                     decoration: const InputDecoration(
-                      labelText: 'Member ID / Code',
+                      labelText: 'Member ID or code',
                       hintText: 'GYM-...',
                       prefixIcon: Icon(Icons.badge_outlined),
                       border: OutlineInputBorder(),

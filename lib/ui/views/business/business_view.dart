@@ -3,6 +3,7 @@ import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:stacked/stacked.dart';
 
 import '../../common/app_theme.dart';
+import '../../common/preference_tab_bar.dart';
 import 'business_viewmodel.dart';
 
 List<Widget> _withDialogFieldSpacing(List<Widget> fields) {
@@ -26,13 +27,19 @@ class BusinessView extends StackedView<BusinessViewModel> {
         extendBodyBehindAppBar: true,
         appBar: AppBar(
           title: const Text('Business & Inventory'),
-          bottom: const TabBar(
+          bottom: const PreferenceTabBar(
             isScrollable: true,
             tabs: [
-              Tab(icon: Icon(Icons.receipt_long_rounded), text: 'Expenses'),
-              Tab(icon: Icon(Icons.trending_up_rounded), text: 'Income'),
-              Tab(icon: Icon(Icons.inventory_2_rounded), text: 'Inventory'),
-              Tab(icon: Icon(Icons.analytics_rounded), text: 'Reports'),
+              PreferenceTab(
+                label: 'Expenses',
+                icon: Icons.receipt_long_rounded,
+              ),
+              PreferenceTab(label: 'Income', icon: Icons.trending_up_rounded),
+              PreferenceTab(
+                label: 'Inventory',
+                icon: Icons.inventory_2_rounded,
+              ),
+              PreferenceTab(label: 'Reports', icon: Icons.analytics_rounded),
             ],
           ),
           actions: [

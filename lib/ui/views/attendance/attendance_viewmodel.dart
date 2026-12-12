@@ -18,11 +18,18 @@ class AttendanceViewModel extends BaseViewModel {
   String? errorMessage;
   String? successMessage;
   String memberCode = '';
+  int? selectedMemberId;
+  List<Member> activeMembers = [];
   List<AttendanceRecord> records = [];
   DateTime? fromDate;
   DateTime? toDate;
 
   bool get canMarkAttendance => _session.can(AppPermission.markAttendance);
+
+  void selectMember(int? memberId) {
+    selectedMemberId = memberId;
+    notifyListeners();
+  }
 
   Future<void> initialise() async {
     if (!canMarkAttendance) {
@@ -52,6 +59,10 @@ class AttendanceViewModel extends BaseViewModel {
                 999,
               ),
       );
+      activeMembers = await _database.memberDao.searchMembers(
+        '',
+        status: 'active',
+      );
     } catch (_) {
       errorMessage = 'Attendance could not be loaded. Please retry.';
     } finally {
@@ -68,20 +79,23 @@ class AttendanceViewModel extends BaseViewModel {
   }
 
   Future<void> checkInByCode(String code) async {
-    if (!canMarkAttendance)
+    if (!canMarkAttendance) {
       throw StateError('Attendance permission is required.');
+    }
     setBusy(true);
     errorMessage = null;
     successMessage = null;
     try {
       final normalized = code.trim();
       if (normalized.isEmpty) throw StateError('Enter a member ID or code.');
-      final member = await _database.memberDao.getMemberByCode(normalized);
+      final memberId = int.tryParse(normalized);
+      final member =
+          (memberId == null
+              ? null
+              : await _database.memberDao.getMemberById(memberId)) ??
+          await _database.memberDao.getMemberByCode(normalized);
       if (member == null) throw StateError('No member found for this code.');
-      await _repository.checkIn(memberId: member.id, source: 'manual');
-      successMessage = '${member.fullName} checked in successfully.';
-      memberCode = '';
-      await initialise();
+      await _completeCheckIn(member);
     } catch (error) {
       errorMessage = error is StateError
           ? error.message
@@ -92,9 +106,46 @@ class AttendanceViewModel extends BaseViewModel {
     }
   }
 
+  Future<void> checkInSelectedMember() async {
+    final memberId = selectedMemberId;
+    if (memberId == null) {
+      errorMessage = 'Select an active member first.';
+      successMessage = null;
+      notifyListeners();
+      return;
+    }
+
+    setBusy(true);
+    errorMessage = null;
+    successMessage = null;
+    try {
+      final member = await _database.memberDao.getMemberById(memberId);
+      if (member == null || member.status != 'active') {
+        throw StateError('The selected member is no longer active.');
+      }
+      await _completeCheckIn(member);
+    } catch (error) {
+      errorMessage = error is StateError
+          ? error.message
+          : 'Check-in failed. Please retry.';
+    } finally {
+      setBusy(false);
+      notifyListeners();
+    }
+  }
+
+  Future<void> _completeCheckIn(Member member) async {
+    await _repository.checkIn(memberId: member.id, source: 'manual');
+    successMessage = '${member.fullName} checked in successfully.';
+    memberCode = '';
+    selectedMemberId = null;
+    await initialise();
+  }
+
   Future<void> checkOut(int recordId) async {
-    if (!canMarkAttendance)
+    if (!canMarkAttendance) {
       throw StateError('Attendance permission is required.');
+    }
     setBusy(true);
     errorMessage = null;
     successMessage = null;

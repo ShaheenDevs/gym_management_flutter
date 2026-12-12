@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:stacked/stacked.dart';
 
+import '../../common/preference_tab_bar.dart';
 import 'fitness_viewmodel.dart';
 
 class FitnessView extends StackedView<FitnessViewModel> {
@@ -16,12 +17,12 @@ class FitnessView extends StackedView<FitnessViewModel> {
         extendBodyBehindAppBar: true,
         appBar: AppBar(
           title: const Text('Workout, Diet & Progress'),
-          bottom: const TabBar(
+          bottom: const PreferenceTabBar(
             isScrollable: true,
             tabs: [
-              Tab(icon: Icon(Icons.fitness_center), text: 'Workout'),
-              Tab(icon: Icon(Icons.restaurant_menu), text: 'Diet'),
-              Tab(icon: Icon(Icons.monitor_weight), text: 'Progress'),
+              PreferenceTab(label: 'Workout', icon: Icons.fitness_center),
+              PreferenceTab(label: 'Diet', icon: Icons.restaurant_menu),
+              PreferenceTab(label: 'Progress', icon: Icons.monitor_weight),
             ],
           ),
           actions: [

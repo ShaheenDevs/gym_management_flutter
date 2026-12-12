@@ -5,6 +5,7 @@ import 'package:gym_management_flutter/auth/role_permissions.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:stacked/stacked.dart';
 
+import '../../common/preference_tab_bar.dart';
 import 'staff_viewmodel.dart';
 
 List<Widget> _withDialogFieldSpacing(List<Widget> fields) {
@@ -36,14 +37,14 @@ class StaffView extends StackedView<StaffViewModel> {
           return Scaffold(
             appBar: AppBar(
               title: const Text('Trainers & Staff'),
-              bottom: const TabBar(
+              bottom: const PreferenceTabBar(
                 tabs: [
-                  Tab(icon: Icon(Icons.groups_rounded), text: 'Profiles'),
-                  Tab(
-                    icon: Icon(Icons.calendar_month_rounded),
-                    text: 'Schedule',
+                  PreferenceTab(label: 'Profiles', icon: Icons.groups_rounded),
+                  PreferenceTab(
+                    label: 'Schedule',
+                    icon: Icons.calendar_month_rounded,
                   ),
-                  Tab(icon: Icon(Icons.payments_rounded), text: 'Salary'),
+                  PreferenceTab(label: 'Salary', icon: Icons.payments_rounded),
                 ],
               ),
             ),

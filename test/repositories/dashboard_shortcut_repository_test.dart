@@ -24,13 +24,33 @@ void main() {
     );
   });
 
-  test('recovers from malformed saved shortcut preferences', () async {
-    await database.into(database.dashboardShortcutPreferences).insert(
-      DashboardShortcutPreferencesCompanion.insert(
-        id: const Value(1),
-        shortcutIds: const Value('members,unknown'),
-      ),
+  test('persists tab icon visibility independently of shortcuts', () async {
+    expect(await repository.getTabIconsVisible(), isTrue);
+
+    await repository.saveTabIconsVisible(false);
+    expect(await repository.getTabIconsVisible(), isFalse);
+    expect(
+      await repository.getShortcutIds(),
+      DashboardShortcutRepository.defaultShortcutIds,
     );
+
+    await repository.saveShortcutIds(['attendance', 'members']);
+    expect(await repository.getTabIconsVisible(), isFalse);
+
+    await repository.saveTabIconsVisible(true);
+    expect(await repository.getTabIconsVisible(), isTrue);
+    expect(await repository.getShortcutIds(), ['attendance', 'members']);
+  });
+
+  test('recovers from malformed saved shortcut preferences', () async {
+    await database
+        .into(database.dashboardShortcutPreferences)
+        .insert(
+          DashboardShortcutPreferencesCompanion.insert(
+            id: const Value(1),
+            shortcutIds: const Value('members,unknown'),
+          ),
+        );
 
     expect(
       await repository.getShortcutIds(),
