@@ -466,7 +466,7 @@ class AuthRepository {
         .write(const UserAccountsCompanion(
           failedLoginAttempts: Value(0),
           lockedUntil: Value(null),
-          updatedAt: Value.absent(),
+          updatedAt: Value(_clock()),
         ));
     await _recordActivity(
       accountId: target.id,
