@@ -57,6 +57,28 @@ void main() {
     expect(settings?.currencyCode, 'USD');
   });
 
+  test('persists and clamps security audit retention settings', () async {
+    await repository.saveSettings(
+      gymName: 'Fit Zone',
+      phone: '',
+      email: '',
+      address: '',
+      currencyCode: 'PKR',
+      securityLogRetentionDays: 180,
+    );
+    expect((await repository.getSettings())?.securityLogRetentionDays, 180);
+
+    await repository.saveSettings(
+      gymName: 'Fit Zone',
+      phone: '',
+      email: '',
+      address: '',
+      currencyCode: 'PKR',
+      securityLogRetentionDays: 5,
+    );
+    expect((await repository.getSettings())?.securityLogRetentionDays, 30);
+  });
+
   test('persists the configurable inactivity timeout and clamps invalid values', () async {
     await repository.saveSettings(
       gymName: 'Fit Zone',
