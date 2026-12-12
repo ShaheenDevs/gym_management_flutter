@@ -6,6 +6,7 @@ import 'package:gym_management_flutter/app/app.locator.dart';
 import 'package:gym_management_flutter/auth/auth_repository.dart';
 import 'package:gym_management_flutter/auth/auth_session_service.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
+import 'package:gym_management_flutter/repositories/gym_settings_repository.dart';
 import 'package:gym_management_flutter/ui/views/auth/auth_gate_view.dart';
 import 'package:stacked_services/stacked_services.dart';
 
@@ -29,6 +30,7 @@ class _SessionActivityGuardState extends State<SessionActivityGuard>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _session.addListener(_onSessionChanged);
+    _loadSavedTimeout();
     _scheduleLock();
   }
 
@@ -40,6 +42,16 @@ class _SessionActivityGuardState extends State<SessionActivityGuard>
     super.dispose();
   }
 
+  Future<void> _loadSavedTimeout() async {
+    try {
+      final settings = await GymSettingsRepository(locator<AppDatabase>()).getSettings();
+      if (mounted && settings != null) {
+        _session.setSessionTimeoutMinutes(settings.sessionTimeoutMinutes);
+      }
+    } catch (error) {
+      debugPrint('Could not load saved session timeout: $error');
+    }
+  }
   void _onSessionChanged() {
     if (_session.isAuthenticated) {
       _scheduleLock();
