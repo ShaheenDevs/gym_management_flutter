@@ -338,9 +338,9 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            _securityMetric('Events today', viewModel.securityEventsToday, Icons.today_rounded),
-            _securityMetric('Failed events', viewModel.failedSecurityEvents, Icons.warning_amber_rounded),
-            _securityMetric('Locked accounts', viewModel.lockedAccountCount, Icons.lock_clock_rounded),
+            _securityMetric(context, 'Events today', viewModel.securityEventsToday, Icons.today_rounded),
+            _securityMetric(context, 'Failed events', viewModel.failedSecurityEvents, Icons.warning_amber_rounded),
+            _securityMetric(context, 'Locked accounts', viewModel.lockedAccountCount, Icons.lock_clock_rounded),
           ],
         ),
         const SizedBox(height: 16),
@@ -429,7 +429,7 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
     );
   }
 
-  Widget _securityMetric(String label, int value, IconData icon) {
+  Widget _securityMetric(BuildContext context, String label, int value, IconData icon) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
