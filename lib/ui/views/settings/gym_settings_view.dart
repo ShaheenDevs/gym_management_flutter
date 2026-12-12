@@ -163,6 +163,8 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                                 _backupSection(context, viewModel),
                                 const SizedBox(height: 26),
                                 _securityActivitySection(context, viewModel),
+                                const SizedBox(height: 24),
+                                _activeSessionsSection(context, viewModel),
                               ],
                               const SizedBox(height: 28),
                               Text(
@@ -313,6 +315,90 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
       ),
     ]);
   }
+  Widget _activeSessionsSection(
+    BuildContext context,
+    GymSettingsViewModel viewModel,
+  ) {
+    final currentUser = locator<AuthSessionService>().currentUser;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'ACTIVE SESSIONS',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Review accounts currently signed in on this device. You can end another account session; the user must sign in again.',
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: viewModel.isBusy ? null : viewModel.loadActiveSessions,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Refresh'),
+          ),
+        ),
+        if (viewModel.activeSessionsError != null)
+          Text(
+            viewModel.activeSessionsError!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        if (viewModel.activeSessions.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Text('No active account sessions found.'),
+          )
+        else
+          for (final session in viewModel.activeSessions)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.account_circle_rounded),
+              title: Text(session.displayName),
+              subtitle: Text(
+                '${session.username} • ${session.role.name} • '
+                '${session.signedInAt.toLocal().toString().substring(0, 16)}',
+              ),
+              trailing: session.accountId == currentUser?.id
+                  ? const Chip(label: Text('This device'))
+                  : IconButton(
+                      tooltip: 'End this session',
+                      onPressed: viewModel.isBusy
+                          ? null
+                          : () async {
+                              final confirm = await showDialog<bool>(
+                                context: context,
+                                builder: (dialogContext) => AlertDialog(
+                                  title: const Text('End account session?'),
+                                  content: Text(
+                                    'Sign out ${session.displayName}? They will need to enter their password again.',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(dialogContext, false),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () => Navigator.pop(dialogContext, true),
+                                      child: const Text('End session'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirm == true) {
+                                await viewModel.forceSignOut(session.accountId);
+                              }
+                            },
+                      icon: const Icon(Icons.logout_rounded),
+                    ),
+            ),
+      ],
+    );
+  }
+
   Widget _backupSection(
     BuildContext context,
     GymSettingsViewModel viewModel,
