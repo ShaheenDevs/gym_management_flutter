@@ -8,6 +8,7 @@ import 'package:stacked/stacked.dart';
 
 import '../../common/app_theme.dart';
 import '../dashboard/dashboard_shortcuts.dart';
+import '../auth/password_change_view.dart';
 import 'gym_settings_viewmodel.dart';
 
 class GymSettingsView extends StackedView<GymSettingsViewModel> {
@@ -58,6 +59,28 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              Text(
+                                'ACCOUNT SECURITY',
+                                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  color: dark ? Colors.white70 : AppTheme.mutedInk,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.2,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: const CircleAvatar(child: Icon(Icons.lock_reset_rounded)),
+                                title: const Text('Change my password'),
+                                subtitle: const Text('Verify your current password before updating it.'),
+                                trailing: const Icon(Icons.chevron_right_rounded),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const PasswordChangeView(),
+                                  ),
+                                ),
+                              ),
+                              const Divider(height: 24),
                               if (viewModel.canManageSettings) ...[
                                 Text(
                                   'BUSINESS PROFILE',
