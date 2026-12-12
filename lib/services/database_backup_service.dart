@@ -399,7 +399,7 @@ class DatabaseBackupService {
     final temporaryFile = File('${pendingFile.path}.tmp');
     if (await temporaryFile.exists()) await temporaryFile.delete();
     await backupFile.copy(temporaryFile.path);
-    if (isLegacyPlaintext && key != null) {
+    if (isLegacyPlaintext) {
       _rekeyDatabaseFile(temporaryFile, fromKey: null, toKey: key);
     }
     final copiedChecksum = await sha256.bind(temporaryFile.openRead()).first;
@@ -578,7 +578,7 @@ class DatabaseBackupService {
         throw StateError('The database encryption transition failed integrity validation.');
       }
     } finally {
-      database.dispose();
+      database.close();
     }
   }
 
