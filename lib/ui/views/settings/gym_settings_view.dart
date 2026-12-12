@@ -636,7 +636,9 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
           'Older snapshots created before this update may still be plaintext; '
           'they are accepted and encrypted when staged for restore. Use a '
           'password-protected export to move data to another installation. '
-          'The web build does not use native SQLite file encryption. The latest '
+          'Keep that export password safe: the device key cannot be recovered '
+          'if secure storage is lost. The web build does not use native SQLite '
+          'file encryption. The latest '
           '10 verified backups are kept automatically; incomplete or damaged '
           'backups are never auto-deleted.',
         ),
