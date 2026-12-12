@@ -13,7 +13,7 @@ void main() {
     await database.close();
   });
 
-  test('creates the complete version 16 schema on a fresh database', () async {
+  test('creates the complete version 17 schema on a fresh database', () async {
     final rows = await database
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
         .get();
@@ -57,7 +57,7 @@ void main() {
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 16);
+    expect(version.read<int>('user_version'), 17);
 
     final accountColumns = await database
         .customSelect('PRAGMA table_info(user_accounts)')
@@ -65,7 +65,7 @@ void main() {
     final accountColumnNames = accountColumns
         .map((row) => row.read<String>('name'))
         .toSet();
-    expect(accountColumnNames, containsAll({'email', 'is_signed_in', 'failed_login_attempts', 'locked_until'}));
+    expect(accountColumnNames, containsAll({'email', 'is_signed_in', 'failed_login_attempts', 'locked_until', 'must_change_password'}));
     final settingsColumns = await database.customSelect('PRAGMA table_info(gym_settings)').get();
     expect(settingsColumns.map((row) => row.read<String>('name')), contains('session_timeout_minutes'));
   });
