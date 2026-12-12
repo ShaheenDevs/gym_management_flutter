@@ -24,7 +24,9 @@ LazyDatabase openDatabaseConnection({String? encryptionKey}) {
                   'Encrypted SQLite support is unavailable in this build.',
                 );
               }
-              rawDb.execute("PRAGMA cipher = 'aes256gcm'");
+              rawDb.execute("PRAGMA cipher = 'sqlcipher'");
+          rawDb.execute('PRAGMA legacy = 4');
+              rawDb.execute('PRAGMA legacy = 4');
               rawDb.execute("PRAGMA key = \"x'$encryptionKey'\"");
               // Force page decryption now so a missing/wrong key fails before
               // Drift starts migrations or issues application queries.
@@ -44,7 +46,8 @@ bool validateDatabaseBackup(
     final database = sqlite3.open(path, mode: OpenMode.readOnly);
     try {
       if (encryptionKey != null) {
-        database.execute("PRAGMA cipher = 'aes256gcm'");
+        database.execute("PRAGMA cipher = 'sqlcipher'");
+        database.execute('PRAGMA legacy = 4');
         database.execute("PRAGMA key = \"x'$encryptionKey'\"");
         database.select('SELECT count(*) FROM sqlite_master');
       }
