@@ -75,6 +75,18 @@ void main() {
 
     final legacyExecutor = NativeDatabase.memory(
       setup: (sqlite) {
+        sqlite.execute('''
+          CREATE TABLE gym_settings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            gym_name TEXT NOT NULL DEFAULT 'My Gym',
+            phone TEXT,
+            email TEXT,
+            address TEXT,
+            currency_code TEXT NOT NULL DEFAULT 'PKR',
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+          )
+        ''');
         sqlite.execute(
           'CREATE TABLE members (id INTEGER PRIMARY KEY, member_code TEXT NOT NULL)',
         );
@@ -114,6 +126,18 @@ void main() {
       await database.close();
       final legacyExecutor = NativeDatabase.memory(
         setup: (sqlite) {
+          sqlite.execute('''
+          CREATE TABLE gym_settings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            gym_name TEXT NOT NULL DEFAULT 'My Gym',
+            phone TEXT,
+            email TEXT,
+            address TEXT,
+            currency_code TEXT NOT NULL DEFAULT 'PKR',
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+          )
+        ''');
           sqlite.execute('''
             CREATE TABLE user_accounts (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -156,6 +180,18 @@ void main() {
     await database.close();
     final legacyExecutor = NativeDatabase.memory(
       setup: (sqlite) {
+        sqlite.execute('''
+          CREATE TABLE gym_settings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            gym_name TEXT NOT NULL DEFAULT 'My Gym',
+            phone TEXT,
+            email TEXT,
+            address TEXT,
+            currency_code TEXT NOT NULL DEFAULT 'PKR',
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+          )
+        ''');
         sqlite.execute('''
           CREATE TABLE user_accounts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
