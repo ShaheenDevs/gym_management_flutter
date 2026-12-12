@@ -41,7 +41,7 @@ void main() {
     expect(await result.file.exists(), isTrue);
     expect(await result.manifestFile.exists(), isTrue);
     expect(result.fileSizeBytes, greaterThan(16));
-    expect(result.schemaVersion, 13);
+    expect(result.schemaVersion, AppDatabase.currentSchemaVersion);
     expect(result.sha256, hasLength(64));
 
     final header = await result.file.openRead(0, 16).first;
@@ -53,7 +53,7 @@ void main() {
     final manifest = jsonDecode(
       await result.manifestFile.readAsString(),
     ) as Map<String, dynamic>;
-    expect(manifest['schemaVersion'], 13);
+    expect(manifest['schemaVersion'], AppDatabase.currentSchemaVersion);
     expect(manifest['sha256'], result.sha256);
     expect(manifest['fileSizeBytes'], result.fileSizeBytes);
 
