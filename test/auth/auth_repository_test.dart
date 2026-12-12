@@ -440,4 +440,29 @@ void main() {
     );
   });
 
+
+  test('locks an idle session persistently and records the security event', () async {
+    final admin = await repository.createInitialAdmin(
+      username: 'owner',
+      displayName: 'Owner',
+      password: 'StrongPass123',
+    );
+    final signedIn = await repository.login(
+      username: 'owner',
+      password: 'StrongPass123',
+    );
+    expect(signedIn, isNotNull);
+    expect(await repository.restoreSession(), isNotNull);
+
+    await repository.lockSession(actor: signedIn!);
+
+    expect(await repository.restoreSession(), isNull);
+    final events = await repository.listSecurityActivity(actor: admin);
+    expect(events.map((event) => event.eventType), contains('session_locked'));
+    final account = await (database.select(database.userAccounts)
+          ..where((row) => row.id.equals(admin.id)))
+        .getSingle();
+    expect(account.isSignedIn, isFalse);
+  });
+
 }
