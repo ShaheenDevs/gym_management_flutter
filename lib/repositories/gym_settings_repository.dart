@@ -20,6 +20,7 @@ class GymSettingsRepository {
     required String address,
     required String currencyCode,
     int sessionTimeoutMinutes = 5,
+    int securityLogRetentionDays = 365,
   }) async {
     final existing = await getSettings();
     final values = GymSettingsCompanion(
@@ -29,6 +30,7 @@ class GymSettingsRepository {
       address: Value(address.trim().isEmpty ? null : address.trim()),
       currencyCode: Value(currencyCode.trim().toUpperCase()),
       sessionTimeoutMinutes: Value(sessionTimeoutMinutes.clamp(1, 60)),
+      securityLogRetentionDays: Value(securityLogRetentionDays.clamp(30, 730)),
       updatedAt: Value(DateTime.now()),
     );
 
