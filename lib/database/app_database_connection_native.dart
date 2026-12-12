@@ -55,7 +55,7 @@ bool validateDatabaseBackup(
           version.isNotEmpty &&
           version.first.values.first == expectedSchemaVersion;
     } finally {
-      database.dispose();
+      database.close();
     }
   } catch (_) {
     // Invalid, truncated, or unreadable SQLite files are not valid backups.
