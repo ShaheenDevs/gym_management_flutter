@@ -7,6 +7,7 @@ import 'package:stacked/stacked.dart';
 import '../../common/app_theme.dart';
 import '../auth/auth_gate_view.dart';
 import '../dashboard/dashboard_view.dart';
+import '../auth/password_change_view.dart';
 import 'startup_viewmodel.dart';
 
 class StartupView extends StackedView<StartupViewModel> {
@@ -24,7 +25,11 @@ class StartupView extends StackedView<StartupViewModel> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!context.mounted) return;
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(builder: (_) => const DashboardView()),
+          MaterialPageRoute<void>(
+            builder: (_) => viewModel.mustChangePassword
+                ? const PasswordChangeView(forced: true)
+                : const DashboardView(),
+          ),
         );
       });
     }
