@@ -158,7 +158,14 @@ class DatabaseEncryptionService {
       return;
     }
 
-    await _encryptPlaintextDatabase(pendingRestore, key);
+    try {
+      await _encryptPlaintextDatabase(pendingRestore, key);
+    } catch (_) {
+      // The normal application database is already protected. Leave an
+      // unconvertible staged restore intact so startup can reject it without
+      // preventing access to the current database.
+      return;
+    }
     final encryptedSize = await pendingRestore.length();
     final encryptedHash = await sha256.bind(pendingRestore.openRead()).first;
     manifest['fileSizeBytes'] = encryptedSize;
