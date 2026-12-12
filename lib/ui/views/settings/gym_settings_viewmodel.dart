@@ -33,7 +33,9 @@ class GymSettingsViewModel extends BaseViewModel {
   final addressController = TextEditingController();
   final currencyController = TextEditingController(text: 'PKR');
   int sessionTimeoutMinutes = 5;
+  int securityLogRetentionDays = 365;
   static const sessionTimeoutOptions = [1, 2, 5, 10, 15, 30, 60];
+  static const securityLogRetentionOptions = [30, 90, 180, 365, 730];
 
   String? feedbackMessage;
   bool saved = false;
@@ -81,6 +83,7 @@ class GymSettingsViewModel extends BaseViewModel {
             addressController.text = settings.address ?? '';
             currencyController.text = settings.currencyCode;
             sessionTimeoutMinutes = settings.sessionTimeoutMinutes;
+            securityLogRetentionDays = settings.securityLogRetentionDays;
             locator<AuthSessionService>().setSessionTimeoutMinutes(sessionTimeoutMinutes);
           }
         } catch (_) {
@@ -166,6 +169,54 @@ class GymSettingsViewModel extends BaseViewModel {
       securityActivityError = 'Account security status could not be loaded.';
     }
     notifyListeners();
+  }
+
+  void setSecurityLogRetentionDays(int days) {
+    if (!securityLogRetentionOptions.contains(days)) return;
+    securityLogRetentionDays = days;
+    saved = false;
+    notifyListeners();
+  }
+
+  Future<void> exportSecurityLogs() async {
+    final actor = locator<AuthSessionService>().currentUser;
+    if (actor == null || actor.role != UserRole.admin) return;
+    setBusy(true);
+    try {
+      final csv = await _authRepository.exportSecurityActivityCsv(actor: actor);
+      final stamp = DateTime.now().toUtc().toIso8601String().replaceAll(':', '-');
+      final file = File('${Directory.systemTemp.path}/gym_security_audit_$stamp.csv');
+      await file.writeAsString(csv, flush: true);
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile(file.path, mimeType: 'text/csv')],
+        subject: 'Gym security audit log',
+        text: 'Security audit export. Keep this file private.',
+      ));
+      securityActivityError = null;
+    } catch (error) {
+      securityActivityError = 'Security log export failed: ${error.toString().replaceFirst('Exception: ', '')}';
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  Future<int?> purgeSecurityLogs() async {
+    final actor = locator<AuthSessionService>().currentUser;
+    if (actor == null || actor.role != UserRole.admin) return null;
+    setBusy(true);
+    try {
+      final deleted = await _authRepository.purgeSecurityActivity(
+        actor: actor,
+        retentionDays: securityLogRetentionDays,
+      );
+      await loadSecurityActivity();
+      return deleted;
+    } catch (error) {
+      securityActivityError = 'Security log cleanup failed: ${error.toString()}';
+      return null;
+    } finally {
+      setBusy(false);
+    }
   }
 
   Future<void> unlockAccount(int accountId) async {
@@ -445,6 +496,7 @@ class GymSettingsViewModel extends BaseViewModel {
         address: addressController.text,
         currencyCode: currencyController.text,
         sessionTimeoutMinutes: sessionTimeoutMinutes,
+        securityLogRetentionDays: securityLogRetentionDays,
       );
       locator<AuthSessionService>().setSessionTimeoutMinutes(sessionTimeoutMinutes);
       saved = true;
