@@ -7,9 +7,9 @@ import 'package:cryptography/cryptography.dart' as crypt;
 import 'package:flutter/foundation.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:gym_management_flutter/database/app_database_connection.dart';
+import 'package:gym_management_flutter/services/database_backup_sqlite.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:sqlite3/sqlite3.dart';
 
 typedef BackupDirectoryProvider = Future<Directory> Function();
 
@@ -111,7 +111,8 @@ class DatabaseBackupService {
         return false;
       }
       final key = _database.encryptionKey;
-      final isReadable = validateDatabaseBackup(
+      final isReadable =
+          validateDatabaseBackup(
             backup.file.path,
             _database.schemaVersion,
             encryptionKey: key,
@@ -193,7 +194,7 @@ class DatabaseBackupService {
           ),
         );
         await backup.file.copy(portableCopy.path);
-        _rekeyDatabaseFile(portableCopy, fromKey: databaseKey, toKey: null);
+        rekeyDatabaseFile(portableCopy.path, fromKey: databaseKey, toKey: null);
         final checksum = await sha256.bind(portableCopy.openRead()).first;
         manifest = {
           ...manifest,
@@ -212,11 +213,15 @@ class DatabaseBackupService {
       );
       final algorithm = crypt.AesGcm.with256bits();
       final nonce = algorithm.newNonce();
-      final passwordKey = await crypt.Pbkdf2(
-        macAlgorithm: crypt.Hmac.sha256(),
-        iterations: _encryptionIterations,
-        bits: 256,
-      ).deriveKey(secretKey: crypt.SecretKey(utf8.encode(password)), nonce: salt);
+      final passwordKey =
+          await crypt.Pbkdf2(
+            macAlgorithm: crypt.Hmac.sha256(),
+            iterations: _encryptionIterations,
+            bits: 256,
+          ).deriveKey(
+            secretKey: crypt.SecretKey(utf8.encode(password)),
+            nonce: salt,
+          );
       final encrypted = await algorithm.encrypt(
         exportBytes,
         secretKey: passwordKey,
@@ -316,7 +321,10 @@ class DatabaseBackupService {
 
     final importStamp = _clock().toUtc().microsecondsSinceEpoch;
     final importedFile = File(
-      p.join(Directory.systemTemp.path, 'gym_encrypted_import_$importStamp.sqlite'),
+      p.join(
+        Directory.systemTemp.path,
+        'gym_encrypted_import_$importStamp.sqlite',
+      ),
     );
     final importedManifest = File('${importedFile.path}.json');
     try {
@@ -382,7 +390,8 @@ class DatabaseBackupService {
       _database.schemaVersion,
       encryptionKey: key,
     );
-    final isLegacyPlaintext = key != null &&
+    final isLegacyPlaintext =
+        key != null &&
         validateDatabaseBackup(backupFile.path, _database.schemaVersion);
     if (!isEncryptedForThisInstall && !isLegacyPlaintext) {
       throw StateError(
@@ -402,7 +411,7 @@ class DatabaseBackupService {
     if (await temporaryFile.exists()) await temporaryFile.delete();
     await backupFile.copy(temporaryFile.path);
     if (isLegacyPlaintext) {
-      _rekeyDatabaseFile(temporaryFile, fromKey: null, toKey: key);
+      rekeyDatabaseFile(temporaryFile.path, fromKey: null, toKey: key);
     }
     final copiedChecksum = await sha256.bind(temporaryFile.openRead()).first;
     final copiedSize = await temporaryFile.length();
@@ -496,13 +505,12 @@ class DatabaseBackupService {
             _database.schemaVersion,
             encryptionKey: key,
           )) {
-        if (!validateDatabaseBackup(
-          backupFile.path,
-          _database.schemaVersion,
-        )) {
-          throw StateError('The generated file is not a valid SQLite database.');
+        if (!validateDatabaseBackup(backupFile.path, _database.schemaVersion)) {
+          throw StateError(
+            'The generated file is not a valid SQLite database.',
+          );
         }
-        _rekeyDatabaseFile(backupFile, fromKey: null, toKey: key);
+        rekeyDatabaseFile(backupFile.path, fromKey: null, toKey: key);
       }
       if (!validateDatabaseBackup(
         backupFile.path,
@@ -550,39 +558,6 @@ class DatabaseBackupService {
         await manifestFile.delete();
       }
       rethrow;
-    }
-  }
-
-  void _rekeyDatabaseFile(
-    File file, {
-    required String? fromKey,
-    required String? toKey,
-  }) {
-    final database = sqlite3.open(file.path);
-    try {
-      if (fromKey != null) {
-        database.execute("PRAGMA cipher = 'sqlcipher'");
-        database.execute('PRAGMA legacy = 4');
-        database.execute("PRAGMA key = \"x'$fromKey'\"");
-        database.select('SELECT count(*) FROM sqlite_master');
-      }
-      if (fromKey == null && toKey != null) {
-        database.execute("PRAGMA cipher = 'sqlcipher'");
-        database.execute('PRAGMA legacy = 4');
-      }
-      if (toKey == null) {
-        database.execute("PRAGMA rekey = ''");
-      } else {
-        database.execute("PRAGMA rekey = \"x'$toKey'\"");
-      }
-      database.select('SELECT count(*) FROM sqlite_master');
-      final integrity = database.select('PRAGMA integrity_check');
-      if (integrity.isEmpty ||
-          integrity.first.values.first.toString().toLowerCase() != 'ok') {
-        throw StateError('The database encryption transition failed integrity validation.');
-      }
-    } finally {
-      database.close();
     }
   }
 

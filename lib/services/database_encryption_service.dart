@@ -14,10 +14,9 @@ abstract interface class DatabaseEncryptionKeyStore {
   Future<void> deleteKey();
 }
 
-class SecureDatabaseEncryptionKeyStore
-    implements DatabaseEncryptionKeyStore {
+class SecureDatabaseEncryptionKeyStore implements DatabaseEncryptionKeyStore {
   SecureDatabaseEncryptionKeyStore({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
   static const storageKey = 'gym_management_database_encryption_key_v1';
   final FlutterSecureStorage _storage;
@@ -42,9 +41,9 @@ class DatabaseEncryptionService {
   DatabaseEncryptionService({
     DatabaseEncryptionKeyStore? keyStore,
     Future<Directory> Function()? directoryProvider,
-  })  : _keyStore = keyStore ?? SecureDatabaseEncryptionKeyStore(),
-        _directoryProvider =
-            directoryProvider ?? getApplicationDocumentsDirectory;
+  }) : _keyStore = keyStore ?? SecureDatabaseEncryptionKeyStore(),
+       _directoryProvider =
+           directoryProvider ?? getApplicationDocumentsDirectory;
 
   static const databaseFileName = 'gym_management.sqlite';
   final DatabaseEncryptionKeyStore _keyStore;
@@ -56,10 +55,8 @@ class DatabaseEncryptionService {
     final pendingRestore = File(
       p.join(directory.path, 'pending_restore.sqlite'),
     );
-    final migrationBackup =
-        File('${databaseFile.path}.plaintext-migration');
-    final migrationTemporary =
-        File('${databaseFile.path}.encrypted.tmp');
+    final migrationBackup = File('${databaseFile.path}.plaintext-migration');
+    final migrationTemporary = File('${databaseFile.path}.encrypted.tmp');
     var key = await _keyStore.readKey();
 
     // Recover if the process stopped during the atomic file swap.
@@ -81,7 +78,8 @@ class DatabaseEncryptionService {
 
     if (key == null && !await databaseFile.exists()) {
       final pendingMarker = File('${pendingRestore.path}.ready');
-      if (await pendingRestore.exists() && await pendingMarker.exists() &&
+      if (await pendingRestore.exists() &&
+          await pendingMarker.exists() &&
           !_canOpenPlaintextDatabase(pendingRestore.path)) {
         throw StateError(
           'The database encryption key is missing and the staged restore is '
@@ -125,10 +123,8 @@ class DatabaseEncryptionService {
   }
 
   Future<void> _preparePendingRestore(File pendingRestore, String key) async {
-    final migrationBackup =
-        File('${pendingRestore.path}.plaintext-migration');
-    final migrationTemporary =
-        File('${pendingRestore.path}.encrypted.tmp');
+    final migrationBackup = File('${pendingRestore.path}.plaintext-migration');
+    final migrationTemporary = File('${pendingRestore.path}.encrypted.tmp');
     if (!await pendingRestore.exists() && await migrationBackup.exists()) {
       if (await migrationTemporary.exists() &&
           _canOpenEncryptedDatabase(migrationTemporary.path, key)) {
@@ -154,8 +150,10 @@ class DatabaseEncryptionService {
     late final Map<String, dynamic> metadata;
     late final Map<String, dynamic> manifest;
     try {
-      metadata = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
-      manifest = jsonDecode(await manifestFile.readAsString()) as Map<String, dynamic>;
+      metadata =
+          jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+      manifest =
+          jsonDecode(await manifestFile.readAsString()) as Map<String, dynamic>;
     } catch (_) {
       return;
     }
@@ -208,9 +206,10 @@ class DatabaseEncryptionService {
 
   String _generateKey() {
     final random = Random.secure();
-    return List<int>.generate(32, (_) => random.nextInt(256))
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    return List<int>.generate(
+      32,
+      (_) => random.nextInt(256),
+    ).map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
   }
 
   String _escape(String value) => value.replaceAll("'", "''");
@@ -310,7 +309,9 @@ class DatabaseEncryptionService {
       originalMoved = true;
       await temporary.rename(databaseFile.path);
       if (!_canOpenEncryptedDatabase(databaseFile.path, key)) {
-        throw StateError('The installed encrypted database failed verification.');
+        throw StateError(
+          'The installed encrypted database failed verification.',
+        );
       }
       if (await walFile.exists()) await walFile.delete();
       if (await shmFile.exists()) await shmFile.delete();
@@ -326,5 +327,4 @@ class DatabaseEncryptionService {
       rethrow;
     }
   }
-
 }

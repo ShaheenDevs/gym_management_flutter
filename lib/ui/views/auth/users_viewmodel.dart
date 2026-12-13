@@ -135,7 +135,8 @@ class UsersViewModel extends BaseViewModel {
         newPassword: newPassword,
       );
       saved = true;
-      feedbackMessage = 'Password reset. The user must change it at next sign-in.';
+      feedbackMessage =
+          'Password reset. The user must change it at next sign-in.';
     } on ArgumentError catch (error) {
       feedbackMessage = error.message.toString();
     } on StateError catch (error) {

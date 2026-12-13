@@ -79,8 +79,9 @@ class UsersView extends StackedView<UsersViewModel> {
                               validator: (value) {
                                 final email = value?.trim() ?? '';
                                 if (email.isEmpty) return null;
-                                return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                                        .hasMatch(email)
+                                return RegExp(
+                                      r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                                    ).hasMatch(email)
                                     ? null
                                     : 'Enter a valid email address';
                               },
@@ -95,7 +96,7 @@ class UsersView extends StackedView<UsersViewModel> {
                                   : null,
                             ),
                             DropdownButtonFormField<UserRole>(
-                              value: viewModel.selectedRole,
+                              initialValue: viewModel.selectedRole,
                               decoration: const InputDecoration(
                                 labelText: 'Role',
                                 prefixIcon: Icon(Icons.admin_panel_settings),
@@ -193,7 +194,9 @@ class UsersView extends StackedView<UsersViewModel> {
                                         ),
                                       ),
                                       Text('@${account.username}'),
-                                      Text(account.email ?? 'No email assigned'),
+                                      Text(
+                                        account.email ?? 'No email assigned',
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -206,47 +209,44 @@ class UsersView extends StackedView<UsersViewModel> {
                                               TextEditingController(
                                                 text: account.email ?? '',
                                               );
-                                          final email =
-                                              await showDialog<String>(
-                                                context: context,
-                                                builder: (dialogContext) =>
-                                                    AlertDialog(
-                                                      title: const Text(
-                                                        'Account email',
-                                                      ),
-                                                      content: TextField(
-                                                        controller: controller,
-                                                        keyboardType:
-                                                            TextInputType.emailAddress,
-                                                        decoration:
-                                                            const InputDecoration(
-                                                              labelText:
-                                                                  'Email address',
-                                                            ),
-                                                      ),
-                                                      actions: [
-                                                        TextButton(
-                                                          onPressed: () =>
-                                                              Navigator.pop(
-                                                                dialogContext,
-                                                              ),
-                                                          child: const Text(
-                                                            'Cancel',
-                                                          ),
+                                          final email = await showDialog<String>(
+                                            context: context,
+                                            builder: (dialogContext) =>
+                                                AlertDialog(
+                                                  title: const Text(
+                                                    'Account email',
+                                                  ),
+                                                  content: TextField(
+                                                    controller: controller,
+                                                    keyboardType: TextInputType
+                                                        .emailAddress,
+                                                    decoration:
+                                                        const InputDecoration(
+                                                          labelText:
+                                                              'Email address',
                                                         ),
-                                                        FilledButton(
-                                                          onPressed: () =>
-                                                              Navigator.pop(
-                                                                dialogContext,
-                                                                controller.text,
-                                                              ),
-                                                          child: const Text(
-                                                            'Save',
+                                                  ),
+                                                  actions: [
+                                                    TextButton(
+                                                      onPressed: () =>
+                                                          Navigator.pop(
+                                                            dialogContext,
                                                           ),
-                                                        ),
-                                                      ],
+                                                      child: const Text(
+                                                        'Cancel',
+                                                      ),
                                                     ),
-                                              );
+                                                    FilledButton(
+                                                      onPressed: () =>
+                                                          Navigator.pop(
+                                                            dialogContext,
+                                                            controller.text,
+                                                          ),
+                                                      child: const Text('Save'),
+                                                    ),
+                                                  ],
+                                                ),
+                                          );
                                           controller.dispose();
                                           if (email != null) {
                                             await viewModel.updateEmail(
@@ -259,40 +259,64 @@ class UsersView extends StackedView<UsersViewModel> {
                                 ),
                                 IconButton(
                                   tooltip: 'Reset account password',
-                                  onPressed: viewModel.isBusy || account.id == locator<AuthSessionService>().currentUser?.id
+                                  onPressed:
+                                      viewModel.isBusy ||
+                                          account.id ==
+                                              locator<AuthSessionService>()
+                                                  .currentUser
+                                                  ?.id
                                       ? null
                                       : () async {
-                                          final controller = TextEditingController();
+                                          final controller =
+                                              TextEditingController();
                                           final password = await showDialog<String>(
                                             context: context,
                                             builder: (dialogContext) => AlertDialog(
-                                              title: Text('Reset password for ${account.displayName}'),
+                                              title: Text(
+                                                'Reset password for ${account.displayName}',
+                                              ),
                                               content: TextField(
                                                 controller: controller,
                                                 obscureText: true,
                                                 decoration: const InputDecoration(
-                                                  labelText: 'Temporary password (8+ characters)',
+                                                  labelText:
+                                                      'Temporary password (8+ characters)',
                                                 ),
                                               ),
                                               actions: [
                                                 TextButton(
-                                                  onPressed: () => Navigator.pop(dialogContext),
+                                                  onPressed: () =>
+                                                      Navigator.pop(
+                                                        dialogContext,
+                                                      ),
                                                   child: const Text('Cancel'),
                                                 ),
                                                 FilledButton(
-                                                  onPressed: () => Navigator.pop(dialogContext, controller.text),
-                                                  child: const Text('Reset password'),
+                                                  onPressed: () =>
+                                                      Navigator.pop(
+                                                        dialogContext,
+                                                        controller.text,
+                                                      ),
+                                                  child: const Text(
+                                                    'Reset password',
+                                                  ),
                                                 ),
                                               ],
                                             ),
                                           );
                                           controller.dispose();
-                                          if (password != null && password.isNotEmpty && context.mounted) {
+                                          if (password != null &&
+                                              password.isNotEmpty &&
+                                              context.mounted) {
                                             if (await requirePasswordReauthentication(
                                               context,
-                                              action: 'reset ${account.displayName}\'s password',
+                                              action:
+                                                  'reset ${account.displayName}\'s password',
                                             )) {
-                                              await viewModel.resetPassword(account.id, password);
+                                              await viewModel.resetPassword(
+                                                account.id,
+                                                password,
+                                              );
                                             }
                                           }
                                         },

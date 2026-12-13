@@ -36,7 +36,8 @@ class BusinessViewModel extends BaseViewModel {
   bool showTabIcons = true;
   DateTime selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
 
-  String get monthLabel => '${_monthNames[selectedMonth.month - 1]} ${selectedMonth.year}';
+  String get monthLabel =>
+      '${_monthNames[selectedMonth.month - 1]} ${selectedMonth.year}';
   DateTime get defaultEntryDate {
     final now = DateTime.now();
     final lastDay = DateTime(

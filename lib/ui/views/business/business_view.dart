@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:stacked/stacked.dart';
@@ -499,9 +501,9 @@ class BusinessView extends StackedView<BusinessViewModel> {
             ),
           ),
           const SizedBox(height: 14),
-          _SectionHeading(
+          const _SectionHeading(
             title: 'Expense breakdown',
-            action: const SizedBox.shrink(),
+            action: SizedBox.shrink(),
           ),
           if (vm.expenseBreakdown.isEmpty)
             const _EmptyBusinessState(
@@ -1216,8 +1218,9 @@ class BusinessView extends StackedView<BusinessViewModel> {
       await action();
       if (context.mounted) _message(context, 'Saved successfully.');
     } catch (error) {
-      if (context.mounted)
+      if (context.mounted) {
         _message(context, 'Could not save: ${error.toString()}');
+      }
     }
   }
 
@@ -1579,7 +1582,7 @@ Widget _reportLine(String label, String value, {bool strong = false}) =>
               ),
             ),
           ),
-          Text(value, style: TextStyle(fontWeight: FontWeight.w900)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w900)),
         ],
       ),
     );

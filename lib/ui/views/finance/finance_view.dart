@@ -814,7 +814,7 @@ Widget _summaryLine(String label, String value, {bool strong = false}) =>
               ),
             ),
           ),
-          Text(value, style: TextStyle(fontWeight: FontWeight.w900)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w900)),
         ],
       ),
     );
@@ -943,8 +943,8 @@ String _money(int minor) => 'PKR ${(minor / 100).toStringAsFixed(2)}';
 
 Color _financeCardColor(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF302B49).withValues(alpha: .84)
-        : Colors.white.withValues(alpha: .82);
+    ? const Color(0xFF302B49).withValues(alpha: .84)
+    : Colors.white.withValues(alpha: .82);
 
 String _date(DateTime value) =>
     '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';

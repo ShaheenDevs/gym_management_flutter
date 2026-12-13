@@ -48,12 +48,9 @@ Future<bool> requirePasswordReauthentication(
   controller.dispose();
   if (password == null || password.isEmpty || !context.mounted) return false;
   try {
-    final valid = await AuthRepository(locator<AppDatabase>())
-        .verifyCurrentPassword(
-      actor: actor,
-      password: password,
-      action: action,
-    );
+    final valid = await AuthRepository(
+      locator<AppDatabase>(),
+    ).verifyCurrentPassword(actor: actor, password: password, action: action);
     if (!valid && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Password incorrect. Action cancelled.')),
@@ -63,7 +60,9 @@ Future<bool> requirePasswordReauthentication(
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not verify your password. Action cancelled.')),
+        const SnackBar(
+          content: Text('Could not verify your password. Action cancelled.'),
+        ),
       );
     }
     return false;

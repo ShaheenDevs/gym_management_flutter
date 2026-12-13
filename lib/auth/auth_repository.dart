@@ -42,7 +42,8 @@ class AccountSecurityStatus {
   final bool isActive;
   final int failedAttempts;
   final DateTime? lockedUntil;
-  bool get isLocked => lockedUntil != null && lockedUntil!.isAfter(DateTime.now());
+  bool get isLocked =>
+      lockedUntil != null && lockedUntil!.isAfter(DateTime.now());
 }
 
 class ActiveSessionEntry {
@@ -61,8 +62,13 @@ class ActiveSessionEntry {
 }
 
 class SecurityActivityEntry {
-  const SecurityActivityEntry({required this.id, required this.username,
-    required this.eventType, required this.details, required this.occurredAt});
+  const SecurityActivityEntry({
+    required this.id,
+    required this.username,
+    required this.eventType,
+    required this.details,
+    required this.occurredAt,
+  });
   final int id;
   final String username;
   final String eventType;
@@ -189,33 +195,49 @@ class AuthRepository {
     final identifier = username.trim().toLowerCase();
     if (identifier.isEmpty || password.isEmpty) return null;
 
-    final account = await (_database.select(_database.userAccounts)..where(
-      (row) => row.username.equals(identifier) | row.email.equals(identifier),
-    )).getSingleOrNull();
+    final account =
+        await (_database.select(_database.userAccounts)..where(
+              (row) =>
+                  row.username.equals(identifier) |
+                  row.email.equals(identifier),
+            ))
+            .getSingleOrNull();
     if (account == null) {
-      await _recordActivity(accountId: null, username: identifier,
-          eventType: 'login_failed', details: 'Unknown account identifier.');
+      await _recordActivity(
+        accountId: null,
+        username: identifier,
+        eventType: 'login_failed',
+        details: 'Unknown account identifier.',
+      );
       return null;
     }
     if (!account.isActive) {
-      await _recordActivity(accountId: account.id, username: account.username,
-          eventType: 'login_failed', details: 'Inactive account sign-in rejected.');
+      await _recordActivity(
+        accountId: account.id,
+        username: account.username,
+        eventType: 'login_failed',
+        details: 'Inactive account sign-in rejected.',
+      );
       return null;
     }
 
     final now = _clock();
     if (account.lockedUntil != null && account.lockedUntil!.isAfter(now)) {
-      await _recordActivity(accountId: account.id, username: account.username,
-          eventType: 'login_blocked', details: 'Account is temporarily locked.');
+      await _recordActivity(
+        accountId: account.id,
+        username: account.username,
+        eventType: 'login_blocked',
+        details: 'Account is temporarily locked.',
+      );
       return null;
     }
     if (account.lockedUntil != null) {
       // An expired lockout starts a fresh attempt window. Do not reset
       // ordinary failed attempts before every retry, or the threshold
       // could never be reached.
-      await (_database.update(_database.userAccounts)
-            ..where((row) => row.id.equals(account.id)))
-          .write(
+      await (_database.update(
+        _database.userAccounts,
+      )..where((row) => row.id.equals(account.id))).write(
         const UserAccountsCompanion(
           failedLoginAttempts: Value(0),
           lockedUntil: Value(null),
@@ -229,9 +251,9 @@ class AuthRepository {
     );
     if (!_constantTimeEquals(candidate, account.passwordHash)) {
       await _database.transaction(() async {
-        final latest = await (_database.select(_database.userAccounts)
-              ..where((row) => row.id.equals(account.id)))
-            .getSingleOrNull();
+        final latest = await (_database.select(
+          _database.userAccounts,
+        )..where((row) => row.id.equals(account.id))).getSingleOrNull();
         if (latest == null || !latest.isActive) return;
         final currentTime = _clock();
         if (latest.lockedUntil != null &&
@@ -240,9 +262,9 @@ class AuthRepository {
         }
         final attempts = latest.failedLoginAttempts + 1;
         final shouldLock = attempts >= maxFailedLoginAttempts;
-        await (_database.update(_database.userAccounts)
-              ..where((row) => row.id.equals(account.id)))
-            .write(
+        await (_database.update(
+          _database.userAccounts,
+        )..where((row) => row.id.equals(account.id))).write(
           UserAccountsCompanion(
             failedLoginAttempts: Value(attempts),
             lockedUntil: Value(
@@ -263,9 +285,9 @@ class AuthRepository {
     }
 
     final signedIn = await _database.transaction(() async {
-      final latest = await (_database.select(_database.userAccounts)
-            ..where((row) => row.id.equals(account.id)))
-          .getSingleOrNull();
+      final latest = await (_database.select(
+        _database.userAccounts,
+      )..where((row) => row.id.equals(account.id))).getSingleOrNull();
       final currentTime = _clock();
       if (latest == null ||
           !latest.isActive ||
@@ -273,12 +295,12 @@ class AuthRepository {
               latest.lockedUntil!.isAfter(currentTime))) {
         return false;
       }
-      await (_database.update(_database.userAccounts)).write(
-        const UserAccountsCompanion(isSignedIn: Value(false)),
-      );
-      await (_database.update(_database.userAccounts)
-            ..where((row) => row.id.equals(account.id)))
-          .write(
+      await (_database.update(
+        _database.userAccounts,
+      )).write(const UserAccountsCompanion(isSignedIn: Value(false)));
+      await (_database.update(
+        _database.userAccounts,
+      )..where((row) => row.id.equals(account.id))).write(
         UserAccountsCompanion(
           isSignedIn: const Value(true),
           failedLoginAttempts: const Value(0),
@@ -289,8 +311,12 @@ class AuthRepository {
       return true;
     });
     if (!signedIn) return null;
-    await _recordActivity(accountId: account.id, username: account.username,
-        eventType: 'login_succeeded', details: 'Successful sign-in.');
+    await _recordActivity(
+      accountId: account.id,
+      username: account.username,
+      eventType: 'login_succeeded',
+      details: 'Successful sign-in.',
+    );
 
     return AuthenticatedUser(
       id: account.id,
@@ -304,14 +330,20 @@ class AuthRepository {
   Future<Duration?> getLoginLockoutRemaining(String identifier) async {
     final normalized = identifier.trim().toLowerCase();
     if (normalized.isEmpty) return null;
-    final account = await (_database.select(_database.userAccounts)..where(
-      (row) => row.username.equals(normalized) | row.email.equals(normalized),
-    )).getSingleOrNull();
+    final account =
+        await (_database.select(_database.userAccounts)..where(
+              (row) =>
+                  row.username.equals(normalized) |
+                  row.email.equals(normalized),
+            ))
+            .getSingleOrNull();
     if (account == null || !account.isActive) return null;
     final lockedUntil = account.lockedUntil;
     if (lockedUntil == null) return null;
     final remaining = lockedUntil.difference(_clock());
-    return remaining.isNegative || remaining == Duration.zero ? null : remaining;
+    return remaining.isNegative || remaining == Duration.zero
+        ? null
+        : remaining;
   }
 
   Future<void> updateAccountEmail({
@@ -328,11 +360,13 @@ class AuthRepository {
       throw ArgumentError('Enter a valid email address.');
     }
     if (normalizedEmail != null) {
-      final existing = await (_database.select(_database.userAccounts)..where(
-        (row) => row.email.equals(normalizedEmail),
-      )).getSingleOrNull();
+      final existing = await (_database.select(
+        _database.userAccounts,
+      )..where((row) => row.email.equals(normalizedEmail))).getSingleOrNull();
       if (existing != null && existing.id != targetAccountId) {
-        throw ArgumentError('This email is already assigned to another account.');
+        throw ArgumentError(
+          'This email is already assigned to another account.',
+        );
       }
     }
     await (_database.update(_database.userAccounts)
@@ -351,15 +385,15 @@ class AuthRepository {
     if (!isActive && actor.id == targetAccountId) {
       throw StateError('You cannot deactivate your own signed-in account.');
     }
-    final target = await (_database.select(_database.userAccounts)
-          ..where((row) => row.id.equals(targetAccountId)))
-        .getSingleOrNull();
+    final target = await (_database.select(
+      _database.userAccounts,
+    )..where((row) => row.id.equals(targetAccountId))).getSingleOrNull();
     if (target == null) {
       throw StateError('The selected user account no longer exists.');
     }
-    await (_database.update(_database.userAccounts)
-          ..where((row) => row.id.equals(targetAccountId)))
-        .write(
+    await (_database.update(
+      _database.userAccounts,
+    )..where((row) => row.id.equals(targetAccountId))).write(
       UserAccountsCompanion(
         isActive: Value(isActive),
         isSignedIn: isActive ? const Value.absent() : const Value(false),
@@ -377,17 +411,18 @@ class AuthRepository {
   Future<bool> isEmailRegistered(String email) async {
     final normalized = _normalizeEmail(email);
     if (normalized == null) return false;
-    final account = await (_database.select(_database.userAccounts)..where(
-      (row) => row.email.equals(normalized),
-    )).getSingleOrNull();
+    final account = await (_database.select(
+      _database.userAccounts,
+    )..where((row) => row.email.equals(normalized))).getSingleOrNull();
     return account != null;
   }
 
   Future<AuthenticatedUser?> restoreSession() async {
-    final accounts = await (_database.select(_database.userAccounts)
-          ..where((row) => row.isSignedIn.equals(true))
-          ..orderBy([(row) => OrderingTerm.desc(row.updatedAt)]))
-        .get();
+    final accounts =
+        await (_database.select(_database.userAccounts)
+              ..where((row) => row.isSignedIn.equals(true))
+              ..orderBy([(row) => OrderingTerm.desc(row.updatedAt)]))
+            .get();
     final active = accounts.where((account) => account.isActive).toList();
     if (active.isEmpty) {
       if (accounts.isNotEmpty) await logout();
@@ -396,8 +431,10 @@ class AuthRepository {
     final account = active.first;
     if (accounts.length > 1) {
       await _database.transaction(() async {
-        await (_database.update(_database.userAccounts)
-              ..where((row) => row.isSignedIn.equals(true) & row.id.isNotValue(account.id)))
+        await (_database.update(_database.userAccounts)..where(
+              (row) =>
+                  row.isSignedIn.equals(true) & row.id.isNotValue(account.id),
+            ))
             .write(const UserAccountsCompanion(isSignedIn: Value(false)));
       });
     }
@@ -411,12 +448,15 @@ class AuthRepository {
   }
 
   Future<void> lockSession({required AuthenticatedUser actor}) async {
-    await (_database.update(_database.userAccounts)
-          ..where((row) => row.id.equals(actor.id) & row.isSignedIn.equals(true)))
-        .write(UserAccountsCompanion(
-          isSignedIn: const Value(false),
-          updatedAt: Value(_clock()),
-        ));
+    await (_database.update(_database.userAccounts)..where(
+          (row) => row.id.equals(actor.id) & row.isSignedIn.equals(true),
+        ))
+        .write(
+          UserAccountsCompanion(
+            isSignedIn: const Value(false),
+            updatedAt: Value(_clock()),
+          ),
+        );
     await _recordActivity(
       accountId: actor.id,
       username: actor.username,
@@ -431,18 +471,24 @@ class AuthRepository {
     if (actor.role != UserRole.admin) {
       throw StateError('Only an administrator can review account security.');
     }
-    final rows = await (_database.select(_database.userAccounts)
-          ..orderBy([(row) => OrderingTerm.desc(row.failedLoginAttempts),
-            (row) => OrderingTerm.asc(row.username)]))
-        .get();
-    return rows.map((row) => AccountSecurityStatus(
-      accountId: row.id,
-      username: row.username,
-      displayName: row.displayName,
-      isActive: row.isActive,
-      failedAttempts: row.failedLoginAttempts,
-      lockedUntil: row.lockedUntil,
-    )).toList(growable: false);
+    final rows =
+        await (_database.select(_database.userAccounts)..orderBy([
+              (row) => OrderingTerm.desc(row.failedLoginAttempts),
+              (row) => OrderingTerm.asc(row.username),
+            ]))
+            .get();
+    return rows
+        .map(
+          (row) => AccountSecurityStatus(
+            accountId: row.id,
+            username: row.username,
+            displayName: row.displayName,
+            isActive: row.isActive,
+            failedAttempts: row.failedLoginAttempts,
+            lockedUntil: row.lockedUntil,
+          ),
+        )
+        .toList(growable: false);
   }
 
   Future<void> unlockAccount({
@@ -455,19 +501,21 @@ class AuthRepository {
     if (actor.id == targetAccountId) {
       throw StateError('You cannot unlock your own account while signed in.');
     }
-    final target = await (_database.select(_database.userAccounts)
-          ..where((row) => row.id.equals(targetAccountId)))
-        .getSingleOrNull();
+    final target = await (_database.select(
+      _database.userAccounts,
+    )..where((row) => row.id.equals(targetAccountId))).getSingleOrNull();
     if (target == null) {
       throw StateError('The selected account no longer exists.');
     }
-    await (_database.update(_database.userAccounts)
-          ..where((row) => row.id.equals(targetAccountId)))
-        .write(UserAccountsCompanion(
-          failedLoginAttempts: const Value(0),
-          lockedUntil: const Value(null),
-          updatedAt: Value(_clock()),
-        ));
+    await (_database.update(
+      _database.userAccounts,
+    )..where((row) => row.id.equals(targetAccountId))).write(
+      UserAccountsCompanion(
+        failedLoginAttempts: const Value(0),
+        lockedUntil: const Value(null),
+        updatedAt: Value(_clock()),
+      ),
+    );
     await _recordActivity(
       accountId: target.id,
       username: target.username,
@@ -482,14 +530,25 @@ class AuthRepository {
     if (actor.role != UserRole.admin) {
       throw StateError('Only an administrator can review active sessions.');
     }
-    final rows = await (_database.select(_database.userAccounts)
-          ..where((row) => row.isSignedIn.equals(true) & row.isActive.equals(true))
-          ..orderBy([(row) => OrderingTerm.desc(row.updatedAt)]))
-        .get();
-    return rows.map((row) => ActiveSessionEntry(
-      accountId: row.id, username: row.username, displayName: row.displayName,
-      role: RolePermissions.parse(row.role), signedInAt: row.updatedAt,
-    )).toList(growable: false);
+    final rows =
+        await (_database.select(_database.userAccounts)
+              ..where(
+                (row) =>
+                    row.isSignedIn.equals(true) & row.isActive.equals(true),
+              )
+              ..orderBy([(row) => OrderingTerm.desc(row.updatedAt)]))
+            .get();
+    return rows
+        .map(
+          (row) => ActiveSessionEntry(
+            accountId: row.id,
+            username: row.username,
+            displayName: row.displayName,
+            role: RolePermissions.parse(row.role),
+            signedInAt: row.updatedAt,
+          ),
+        )
+        .toList(growable: false);
   }
 
   Future<void> forceSignOut({
@@ -497,35 +556,45 @@ class AuthRepository {
     required int targetAccountId,
   }) async {
     if (actor.role != UserRole.admin) {
-      throw StateError('Only an administrator can end another account session.');
+      throw StateError(
+        'Only an administrator can end another account session.',
+      );
     }
     if (actor.id == targetAccountId) {
       throw StateError('Use the normal sign-out action for your own session.');
     }
-    final target = await (_database.select(_database.userAccounts)
-          ..where((row) => row.id.equals(targetAccountId)))
-        .getSingleOrNull();
-    if (target == null) throw StateError('The selected account no longer exists.');
+    final target = await (_database.select(
+      _database.userAccounts,
+    )..where((row) => row.id.equals(targetAccountId))).getSingleOrNull();
+    if (target == null)
+      throw StateError('The selected account no longer exists.');
     if (!target.isSignedIn) return;
-    await (_database.update(_database.userAccounts)
-          ..where((row) => row.id.equals(targetAccountId)))
-        .write(UserAccountsCompanion(
-          isSignedIn: const Value(false), updatedAt: Value(_clock()),
-        ));
+    await (_database.update(
+      _database.userAccounts,
+    )..where((row) => row.id.equals(targetAccountId))).write(
+      UserAccountsCompanion(
+        isSignedIn: const Value(false),
+        updatedAt: Value(_clock()),
+      ),
+    );
     await _recordActivity(
-      accountId: target.id, username: target.username,
+      accountId: target.id,
+      username: target.username,
       eventType: 'session_revoked',
-      details: 'Session ended by administrator ' + actor.username + '.',
+      details: 'Session ended by administrator ${actor.username}.',
     );
   }
+
   Future<bool> verifyCurrentPassword({
     required AuthenticatedUser actor,
     required String password,
     required String action,
   }) async {
-    final account = await (_database.select(_database.userAccounts)
-          ..where((row) => row.id.equals(actor.id) & row.isActive.equals(true)))
-        .getSingleOrNull();
+    final account =
+        await (_database.select(_database.userAccounts)..where(
+              (row) => row.id.equals(actor.id) & row.isActive.equals(true),
+            ))
+            .getSingleOrNull();
     if (account == null) {
       throw StateError('The signed-in account is no longer available.');
     }
@@ -537,7 +606,9 @@ class AuthRepository {
     await _recordActivity(
       accountId: actor.id,
       username: actor.username,
-      eventType: valid ? 'sensitive_action_reauthenticated' : 'reauthentication_failed',
+      eventType: valid
+          ? 'sensitive_action_reauthenticated'
+          : 'reauthentication_failed',
       details: valid
           ? 'Password re-verified before: $action.'
           : 'Password verification failed before: $action.',
@@ -553,9 +624,9 @@ class AuthRepository {
     if (newPassword.length < 8) {
       throw ArgumentError('New password must contain at least 8 characters.');
     }
-    final account = await (_database.select(_database.userAccounts)
-          ..where((row) => row.id.equals(actor.id)))
-        .getSingleOrNull();
+    final account = await (_database.select(
+      _database.userAccounts,
+    )..where((row) => row.id.equals(actor.id))).getSingleOrNull();
     if (account == null || !account.isActive) {
       throw StateError('The signed-in account is no longer available.');
     }
@@ -577,14 +648,16 @@ class AuthRepository {
     }
     final salt = _createSalt();
     final hash = await _derivePasswordHashInBackground(newPassword, salt);
-    await (_database.update(_database.userAccounts)
-          ..where((row) => row.id.equals(actor.id)))
-        .write(UserAccountsCompanion(
-          passwordHash: Value(hash),
-          passwordSalt: Value(salt),
-          mustChangePassword: const Value(false),
-          updatedAt: Value(_clock()),
-        ));
+    await (_database.update(
+      _database.userAccounts,
+    )..where((row) => row.id.equals(actor.id))).write(
+      UserAccountsCompanion(
+        passwordHash: Value(hash),
+        passwordSalt: Value(salt),
+        mustChangePassword: const Value(false),
+        updatedAt: Value(_clock()),
+      ),
+    );
     await _recordActivity(
       accountId: actor.id,
       username: actor.username,
@@ -605,44 +678,53 @@ class AuthRepository {
       throw StateError('Use Change My Password to update your own password.');
     }
     if (newPassword.length < 8) {
-      throw ArgumentError('Temporary password must contain at least 8 characters.');
+      throw ArgumentError(
+        'Temporary password must contain at least 8 characters.',
+      );
     }
-    final target = await (_database.select(_database.userAccounts)
-          ..where((row) => row.id.equals(targetAccountId)))
-        .getSingleOrNull();
+    final target = await (_database.select(
+      _database.userAccounts,
+    )..where((row) => row.id.equals(targetAccountId))).getSingleOrNull();
     if (target == null) {
       throw StateError('The selected account no longer exists.');
     }
     final salt = _createSalt();
     final hash = await _derivePasswordHashInBackground(newPassword, salt);
-    await (_database.update(_database.userAccounts)
-          ..where((row) => row.id.equals(targetAccountId)))
-        .write(UserAccountsCompanion(
-          passwordHash: Value(hash),
-          passwordSalt: Value(salt),
-          mustChangePassword: const Value(true),
-          isSignedIn: const Value(false),
-          updatedAt: Value(_clock()),
-        ));
+    await (_database.update(
+      _database.userAccounts,
+    )..where((row) => row.id.equals(targetAccountId))).write(
+      UserAccountsCompanion(
+        passwordHash: Value(hash),
+        passwordSalt: Value(salt),
+        mustChangePassword: const Value(true),
+        isSignedIn: const Value(false),
+        updatedAt: Value(_clock()),
+      ),
+    );
     await _recordActivity(
       accountId: target.id,
       username: target.username,
       eventType: 'admin_password_reset',
-      details: 'Password reset by administrator ${actor.username}; change required at next sign-in.',
+      details:
+          'Password reset by administrator ${actor.username}; change required at next sign-in.',
     );
   }
 
   Future<void> logout() async {
-    final signedIn = await (_database.select(_database.userAccounts)
-          ..where((row) => row.isSignedIn.equals(true)))
-        .get();
+    final signedIn = await (_database.select(
+      _database.userAccounts,
+    )..where((row) => row.isSignedIn.equals(true))).get();
     for (final account in signedIn) {
-      await _recordActivity(accountId: account.id, username: account.username,
-          eventType: 'signed_out', details: 'User signed out.');
+      await _recordActivity(
+        accountId: account.id,
+        username: account.username,
+        eventType: 'signed_out',
+        details: 'User signed out.',
+      );
     }
-    await (_database.update(_database.userAccounts)).write(
-      const UserAccountsCompanion(isSignedIn: Value(false)),
-    );
+    await (_database.update(
+      _database.userAccounts,
+    )).write(const UserAccountsCompanion(isSignedIn: Value(false)));
   }
 
   Future<List<SecurityActivityEntry>> listSecurityActivity({
@@ -652,15 +734,25 @@ class AuthRepository {
     if (actor.role != UserRole.admin) {
       throw StateError('Only an administrator can review security activity.');
     }
-    final rows = await (_database.select(_database.securityActivityLogs)
-          ..orderBy([(row) => OrderingTerm.desc(row.occurredAt),
-            (row) => OrderingTerm.desc(row.id)])
-          ..limit(limit.clamp(1, 500).toInt()))
-        .get();
-    return rows.map((row) => SecurityActivityEntry(
-      id: row.id, username: row.username, eventType: row.eventType,
-      details: row.details, occurredAt: row.occurredAt,
-    )).toList(growable: false);
+    final rows =
+        await (_database.select(_database.securityActivityLogs)
+              ..orderBy([
+                (row) => OrderingTerm.desc(row.occurredAt),
+                (row) => OrderingTerm.desc(row.id),
+              ])
+              ..limit(limit.clamp(1, 500).toInt()))
+            .get();
+    return rows
+        .map(
+          (row) => SecurityActivityEntry(
+            id: row.id,
+            username: row.username,
+            eventType: row.eventType,
+            details: row.details,
+            occurredAt: row.occurredAt,
+          ),
+        )
+        .toList(growable: false);
   }
 
   Future<String> exportSecurityActivityCsv({
@@ -675,24 +767,29 @@ class AuthRepository {
       eventType: 'security_logs_exported',
       details: 'Administrator exported the local security audit CSV.',
     );
-    final rows = await (_database.select(_database.securityActivityLogs)
-          ..orderBy([(row) => OrderingTerm.asc(row.occurredAt),
-            (row) => OrderingTerm.asc(row.id)]))
-        .get();
+    final rows =
+        await (_database.select(_database.securityActivityLogs)..orderBy([
+              (row) => OrderingTerm.asc(row.occurredAt),
+              (row) => OrderingTerm.asc(row.id),
+            ]))
+            .get();
     String cell(Object? value) {
       final text = value?.toString() ?? '';
       return '"${text.replaceAll('"', '""')}"';
     }
+
     final output = StringBuffer()
       ..writeln('id,username,event_type,details,occurred_at_utc');
     for (final row in rows) {
-      output.writeln([
-        row.id,
-        cell(row.username),
-        cell(row.eventType),
-        cell(row.details),
-        cell(row.occurredAt.toUtc().toIso8601String()),
-      ].join(','));
+      output.writeln(
+        [
+          row.id,
+          cell(row.username),
+          cell(row.eventType),
+          cell(row.details),
+          cell(row.occurredAt.toUtc().toIso8601String()),
+        ].join(','),
+      );
     }
     return output.toString();
   }
@@ -702,13 +799,15 @@ class AuthRepository {
     required int retentionDays,
   }) async {
     if (actor.role != UserRole.admin) {
-      throw StateError('Only an administrator can manage security log retention.');
+      throw StateError(
+        'Only an administrator can manage security log retention.',
+      );
     }
     final days = retentionDays.clamp(30, 730).toInt();
     final cutoff = _clock().subtract(Duration(days: days));
-    final deleted = await (_database.delete(_database.securityActivityLogs)
-          ..where((row) => row.occurredAt.isSmallerThanValue(cutoff)))
-        .go();
+    final deleted = await (_database.delete(
+      _database.securityActivityLogs,
+    )..where((row) => row.occurredAt.isSmallerThanValue(cutoff))).go();
     await _recordActivity(
       accountId: actor.id,
       username: actor.username,
@@ -724,12 +823,17 @@ class AuthRepository {
     required String eventType,
     String? details,
   }) async {
-    await _database.into(_database.securityActivityLogs).insert(
-      SecurityActivityLogsCompanion.insert(
-        accountId: Value(accountId), username: username,
-        eventType: eventType, details: Value(details), occurredAt: Value(_clock()),
-      ),
-    );
+    await _database
+        .into(_database.securityActivityLogs)
+        .insert(
+          SecurityActivityLogsCompanion.insert(
+            accountId: Value(accountId),
+            username: username,
+            eventType: eventType,
+            details: Value(details),
+            occurredAt: Value(_clock()),
+          ),
+        );
   }
 
   void _validateCredentials(

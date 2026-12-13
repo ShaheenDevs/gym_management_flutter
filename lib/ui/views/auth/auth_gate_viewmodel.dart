@@ -20,7 +20,8 @@ class AuthGateViewModel extends BaseViewModel {
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
 
-  bool get mustChangePassword => _session.currentUser?.mustChangePassword ?? false;
+  bool get mustChangePassword =>
+      _session.currentUser?.mustChangePassword ?? false;
 
   bool isSetup = false;
   bool initialized = false;
@@ -62,7 +63,9 @@ class AuthGateViewModel extends BaseViewModel {
         );
         if (user == null) {
           final identifier = usernameController.text.trim();
-          final lockout = await _repository.getLoginLockoutRemaining(identifier);
+          final lockout = await _repository.getLoginLockoutRemaining(
+            identifier,
+          );
           if (lockout != null) {
             final minutes = (lockout.inSeconds / 60).ceil().clamp(1, 15);
             errorMessage =

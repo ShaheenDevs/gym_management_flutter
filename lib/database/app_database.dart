@@ -24,7 +24,8 @@ class UserAccounts extends Table {
 
   BoolColumn get isSignedIn => boolean().withDefault(const Constant(false))();
 
-  IntColumn get failedLoginAttempts => integer().withDefault(const Constant(0))();
+  IntColumn get failedLoginAttempts =>
+      integer().withDefault(const Constant(0))();
 
   DateTimeColumn get lockedUntil => dateTime().nullable()();
 
@@ -34,7 +35,8 @@ class UserAccounts extends Table {
 
   TextColumn get passwordSalt => text()();
 
-  BoolColumn get mustChangePassword => boolean().withDefault(const Constant(false))();
+  BoolColumn get mustChangePassword =>
+      boolean().withDefault(const Constant(false))();
 
   TextColumn get role => text().withDefault(const Constant('staff'))();
 
@@ -74,9 +76,11 @@ class GymSettings extends Table {
 
   TextColumn get themeMode => text().withDefault(const Constant('system'))();
 
-  IntColumn get sessionTimeoutMinutes => integer().withDefault(const Constant(5))();
+  IntColumn get sessionTimeoutMinutes =>
+      integer().withDefault(const Constant(5))();
 
-  IntColumn get securityLogRetentionDays => integer().withDefault(const Constant(365))();
+  IntColumn get securityLogRetentionDays =>
+      integer().withDefault(const Constant(365))();
 
   DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
 
@@ -593,12 +597,11 @@ class AppDatabase extends _$AppDatabase {
   }
 
   AppDatabase()
-      : encryptionKey = _configuredEncryptionKey,
-        super(_openConnection(_configuredEncryptionKey));
+    : encryptionKey = _configuredEncryptionKey,
+      super(_openConnection(_configuredEncryptionKey));
 
   @visibleForTesting
-  AppDatabase.forTesting(QueryExecutor executor, {this.encryptionKey})
-      : super(executor);
+  AppDatabase.forTesting(super.executor, {this.encryptionKey});
 
   final String? encryptionKey;
 
@@ -675,20 +678,29 @@ class AppDatabase extends _$AppDatabase {
         await migrator.createTable(dashboardShortcutPreferences);
       }
       if (from >= 2 && from < 14) {
-        await migrator.addColumn(userAccounts, userAccounts.failedLoginAttempts);
+        await migrator.addColumn(
+          userAccounts,
+          userAccounts.failedLoginAttempts,
+        );
         await migrator.addColumn(userAccounts, userAccounts.lockedUntil);
       }
       if (from < 15) {
         await migrator.createTable(securityActivityLogs);
       }
       if (from < 16) {
-        await migrator.addColumn(gymSettings, gymSettings.sessionTimeoutMinutes);
+        await migrator.addColumn(
+          gymSettings,
+          gymSettings.sessionTimeoutMinutes,
+        );
       }
       if (from >= 2 && from < 17) {
         await migrator.addColumn(userAccounts, userAccounts.mustChangePassword);
       }
       if (from < 18) {
-        await migrator.addColumn(gymSettings, gymSettings.securityLogRetentionDays);
+        await migrator.addColumn(
+          gymSettings,
+          gymSettings.securityLogRetentionDays,
+        );
       }
       if (from < 19) {
         await migrator.addColumn(gymSettings, gymSettings.themeMode);

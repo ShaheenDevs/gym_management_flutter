@@ -65,9 +65,27 @@ void main() {
     final accountColumnNames = accountColumns
         .map((row) => row.read<String>('name'))
         .toSet();
-    expect(accountColumnNames, containsAll({'email', 'is_signed_in', 'failed_login_attempts', 'locked_until', 'must_change_password'}));
-    final settingsColumns = await database.customSelect('PRAGMA table_info(gym_settings)').get();
-    expect(settingsColumns.map((row) => row.read<String>('name')), containsAll({'session_timeout_minutes', 'security_log_retention_days', 'theme_mode'}));
+    expect(
+      accountColumnNames,
+      containsAll({
+        'email',
+        'is_signed_in',
+        'failed_login_attempts',
+        'locked_until',
+        'must_change_password',
+      }),
+    );
+    final settingsColumns = await database
+        .customSelect('PRAGMA table_info(gym_settings)')
+        .get();
+    expect(
+      settingsColumns.map((row) => row.read<String>('name')),
+      containsAll({
+        'session_timeout_minutes',
+        'security_log_retention_days',
+        'theme_mode',
+      }),
+    );
   });
 
   test('upgrades a version 1 database and preserves existing data', () async {
@@ -223,18 +241,20 @@ void main() {
         .getSingle();
     expect(version.read<int>('user_version'), 19);
 
-    final account = await (database.select(database.userAccounts)
-          ..where((row) => row.username.equals('legacy-owner')))
-        .getSingle();
+    final account = await (database.select(
+      database.userAccounts,
+    )..where((row) => row.username.equals('legacy-owner'))).getSingle();
     expect(account.failedLoginAttempts, 0);
     expect(account.lockedUntil, isNull);
   });
 
-  test('upgrades version 15 gym settings with default security preferences', () async {
-    await database.close();
-    final legacyExecutor = NativeDatabase.memory(
-      setup: (sqlite) {
-        sqlite.execute('''
+  test(
+    'upgrades version 15 gym settings with default security preferences',
+    () async {
+      await database.close();
+      final legacyExecutor = NativeDatabase.memory(
+        setup: (sqlite) {
+          sqlite.execute('''
           CREATE TABLE gym_settings (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             gym_name TEXT NOT NULL DEFAULT 'My Gym',
@@ -246,8 +266,10 @@ void main() {
             updated_at INTEGER NOT NULL
           )
         ''');
-        sqlite.execute("INSERT INTO gym_settings (gym_name, currency_code, created_at, updated_at) VALUES ('Legacy Gym', 'PKR', 1, 1)");
-        sqlite.execute('''
+          sqlite.execute(
+            "INSERT INTO gym_settings (gym_name, currency_code, created_at, updated_at) VALUES ('Legacy Gym', 'PKR', 1, 1)",
+          );
+          sqlite.execute('''
           CREATE TABLE user_accounts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT NOT NULL UNIQUE,
@@ -264,24 +286,29 @@ void main() {
             updated_at INTEGER NOT NULL
           )
         ''');
-        sqlite.execute('PRAGMA user_version = 15');
-      },
-    );
-    database = AppDatabase.forTesting(legacyExecutor);
+          sqlite.execute('PRAGMA user_version = 15');
+        },
+      );
+      database = AppDatabase.forTesting(legacyExecutor);
 
-    final settings = await database.select(database.gymSettings).getSingle();
-    expect(settings.gymName, 'Legacy Gym');
-    expect(settings.sessionTimeoutMinutes, 5);
-    expect(settings.securityLogRetentionDays, 365);
-    final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 19);
-  });
+      final settings = await database.select(database.gymSettings).getSingle();
+      expect(settings.gymName, 'Legacy Gym');
+      expect(settings.sessionTimeoutMinutes, 5);
+      expect(settings.securityLogRetentionDays, 365);
+      final version = await database
+          .customSelect('PRAGMA user_version')
+          .getSingle();
+      expect(version.read<int>('user_version'), 19);
+    },
+  );
 
-  test('upgrades version 16 accounts with password-change flag disabled by default', () async {
-    await database.close();
-    final legacyExecutor = NativeDatabase.memory(
-      setup: (sqlite) {
-        sqlite.execute('''
+  test(
+    'upgrades version 16 accounts with password-change flag disabled by default',
+    () async {
+      await database.close();
+      final legacyExecutor = NativeDatabase.memory(
+        setup: (sqlite) {
+          sqlite.execute('''
           CREATE TABLE gym_settings (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             gym_name TEXT NOT NULL DEFAULT 'My Gym',
@@ -294,7 +321,7 @@ void main() {
             updated_at INTEGER NOT NULL
           )
         ''');
-        sqlite.execute('''
+          sqlite.execute('''
           CREATE TABLE user_accounts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT NOT NULL UNIQUE,
@@ -311,23 +338,26 @@ void main() {
             updated_at INTEGER NOT NULL
           )
         ''');
-        sqlite.execute("""
+          sqlite.execute("""
           INSERT INTO user_accounts
             (username, display_name, password_hash, password_salt, role, created_at, updated_at)
           VALUES ('legacy-user', 'Legacy User', 'hash', 'salt', 'staff', 1, 1)
         """);
-        sqlite.execute('PRAGMA user_version = 16');
-      },
-    );
-    database = AppDatabase.forTesting(legacyExecutor);
+          sqlite.execute('PRAGMA user_version = 16');
+        },
+      );
+      database = AppDatabase.forTesting(legacyExecutor);
 
-    final account = await (database.select(database.userAccounts)
-          ..where((row) => row.username.equals('legacy-user')))
-        .getSingle();
-    expect(account.mustChangePassword, isFalse);
-    final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 19);
-  });
+      final account = await (database.select(
+        database.userAccounts,
+      )..where((row) => row.username.equals('legacy-user'))).getSingle();
+      expect(account.mustChangePassword, isFalse);
+      final version = await database
+          .customSelect('PRAGMA user_version')
+          .getSingle();
+      expect(version.read<int>('user_version'), 19);
+    },
+  );
 
   test('upgrades version 17 gym settings with default audit retention', () async {
     await database.close();
@@ -346,7 +376,9 @@ void main() {
             updated_at INTEGER NOT NULL
           )
         ''');
-        sqlite.execute("INSERT INTO gym_settings (gym_name, currency_code, session_timeout_minutes, created_at, updated_at) VALUES ('Retention Gym', 'PKR', 10, 1, 1)");
+        sqlite.execute(
+          "INSERT INTO gym_settings (gym_name, currency_code, session_timeout_minutes, created_at, updated_at) VALUES ('Retention Gym', 'PKR', 10, 1, 1)",
+        );
         sqlite.execute('PRAGMA user_version = 17');
       },
     );
@@ -356,15 +388,19 @@ void main() {
     expect(settings.gymName, 'Retention Gym');
     expect(settings.sessionTimeoutMinutes, 10);
     expect(settings.securityLogRetentionDays, 365);
-    final version = await database.customSelect('PRAGMA user_version').getSingle();
+    final version = await database
+        .customSelect('PRAGMA user_version')
+        .getSingle();
     expect(version.read<int>('user_version'), 19);
   });
 
-  test('upgrades version 18 gym settings with the system theme default', () async {
-    await database.close();
-    final legacyExecutor = NativeDatabase.memory(
-      setup: (sqlite) {
-        sqlite.execute('''
+  test(
+    'upgrades version 18 gym settings with the system theme default',
+    () async {
+      await database.close();
+      final legacyExecutor = NativeDatabase.memory(
+        setup: (sqlite) {
+          sqlite.execute('''
           CREATE TABLE gym_settings (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             gym_name TEXT NOT NULL DEFAULT 'My Gym',
@@ -378,20 +414,23 @@ void main() {
             updated_at INTEGER NOT NULL
           )
         ''');
-        sqlite.execute(
-          "INSERT INTO gym_settings (gym_name, currency_code, created_at, updated_at) VALUES ('Existing Gym', 'PKR', 1, 1)",
-        );
-        sqlite.execute('PRAGMA user_version = 18');
-      },
-    );
-    database = AppDatabase.forTesting(legacyExecutor);
+          sqlite.execute(
+            "INSERT INTO gym_settings (gym_name, currency_code, created_at, updated_at) VALUES ('Existing Gym', 'PKR', 1, 1)",
+          );
+          sqlite.execute('PRAGMA user_version = 18');
+        },
+      );
+      database = AppDatabase.forTesting(legacyExecutor);
 
-    final settings = await database.select(database.gymSettings).getSingle();
-    expect(settings.gymName, 'Existing Gym');
-    expect(settings.themeMode, 'system');
-    final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 19);
-  });
+      final settings = await database.select(database.gymSettings).getSingle();
+      expect(settings.gymName, 'Existing Gym');
+      expect(settings.themeMode, 'system');
+      final version = await database
+          .customSelect('PRAGMA user_version')
+          .getSingle();
+      expect(version.read<int>('user_version'), 19);
+    },
+  );
 
   test('enables SQLite foreign-key enforcement', () async {
     final result = await database

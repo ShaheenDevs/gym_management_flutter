@@ -87,8 +87,9 @@ class StaffViewModel extends BaseViewModel {
         designation.trim().isEmpty) {
       throw StateError('Name, designation and phone are required.');
     }
-    if (monthlySalaryMinorUnits < 0)
+    if (monthlySalaryMinorUnits < 0) {
       throw StateError('Salary cannot be negative.');
+    }
     await _repository.addStaff(
       StaffProfilesCompanion.insert(
         fullName: fullName.trim(),
@@ -126,8 +127,9 @@ class StaffViewModel extends BaseViewModel {
         designation.trim().isEmpty) {
       throw StateError('Name, designation and phone are required.');
     }
-    if (monthlySalaryMinorUnits < 0)
+    if (monthlySalaryMinorUnits < 0) {
       throw StateError('Salary cannot be negative.');
+    }
     await _repository.updateStaff(
       profile.copyWith(
         fullName: fullName.trim(),
@@ -286,7 +288,8 @@ class StaffViewModel extends BaseViewModel {
   }
 
   void _requirePermission() {
-    if (!canManage)
+    if (!canManage) {
       throw StateError('Staff management permission is required.');
+    }
   }
 }

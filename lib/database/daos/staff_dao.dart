@@ -12,8 +12,9 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
     final query = select(staffProfiles);
     query.where((row) {
       Expression<bool> condition = const Constant(true);
-      if (staffType != null)
+      if (staffType != null) {
         condition = condition & row.staffType.equals(staffType);
+      }
       if (status != null) condition = condition & row.status.equals(status);
       return condition;
     });
@@ -76,10 +77,12 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
     query.where((row) {
       Expression<bool> condition = const Constant(true);
       if (staffId != null) condition = condition & row.staffId.equals(staffId);
-      if (from != null)
+      if (from != null) {
         condition = condition & row.endAt.isBiggerOrEqualValue(from);
-      if (to != null)
+      }
+      if (to != null) {
         condition = condition & row.startAt.isSmallerOrEqualValue(to);
+      }
       return condition;
     });
     query.orderBy([(row) => OrderingTerm.asc(row.startAt)]);
@@ -170,10 +173,12 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
     query.where((row) {
       Expression<bool> condition = const Constant(true);
       if (staffId != null) condition = condition & row.staffId.equals(staffId);
-      if (from != null)
+      if (from != null) {
         condition = condition & row.periodEnd.isBiggerOrEqualValue(from);
-      if (to != null)
+      }
+      if (to != null) {
         condition = condition & row.periodStart.isSmallerOrEqualValue(to);
+      }
       return condition;
     });
     query.orderBy([(row) => OrderingTerm.desc(row.paidAt)]);

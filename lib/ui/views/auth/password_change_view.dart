@@ -35,7 +35,9 @@ class _PasswordChangeViewState extends State<PasswordChangeView> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final user = _session.currentUser;
     if (user == null) {
-      setState(() => _error = 'Your session has expired. Please sign in again.');
+      setState(
+        () => _error = 'Your session has expired. Please sign in again.',
+      );
       return;
     }
     setState(() {
@@ -49,13 +51,15 @@ class _PasswordChangeViewState extends State<PasswordChangeView> {
         currentPassword: _currentController.text,
         newPassword: _newController.text,
       );
-      _session.start(AuthenticatedUser(
-        id: user.id,
-        username: user.username,
-        displayName: user.displayName,
-        role: user.role,
-        mustChangePassword: false,
-      ));
+      _session.start(
+        AuthenticatedUser(
+          id: user.id,
+          username: user.username,
+          displayName: user.displayName,
+          role: user.role,
+          mustChangePassword: false,
+        ),
+      );
       if (!mounted) return;
       if (widget.forced) {
         Navigator.of(context).pushAndRemoveUntil(
@@ -70,7 +74,9 @@ class _PasswordChangeViewState extends State<PasswordChangeView> {
     } on StateError catch (error) {
       setState(() => _error = error.message);
     } catch (_) {
-      setState(() => _error = 'Password could not be changed. Please try again.');
+      setState(
+        () => _error = 'Password could not be changed. Please try again.',
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -121,8 +127,16 @@ class _PasswordChangeViewState extends State<PasswordChangeView> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: dark
-                        ? const [Color(0xFF211D3B), Color(0xFF332442), Color(0xFF202D4C)]
-                        : const [Color(0xFFD9D2FF), Color(0xFFF4D5F0), Color(0xFFD5E3FF)],
+                        ? const [
+                            Color(0xFF211D3B),
+                            Color(0xFF332442),
+                            Color(0xFF202D4C),
+                          ]
+                        : const [
+                            Color(0xFFD9D2FF),
+                            Color(0xFFF4D5F0),
+                            Color(0xFFD5E3FF),
+                          ],
                   ),
                 ),
               ),
@@ -141,21 +155,32 @@ class _PasswordChangeViewState extends State<PasswordChangeView> {
                           padding: const EdgeInsets.all(24),
                           decoration: BoxDecoration(
                             color: dark
-                                ? const Color(0xFF302B49).withValues(alpha: 0.82)
+                                ? const Color(
+                                    0xFF302B49,
+                                  ).withValues(alpha: 0.82)
                                 : Colors.white.withValues(alpha: 0.72),
                             borderRadius: BorderRadius.circular(28),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.7),
+                            ),
                           ),
                           child: Form(
                             key: _formKey,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(Icons.shield_outlined, size: 42, color: AppTheme.lavender),
+                                const Icon(
+                                  Icons.shield_outlined,
+                                  size: 42,
+                                  color: AppTheme.lavender,
+                                ),
                                 const SizedBox(height: 16),
                                 Text(
-                                  widget.forced ? 'Set a new password to continue' : 'Update your account password',
-                                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                                  widget.forced
+                                      ? 'Set a new password to continue'
+                                      : 'Update your account password',
+                                  style: Theme.of(context).textTheme.titleLarge
+                                      ?.copyWith(fontWeight: FontWeight.w800),
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
@@ -165,28 +190,45 @@ class _PasswordChangeViewState extends State<PasswordChangeView> {
                                   style: Theme.of(context).textTheme.bodyMedium,
                                 ),
                                 const SizedBox(height: 22),
-                                _passwordField(_currentController, 'Current password'),
+                                _passwordField(
+                                  _currentController,
+                                  'Current password',
+                                ),
                                 _passwordField(
                                   _newController,
                                   'New password (8+ characters)',
-                                  validator: (value) => value == null || value.length < 8
+                                  validator: (value) =>
+                                      value == null || value.length < 8
                                       ? 'Use at least 8 characters'
                                       : null,
                                 ),
                                 _passwordField(
                                   _confirmController,
                                   'Confirm new password',
-                                  validator: (value) => value != _newController.text
+                                  validator: (value) =>
+                                      value != _newController.text
                                       ? 'Passwords do not match'
                                       : null,
                                 ),
                                 if (_error != null) ...[
                                   const SizedBox(height: 8),
-                                  Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                                  Text(
+                                    _error!,
+                                    style: TextStyle(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.error,
+                                    ),
+                                  ),
                                 ],
                                 if (_success != null) ...[
                                   const SizedBox(height: 8),
-                                  Text(_success!, style: const TextStyle(color: Color(0xFF23845E))),
+                                  Text(
+                                    _success!,
+                                    style: const TextStyle(
+                                      color: Color(0xFF23845E),
+                                    ),
+                                  ),
                                 ],
                                 const SizedBox(height: 12),
                                 SizedBox(
@@ -194,9 +236,17 @@ class _PasswordChangeViewState extends State<PasswordChangeView> {
                                   child: FilledButton.icon(
                                     onPressed: _busy ? null : _save,
                                     icon: _busy
-                                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                        ? const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
                                         : const Icon(Icons.lock_reset_rounded),
-                                    label: Text(_busy ? 'Saving…' : 'Save new password'),
+                                    label: Text(
+                                      _busy ? 'Saving…' : 'Save new password',
+                                    ),
                                   ),
                                 ),
                               ],
@@ -227,8 +277,15 @@ class _PasswordChangeViewState extends State<PasswordChangeView> {
         obscureText: true,
         autocorrect: false,
         enableSuggestions: false,
-        decoration: InputDecoration(labelText: label, prefixIcon: const Icon(Icons.lock_outline_rounded)),
-        validator: validator ?? (value) => value == null || value.isEmpty ? 'This field is required' : null,
+        decoration: InputDecoration(
+          labelText: label,
+          prefixIcon: const Icon(Icons.lock_outline_rounded),
+        ),
+        validator:
+            validator ??
+            (value) => value == null || value.isEmpty
+                ? 'This field is required'
+                : null,
       ),
     );
   }

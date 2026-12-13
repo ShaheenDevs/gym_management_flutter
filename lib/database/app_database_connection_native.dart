@@ -35,7 +35,6 @@ LazyDatabase openDatabaseConnection({String? encryptionKey}) {
   });
 }
 
- 
 bool validateDatabaseBackup(
   String path,
   int expectedSchemaVersion, {
@@ -116,7 +115,11 @@ Future<bool> applyPendingDatabaseRestoreInDirectory({
     }
     final installedHash = await sha256.bind(databaseFile.openRead()).first;
     if (installedHash.toString() != expectedHash ||
-        !validateDatabaseBackup(databaseFile.path, currentSchemaVersion, encryptionKey: encryptionKey)) {
+        !validateDatabaseBackup(
+          databaseFile.path,
+          currentSchemaVersion,
+          encryptionKey: encryptionKey,
+        )) {
       throw StateError(
         'The installed restore could not be verified. The recovery marker was preserved.',
       );
@@ -126,7 +129,8 @@ Future<bool> applyPendingDatabaseRestoreInDirectory({
     // installed database, so a missing manifest is safe to finalize here.
     if (await pendingManifest.exists()) {
       final installedManifest =
-          jsonDecode(await pendingManifest.readAsString()) as Map<String, dynamic>;
+          jsonDecode(await pendingManifest.readAsString())
+              as Map<String, dynamic>;
       if (installedManifest['format'] != 'gym-management-sqlite-backup' ||
           installedManifest['schemaVersion'] != currentSchemaVersion ||
           installedManifest['sha256'] != expectedHash ||
@@ -156,12 +160,16 @@ Future<bool> applyPendingDatabaseRestoreInDirectory({
   if (encryptionKey == null) {
     final header = await pendingFile.openRead(0, 16).first;
     if (!_restoreBytesEqual(header, utf8.encode('SQLite format 3\u0000'))) {
-      throw StateError('The staged restore is not a valid SQLite file. The current database was not changed.');
+      throw StateError(
+        'The staged restore is not a valid SQLite file. The current database was not changed.',
+      );
     }
   }
   final checksum = await sha256.bind(pendingFile.openRead()).first;
   if (checksum.toString() != expectedHash) {
-    throw StateError('The staged restore checksum is invalid. The current database was not changed.');
+    throw StateError(
+      'The staged restore checksum is invalid. The current database was not changed.',
+    );
   }
 
   final manifest =
@@ -170,11 +178,19 @@ Future<bool> applyPendingDatabaseRestoreInDirectory({
       manifest['schemaVersion'] != currentSchemaVersion ||
       manifest['sha256'] != expectedHash ||
       manifest['fileSizeBytes'] != expectedSize) {
-    throw StateError('The staged restore manifest is invalid. The current database was not changed.');
+    throw StateError(
+      'The staged restore manifest is invalid. The current database was not changed.',
+    );
   }
 
-  if (!validateDatabaseBackup(pendingFile.path, currentSchemaVersion, encryptionKey: encryptionKey)) {
-    throw StateError('The staged restore failed SQLite integrity validation. The current database was not changed.');
+  if (!validateDatabaseBackup(
+    pendingFile.path,
+    currentSchemaVersion,
+    encryptionKey: encryptionKey,
+  )) {
+    throw StateError(
+      'The staged restore failed SQLite integrity validation. The current database was not changed.',
+    );
   }
 
   final suffix = DateTime.now().millisecondsSinceEpoch.toString();

@@ -1,4 +1,8 @@
+import 'dart:ui' as ui;
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:gym_management_flutter/app/app.locator.dart';
 import 'package:gym_management_flutter/auth/auth_session_service.dart';
 import 'package:gym_management_flutter/auth/role_permissions.dart';
@@ -119,7 +123,7 @@ class MembersView extends StackedView<MembersViewModel> {
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
                         itemCount: viewModel.members.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (context, index) {
                           final member = viewModel.members[index];
                           return Card(
@@ -172,7 +176,12 @@ class MembersView extends StackedView<MembersViewModel> {
                               isThreeLine: true,
                               trailing: PopupMenuButton<String>(
                                 onSelected: (value) async {
-                                  if (value == 'edit') {
+                                  if (value == 'download') {
+                                    await _showMemberCardDialog(
+                                      context,
+                                      member,
+                                    );
+                                  } else if (value == 'edit') {
                                     await _showMemberDialog(
                                       context,
                                       viewModel,
@@ -240,6 +249,14 @@ class MembersView extends StackedView<MembersViewModel> {
                                   }
                                 },
                                 itemBuilder: (_) => [
+                                  const PopupMenuItem(
+                                    value: 'download',
+                                    child: ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      leading: Icon(Icons.download_rounded),
+                                      title: Text('Download member card'),
+                                    ),
+                                  ),
                                   const PopupMenuItem(
                                     value: 'edit',
                                     child: Text('Edit member'),
@@ -403,6 +420,16 @@ class MembersView extends StackedView<MembersViewModel> {
     );
   }
 
+  Future<void> _showMemberCardDialog(
+    BuildContext context,
+    Member member,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _MemberCardDialog(member: member),
+    );
+  }
+
   Future<void> _showMemberDialog(
     BuildContext context,
     MembersViewModel viewModel, {
@@ -424,6 +451,203 @@ class MembersView extends StackedView<MembersViewModel> {
   void onViewModelReady(MembersViewModel viewModel) {
     viewModel.initialise();
     super.onViewModelReady(viewModel);
+  }
+}
+
+class _MemberCardDialog extends StatefulWidget {
+  const _MemberCardDialog({required this.member});
+
+  final Member member;
+
+  @override
+  State<_MemberCardDialog> createState() => _MemberCardDialogState();
+}
+
+class _MemberCardDialogState extends State<_MemberCardDialog> {
+  final _cardKey = GlobalKey();
+  bool _isSaving = false;
+  String? _errorMessage;
+
+  Future<void> _downloadCard() async {
+    setState(() {
+      _isSaving = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final renderObject = _cardKey.currentContext?.findRenderObject();
+      if (renderObject is! RenderRepaintBoundary) {
+        throw StateError('The member card is not ready to export.');
+      }
+
+      final image = await renderObject.toImage(pixelRatio: 300 / 101.6);
+      final imageData = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      if (imageData == null) {
+        throw StateError('The member card image could not be created.');
+      }
+
+      final memberCode = widget.member.memberCode.replaceAll(
+        RegExp(r'[^A-Za-z0-9_-]'),
+        '_',
+      );
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: 'Save member card',
+        fileName: '${memberCode}_member_card.png',
+        type: FileType.custom,
+        allowedExtensions: ['png'],
+        bytes: imageData.buffer.asUint8List(
+          imageData.offsetInBytes,
+          imageData.lengthInBytes,
+        ),
+      );
+      if (!mounted) return;
+      if (path != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Member card saved as a PNG image.')),
+        );
+        Navigator.of(context).pop();
+      } else {
+        setState(() => _isSaving = false);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _errorMessage = 'Could not save the member card: $error';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Member card'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: MediaQuery.sizeOf(context).width - 80,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: RepaintBoundary(
+                  key: _cardKey,
+                  child: _MemberIdCard(member: widget.member),
+                ),
+              ),
+            ),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _errorMessage!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton.icon(
+          onPressed: _isSaving ? null : _downloadCard,
+          icon: _isSaving
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.download_rounded),
+          label: const Text('Download PNG'),
+        ),
+      ],
+    );
+  }
+}
+
+class _MemberIdCard extends StatelessWidget {
+  const _MemberIdCard({required this.member});
+
+  final Member member;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 342.4,
+      height: 215.92,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF40386F), Color(0xFF76548C), Color(0xFFB36B87)],
+        ),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'GYM MEMBERSHIP',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.4,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  member.fullName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  member.memberCode,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '${member.phone}  •  ${member.status.toUpperCase()}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: QrImageView(
+              data: member.memberCode,
+              version: QrVersions.auto,
+              size: 112,
+              backgroundColor: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

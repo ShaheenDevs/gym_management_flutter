@@ -112,8 +112,9 @@ class StaffView extends StackedView<StaffViewModel> {
   }
 
   Widget _profiles(BuildContext context, StaffViewModel vm) {
-    if (vm.staff.isEmpty)
+    if (vm.staff.isEmpty) {
       return const _EmptyState('No trainers or staff profiles yet.');
+    }
     return RefreshIndicator(
       onRefresh: vm.initialise,
       child: ListView.builder(
@@ -132,15 +133,7 @@ class StaffView extends StackedView<StaffViewModel> {
               ),
               title: Text(person.fullName),
               subtitle: Text(
-                person.designation +
-                    ' • ' +
-                    person.phone +
-                    '\n' +
-                    (person.staffType == 'trainer' ? 'Trainer' : 'Staff') +
-                    ' • PKR ' +
-                    (person.monthlySalaryMinorUnits / 100).toStringAsFixed(2) +
-                    ' / month • ' +
-                    person.status,
+                '${person.designation} • ${person.phone}\n${person.staffType == 'trainer' ? 'Trainer' : 'Staff'} • PKR ${(person.monthlySalaryMinorUnits / 100).toStringAsFixed(2)} / month • ${person.status}',
               ),
               isThreeLine: true,
               trailing: PopupMenuButton<String>(
@@ -188,14 +181,15 @@ class StaffView extends StackedView<StaffViewModel> {
               onClear: () => vm.filterSchedules(),
             );
           }
-          if (index == 1)
+          if (index == 1) {
             return vm.schedules.isEmpty
                 ? const _EmptyState('No shifts found for this date range.')
                 : const SizedBox.shrink();
+          }
           final shift = vm.schedules[index - 2];
           final matches = vm.staff.where((item) => item.id == shift.staffId);
           final personName = matches.isEmpty
-              ? 'Staff #' + shift.staffId.toString()
+              ? 'Staff #${shift.staffId}'
               : matches.first.fullName;
           return Card(
             child: ListTile(
@@ -204,11 +198,7 @@ class StaffView extends StackedView<StaffViewModel> {
               ),
               title: Text(shift.title),
               subtitle: Text(
-                personName +
-                    '\n' +
-                    _dateTime(shift.startAt) +
-                    ' – ' +
-                    _dateTime(shift.endAt),
+                '$personName\n${_dateTime(shift.startAt)} – ${_dateTime(shift.endAt)}',
               ),
               isThreeLine: true,
               trailing: PopupMenuButton<String>(
@@ -280,7 +270,7 @@ class StaffView extends StackedView<StaffViewModel> {
                       Expanded(
                         child: _SalaryMetric(
                           label: 'Total paid',
-                          value: 'PKR ' + (totalPaid / 100).toStringAsFixed(2),
+                          value: 'PKR ${(totalPaid / 100).toStringAsFixed(2)}',
                           icon: Icons.payments_rounded,
                         ),
                       ),
@@ -289,17 +279,14 @@ class StaffView extends StackedView<StaffViewModel> {
                         child: _SalaryMetric(
                           label: 'Active monthly payroll',
                           value:
-                              'PKR ' +
-                              (monthlyPayroll / 100).toStringAsFixed(2),
+                              'PKR ${(monthlyPayroll / 100).toStringAsFixed(2)}',
                           icon: Icons.account_balance_wallet_rounded,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Text(
-                    'Recorded payments: ' + vm.salaryPayments.length.toString(),
-                  ),
+                  Text('Recorded payments: ${vm.salaryPayments.length}'),
                 ],
               ),
             ),
@@ -315,7 +302,7 @@ class StaffView extends StackedView<StaffViewModel> {
                 (item) => item.id == payment.staffId,
               );
               final personName = matches.isEmpty
-                  ? 'Staff #' + payment.staffId.toString()
+                  ? 'Staff #${payment.staffId}'
                   : matches.first.fullName;
               return Card(
                 child: ListTile(
@@ -324,19 +311,11 @@ class StaffView extends StackedView<StaffViewModel> {
                   ),
                   title: Text(personName),
                   subtitle: Text(
-                    'Period: ' +
-                        _date(payment.periodStart) +
-                        ' – ' +
-                        _date(payment.periodEnd) +
-                        '\nPaid: ' +
-                        _date(payment.paidAt) +
-                        ' • ' +
-                        payment.paymentMethod,
+                    'Period: ${_date(payment.periodStart)} – ${_date(payment.periodEnd)}\nPaid: ${_date(payment.paidAt)} • ${payment.paymentMethod}',
                   ),
                   isThreeLine: true,
                   trailing: Text(
-                    'PKR ' +
-                        (payment.amountMinorUnits / 100).toStringAsFixed(2),
+                    'PKR ${(payment.amountMinorUnits / 100).toStringAsFixed(2)}',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
@@ -375,7 +354,7 @@ class StaffView extends StackedView<StaffViewModel> {
               icon: const Icon(Icons.filter_alt_rounded),
               label: Text(
                 hasRange
-                    ? _date(from) + ' – ' + _date(to)
+                    ? '${_date(from)} – ${_date(to)}'
                     : 'Filter by date range',
               ),
             ),
@@ -426,7 +405,7 @@ class StaffView extends StackedView<StaffViewModel> {
                     decoration: const InputDecoration(labelText: 'Full name *'),
                   ),
                   DropdownButtonFormField<String>(
-                    value: type,
+                    initialValue: type,
                     decoration: const InputDecoration(
                       labelText: 'Profile type',
                     ),
@@ -480,11 +459,12 @@ class StaffView extends StackedView<StaffViewModel> {
                           firstDate: DateTime(2000),
                           lastDate: DateTime.now(),
                         );
-                        if (picked != null)
+                        if (picked != null) {
                           setState(() => joiningDate = picked);
+                        }
                       },
                       icon: const Icon(Icons.date_range_rounded),
-                      label: Text('Joined: ' + _date(joiningDate)),
+                      label: Text('Joined: ${_date(joiningDate)}'),
                     ),
                   ),
                 ],
@@ -505,8 +485,9 @@ class StaffView extends StackedView<StaffViewModel> {
                     designation.text.trim().isEmpty ||
                     phone.text.trim().isEmpty ||
                     parsed == null ||
-                    parsed < 0)
+                    parsed < 0) {
                   return;
+                }
                 try {
                   if (profile == null) {
                     await vm.addStaff(
@@ -534,10 +515,11 @@ class StaffView extends StackedView<StaffViewModel> {
                   }
                   if (dialogContext.mounted) Navigator.pop(dialogContext);
                 } catch (error) {
-                  if (dialogContext.mounted)
+                  if (dialogContext.mounted) {
                     ScaffoldMessenger.of(
                       dialogContext,
                     ).showSnackBar(SnackBar(content: Text(error.toString())));
+                  }
                 }
               },
               child: const Text('Save'),
@@ -587,7 +569,7 @@ class StaffView extends StackedView<StaffViewModel> {
                 mainAxisSize: MainAxisSize.min,
                 children: _withDialogFieldSpacing([
                   DropdownButtonFormField<int>(
-                    value: staffId,
+                    initialValue: staffId,
                     decoration: const InputDecoration(
                       labelText: 'Trainer / staff',
                     ),
@@ -596,7 +578,7 @@ class StaffView extends StackedView<StaffViewModel> {
                           (person) => DropdownMenuItem(
                             value: person.id,
                             child: Text(
-                              person.fullName + ' — ' + person.designation,
+                              '${person.fullName} — ${person.designation}',
                             ),
                           ),
                         )
@@ -631,7 +613,7 @@ class StaffView extends StackedView<StaffViewModel> {
                         context: context,
                         initialTime: TimeOfDay.fromDateTime(start),
                       );
-                      if (time != null)
+                      if (time != null) {
                         setState(
                           () => start = DateTime(
                             date.year,
@@ -641,6 +623,7 @@ class StaffView extends StackedView<StaffViewModel> {
                             time.minute,
                           ),
                         );
+                      }
                     },
                   ),
                   ListTile(
@@ -662,7 +645,7 @@ class StaffView extends StackedView<StaffViewModel> {
                         context: context,
                         initialTime: TimeOfDay.fromDateTime(end),
                       );
-                      if (time != null)
+                      if (time != null) {
                         setState(
                           () => end = DateTime(
                             date.year,
@@ -672,6 +655,7 @@ class StaffView extends StackedView<StaffViewModel> {
                             time.minute,
                           ),
                         );
+                      }
                     },
                   ),
                 ]),
@@ -706,10 +690,11 @@ class StaffView extends StackedView<StaffViewModel> {
                   }
                   if (dialogContext.mounted) Navigator.pop(dialogContext);
                 } catch (error) {
-                  if (dialogContext.mounted)
+                  if (dialogContext.mounted) {
                     ScaffoldMessenger.of(
                       dialogContext,
                     ).showSnackBar(SnackBar(content: Text(error.toString())));
+                  }
                 }
               },
               child: Text(shift == null ? 'Schedule' : 'Save changes'),
@@ -752,7 +737,7 @@ class StaffView extends StackedView<StaffViewModel> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DropdownButtonFormField<int>(
-                    value: staffId,
+                    initialValue: staffId,
                     decoration: const InputDecoration(
                       labelText: 'Trainer / staff',
                     ),
@@ -777,7 +762,7 @@ class StaffView extends StackedView<StaffViewModel> {
                     ),
                   ),
                   DropdownButtonFormField<String>(
-                    value: method,
+                    initialValue: method,
                     decoration: const InputDecoration(
                       labelText: 'Payment method',
                     ),
@@ -797,7 +782,7 @@ class StaffView extends StackedView<StaffViewModel> {
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Salary period'),
                     subtitle: Text(
-                      _date(periodStart) + ' – ' + _date(periodEnd),
+                      '${_date(periodStart)} – ${_date(periodEnd)}',
                     ),
                     trailing: const Icon(Icons.date_range_rounded),
                     onTap: () async {
@@ -810,11 +795,12 @@ class StaffView extends StackedView<StaffViewModel> {
                           end: periodEnd,
                         ),
                       );
-                      if (picked != null)
+                      if (picked != null) {
                         setState(() {
                           periodStart = picked.start;
                           periodEnd = picked.end;
                         });
+                      }
                     },
                   ),
                   TextField(
@@ -852,10 +838,11 @@ class StaffView extends StackedView<StaffViewModel> {
                   );
                   if (dialogContext.mounted) Navigator.pop(dialogContext);
                 } catch (error) {
-                  if (dialogContext.mounted)
+                  if (dialogContext.mounted) {
                     ScaffoldMessenger.of(
                       dialogContext,
                     ).showSnackBar(SnackBar(content: Text(error.toString())));
+                  }
                 }
               },
               child: const Text('Save payment'),
@@ -927,14 +914,6 @@ class _EmptyState extends StatelessWidget {
 }
 
 String _date(DateTime value) =>
-    value.day.toString().padLeft(2, '0') +
-    '/' +
-    value.month.toString().padLeft(2, '0') +
-    '/' +
-    value.year.toString();
+    '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
 String _dateTime(DateTime value) =>
-    _date(value) +
-    ' ' +
-    value.hour.toString().padLeft(2, '0') +
-    ':' +
-    value.minute.toString().padLeft(2, '0');
+    '${_date(value)} ${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';

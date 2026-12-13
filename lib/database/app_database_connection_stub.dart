@@ -11,4 +11,8 @@ Future<bool> applyPendingDatabaseRestore({
   String? encryptionKey,
 }) async => false;
 
-bool validateDatabaseBackup(String path, int expectedSchemaVersion, {String? encryptionKey}) => false;
+bool validateDatabaseBackup(
+  String path,
+  int expectedSchemaVersion, {
+  String? encryptionKey,
+}) => false;

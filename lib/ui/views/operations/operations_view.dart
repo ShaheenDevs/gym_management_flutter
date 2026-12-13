@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:gym_management_flutter/app/app.locator.dart';
 import 'package:gym_management_flutter/auth/auth_session_service.dart';
@@ -388,7 +390,7 @@ class OperationsView extends StackedView<OperationsViewModel> {
                   _field(location, 'Gym location / room'),
                   _field(notes, 'Notes', maxLines: 2),
                   DropdownButtonFormField<String>(
-                    value: condition,
+                    initialValue: condition,
                     decoration: const InputDecoration(labelText: 'Condition'),
                     items: const [
                       DropdownMenuItem(
@@ -403,7 +405,7 @@ class OperationsView extends StackedView<OperationsViewModel> {
                         setState(() => condition = value ?? 'good'),
                   ),
                   DropdownButtonFormField<String>(
-                    value: status,
+                    initialValue: status,
                     decoration: const InputDecoration(
                       labelText: 'Availability / status',
                     ),
@@ -532,7 +534,7 @@ class OperationsView extends StackedView<OperationsViewModel> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DropdownButtonFormField<int>(
-                    value: equipmentId,
+                    initialValue: equipmentId,
                     decoration: const InputDecoration(labelText: 'Equipment'),
                     items: availableEquipment
                         .map(
@@ -563,7 +565,7 @@ class OperationsView extends StackedView<OperationsViewModel> {
                     onPicked: (value) => setState(() => nextDueAt = value),
                   ),
                   DropdownButtonFormField<String>(
-                    value: status,
+                    initialValue: status,
                     decoration: const InputDecoration(labelText: 'Status'),
                     items: const [
                       DropdownMenuItem(
@@ -778,8 +780,9 @@ class OperationsView extends StackedView<OperationsViewModel> {
         ).showSnackBar(const SnackBar(content: Text('Saved successfully.')));
       }
     } catch (error) {
-      if (context.mounted)
+      if (context.mounted) {
         _message(context, error.toString().replaceFirst('Bad state: ', ''));
+      }
     }
   }
 
@@ -808,10 +811,12 @@ class OperationsView extends StackedView<OperationsViewModel> {
 
   IconData _equipmentIcon(String category) {
     final value = category.toLowerCase();
-    if (value.contains('cardio') || value.contains('tread'))
+    if (value.contains('cardio') || value.contains('tread')) {
       return Icons.directions_run_rounded;
-    if (value.contains('weight') || value.contains('strength'))
+    }
+    if (value.contains('weight') || value.contains('strength')) {
       return Icons.fitness_center_rounded;
+    }
     if (value.contains('machine')) return Icons.precision_manufacturing_rounded;
     return Icons.sports_gymnastics_rounded;
   }

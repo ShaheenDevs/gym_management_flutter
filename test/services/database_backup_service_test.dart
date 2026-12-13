@@ -27,9 +27,11 @@ void main() {
   });
 
   test('creates a valid SQLite snapshot and a checksum manifest', () async {
-    await database.into(database.gymSettings).insert(
-      GymSettingsCompanion.insert(gymName: const Value('Backup Test Gym')),
-    );
+    await database
+        .into(database.gymSettings)
+        .insert(
+          GymSettingsCompanion.insert(gymName: const Value('Backup Test Gym')),
+        );
 
     final service = DatabaseBackupService(
       database,
@@ -46,14 +48,11 @@ void main() {
     expect(result.sha256, hasLength(64));
 
     final header = await result.file.openRead(0, 16).first;
-    expect(
-      utf8.decode(header),
-      'SQLite format 3\u0000',
-    );
+    expect(utf8.decode(header), 'SQLite format 3\u0000');
 
-    final manifest = jsonDecode(
-      await result.manifestFile.readAsString(),
-    ) as Map<String, dynamic>;
+    final manifest =
+        jsonDecode(await result.manifestFile.readAsString())
+            as Map<String, dynamic>;
     expect(manifest['schemaVersion'], AppDatabase.currentSchemaVersion);
     expect(manifest['sha256'], result.sha256);
     expect(manifest['fileSizeBytes'], result.fileSizeBytes);
@@ -71,75 +70,86 @@ void main() {
     }
   });
 
-  test('encrypted database backups remain encrypted and portable exports restore', () async {
-    const encryptionKey =
-        '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
-    final liveDatabaseFile = File('${temporaryDirectory.path}/live_encrypted.sqlite');
-    final encryptedDatabase = AppDatabase.forTesting(
-      NativeDatabase.createInBackground(
-        liveDatabaseFile,
-        setup: (rawDb) {
-          rawDb.execute("PRAGMA cipher = 'sqlcipher'");
-          rawDb.execute('PRAGMA legacy = 4');
-          rawDb.execute("PRAGMA key = \"x'$encryptionKey'\"");
-        },
-      ),
-      encryptionKey: encryptionKey,
-    );
-    try {
-      await encryptedDatabase.into(encryptedDatabase.gymSettings).insert(
-        GymSettingsCompanion.insert(
-          gymName: const Value('Encrypted Portable Gym'),
+  test(
+    'encrypted database backups remain encrypted and portable exports restore',
+    () async {
+      const encryptionKey =
+          '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+      final liveDatabaseFile = File(
+        '${temporaryDirectory.path}/live_encrypted.sqlite',
+      );
+      final encryptedDatabase = AppDatabase.forTesting(
+        NativeDatabase.createInBackground(
+          liveDatabaseFile,
+          setup: (rawDb) {
+            rawDb.execute("PRAGMA cipher = 'sqlcipher'");
+            rawDb.execute('PRAGMA legacy = 4');
+            rawDb.execute("PRAGMA key = \"x'$encryptionKey'\"");
+          },
         ),
+        encryptionKey: encryptionKey,
       );
-      final service = DatabaseBackupService(
-        encryptedDatabase,
-        directoryProvider: () async => temporaryDirectory,
-      );
-      final backup = await service.createBackup();
+      try {
+        await encryptedDatabase
+            .into(encryptedDatabase.gymSettings)
+            .insert(
+              GymSettingsCompanion.insert(
+                gymName: const Value('Encrypted Portable Gym'),
+              ),
+            );
+        final service = DatabaseBackupService(
+          encryptedDatabase,
+          directoryProvider: () async => temporaryDirectory,
+        );
+        final backup = await service.createBackup();
 
-      expect(
-        validateDatabaseBackup(
-          backup.file.path,
-          encryptedDatabase.schemaVersion,
-          encryptionKey: encryptionKey,
-        ),
-        isTrue,
-      );
-      expect(await service.verifyBackup(backup), isTrue);
+        expect(
+          validateDatabaseBackup(
+            backup.file.path,
+            encryptedDatabase.schemaVersion,
+            encryptionKey: encryptionKey,
+          ),
+          isTrue,
+        );
+        expect(await service.verifyBackup(backup), isTrue);
 
-      final portable = await service.createEncryptedExport(
-        backup,
-        password: 'PortableBackupPassword123!',
-      );
-      expect(await portable.readAsString(), isNot(contains('Encrypted Portable Gym')));
+        final portable = await service.createEncryptedExport(
+          backup,
+          password: 'PortableBackupPassword123!',
+        );
+        expect(
+          await portable.readAsString(),
+          isNot(contains('Encrypted Portable Gym')),
+        );
 
-      await service.stageEncryptedRestore(
-        encryptedFile: portable,
-        password: 'PortableBackupPassword123!',
-      );
-      final pending = File('${temporaryDirectory.path}/pending_restore.sqlite');
-      expect(
-        validateDatabaseBackup(
-          pending.path,
-          encryptedDatabase.schemaVersion,
-          encryptionKey: encryptionKey,
-        ),
-        isTrue,
-      );
-    } finally {
-      await encryptedDatabase.close();
-    }
-  });
+        await service.stageEncryptedRestore(
+          encryptedFile: portable,
+          password: 'PortableBackupPassword123!',
+        );
+        final pending = File(
+          '${temporaryDirectory.path}/pending_restore.sqlite',
+        );
+        expect(
+          validateDatabaseBackup(
+            pending.path,
+            encryptedDatabase.schemaVersion,
+            encryptionKey: encryptionKey,
+          ),
+          isTrue,
+        );
+      } finally {
+        await encryptedDatabase.close();
+      }
+    },
+  );
 
   test('creates a separate backup on each invocation', () async {
     var tick = 0;
     final service = DatabaseBackupService(
       database,
       directoryProvider: () async => temporaryDirectory,
-      clock: () => DateTime.utc(2026, 12, 12, 10, 30).add(
-        Duration(seconds: tick++),
-      ),
+      clock: () =>
+          DateTime.utc(2026, 12, 12, 10, 30).add(Duration(seconds: tick++)),
     );
 
     final first = await service.createBackup();
@@ -172,9 +182,8 @@ void main() {
       database,
       directoryProvider: () async => temporaryDirectory,
       maxBackupsToKeep: 2,
-      clock: () => DateTime.utc(2026, 12, 12, 14, 0).add(
-        Duration(seconds: tick++),
-      ),
+      clock: () =>
+          DateTime.utc(2026, 12, 12, 14, 0).add(Duration(seconds: tick++)),
     );
 
     final first = await service.createBackup();
@@ -197,9 +206,8 @@ void main() {
       database,
       directoryProvider: () async => temporaryDirectory,
       maxBackupsToKeep: 1,
-      clock: () => DateTime.utc(2026, 12, 12, 15, 0).add(
-        Duration(seconds: tick++),
-      ),
+      clock: () =>
+          DateTime.utc(2026, 12, 12, 15, 0).add(Duration(seconds: tick++)),
     );
 
     final older = await service.createBackup();
@@ -213,16 +221,17 @@ void main() {
   });
 
   test('stages only a verified backup and creates a safety backup', () async {
-    await database.into(database.gymSettings).insert(
-      GymSettingsCompanion.insert(gymName: const Value('Current Gym')),
-    );
+    await database
+        .into(database.gymSettings)
+        .insert(
+          GymSettingsCompanion.insert(gymName: const Value('Current Gym')),
+        );
     var tick = 0;
     final service = DatabaseBackupService(
       database,
       directoryProvider: () async => temporaryDirectory,
-      clock: () => DateTime.utc(2026, 12, 12, 12, 0).add(
-        Duration(seconds: tick++),
-      ),
+      clock: () =>
+          DateTime.utc(2026, 12, 12, 12, 0).add(Duration(seconds: tick++)),
     );
     final backup = await service.createBackup();
 
@@ -238,47 +247,56 @@ void main() {
     expect(await File('${pendingFile.path}.ready').exists(), isTrue);
     expect(await File('${pendingFile.path}.json').exists(), isTrue);
     expect(await service.listBackups(), hasLength(2));
-    final currentSettings = await database.select(database.gymSettings).getSingle();
+    final currentSettings = await database
+        .select(database.gymSettings)
+        .getSingle();
     expect(currentSettings.gymName, 'Current Gym');
   });
 
+  test(
+    'encrypted backup export restores only with the correct password',
+    () async {
+      await database
+          .into(database.gymSettings)
+          .insert(
+            GymSettingsCompanion.insert(gymName: const Value('Encrypted Gym')),
+          );
+      var tick = 0;
+      final service = DatabaseBackupService(
+        database,
+        directoryProvider: () async => temporaryDirectory,
+        clock: () =>
+            DateTime.utc(2026, 12, 12, 16, 0).add(Duration(seconds: tick++)),
+      );
+      final backup = await service.createBackup();
+      final encrypted = await service.createEncryptedExport(
+        backup,
+        password: 'StrongBackupPass123!',
+      );
 
-  test('encrypted backup export restores only with the correct password', () async {
-    await database.into(database.gymSettings).insert(
-      GymSettingsCompanion.insert(gymName: const Value('Encrypted Gym')),
-    );
-    var tick = 0;
-    final service = DatabaseBackupService(
-      database,
-      directoryProvider: () async => temporaryDirectory,
-      clock: () => DateTime.utc(2026, 12, 12, 16, 0).add(
-        Duration(seconds: tick++),
-      ),
-    );
-    final backup = await service.createBackup();
-    final encrypted = await service.createEncryptedExport(
-      backup,
-      password: 'StrongBackupPass123!',
-    );
+      expect(encrypted.path, endsWith('.gymbackup'));
+      final contents = await encrypted.readAsString();
+      expect(contents, contains('AES-256-GCM'));
+      expect(contents, isNot(contains('Encrypted Gym')));
 
-    expect(encrypted.path, endsWith('.gymbackup'));
-    final contents = await encrypted.readAsString();
-    expect(contents, contains('AES-256-GCM'));
-    expect(contents, isNot(contains('Encrypted Gym')));
-
-    await service.stageEncryptedRestore(
-      encryptedFile: encrypted,
-      password: 'StrongBackupPass123!',
-    );
-    expect(
-      await File('${temporaryDirectory.path}/pending_restore.sqlite').exists(),
-      isTrue,
-    );
-    expect(
-      await File('${temporaryDirectory.path}/pending_restore.sqlite.ready').exists(),
-      isTrue,
-    );
-  });
+      await service.stageEncryptedRestore(
+        encryptedFile: encrypted,
+        password: 'StrongBackupPass123!',
+      );
+      expect(
+        await File(
+          '${temporaryDirectory.path}/pending_restore.sqlite',
+        ).exists(),
+        isTrue,
+      );
+      expect(
+        await File(
+          '${temporaryDirectory.path}/pending_restore.sqlite.ready',
+        ).exists(),
+        isTrue,
+      );
+    },
+  );
 
   test('encrypted backup rejects an incorrect password', () async {
     final service = DatabaseBackupService(
@@ -317,8 +335,8 @@ void main() {
       password: 'CorrectBackupPassword!',
     );
 
-    final original = jsonDecode(await encrypted.readAsString())
-        as Map<String, dynamic>;
+    final original =
+        jsonDecode(await encrypted.readAsString()) as Map<String, dynamic>;
     final changedCipher = Map<String, dynamic>.from(original);
     final cipherBytes = base64Decode(original['cipherText'] as String);
     cipherBytes[0] ^= 1;

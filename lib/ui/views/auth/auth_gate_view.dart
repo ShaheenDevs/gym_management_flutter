@@ -96,7 +96,9 @@ class AuthGateView extends StackedView<AuthGateViewModel> {
                                     const SizedBox(height: 22),
                                     _input(
                                       controller: viewModel.usernameController,
-                                      label: viewModel.isSetup ? 'Username' : 'Username or email',
+                                      label: viewModel.isSetup
+                                          ? 'Username'
+                                          : 'Username or email',
                                       icon: Icons.person_outline_rounded,
                                       validator: (value) =>
                                           value == null ||
@@ -112,8 +114,9 @@ class AuthGateView extends StackedView<AuthGateViewModel> {
                                         validator: (value) {
                                           final email = value?.trim() ?? '';
                                           if (email.isEmpty) return null;
-                                          return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                                                  .hasMatch(email)
+                                          return RegExp(
+                                                r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                                              ).hasMatch(email)
                                               ? null
                                               : 'Enter a valid email address';
                                         },
@@ -179,8 +182,12 @@ class AuthGateView extends StackedView<AuthGateViewModel> {
                                                     context,
                                                   ).pushReplacement(
                                                     MaterialPageRoute<void>(
-                                                      builder: (_) => viewModel.mustChangePassword
-                                                          ? const PasswordChangeView(forced: true)
+                                                      builder: (_) =>
+                                                          viewModel
+                                                              .mustChangePassword
+                                                          ? const PasswordChangeView(
+                                                              forced: true,
+                                                            )
                                                           : const DashboardView(),
                                                     ),
                                                   );

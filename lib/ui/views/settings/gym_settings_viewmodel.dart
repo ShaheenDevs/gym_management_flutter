@@ -120,7 +120,9 @@ class GymSettingsViewModel extends BaseViewModel {
     final actor = locator<AuthSessionService>().currentUser;
     if (actor == null || actor.role != UserRole.admin) return;
     try {
-      securityActivity = await _authRepository.listSecurityActivity(actor: actor);
+      securityActivity = await _authRepository.listSecurityActivity(
+        actor: actor,
+      );
       securityActivityError = null;
     } catch (_) {
       securityActivityError = 'Security activity could not be loaded.';
@@ -133,44 +135,69 @@ class GymSettingsViewModel extends BaseViewModel {
     // Filtering remains local; summary counts are exposed separately.
     switch (securityEventFilter) {
       case 'failed':
-        return securityActivity.where((event) =>
-          event.eventType == 'login_failed' ||
-          event.eventType == 'login_blocked' ||
-          event.eventType == 'reauthentication_failed' ||
-          event.eventType == 'password_change_failed').toList(growable: false);
+        return securityActivity
+            .where(
+              (event) =>
+                  event.eventType == 'login_failed' ||
+                  event.eventType == 'login_blocked' ||
+                  event.eventType == 'reauthentication_failed' ||
+                  event.eventType == 'password_change_failed',
+            )
+            .toList(growable: false);
       case 'lockouts':
-        return securityActivity.where((event) =>
-          event.eventType == 'account_locked' ||
-          event.eventType == 'account_unlocked').toList(growable: false);
+        return securityActivity
+            .where(
+              (event) =>
+                  event.eventType == 'account_locked' ||
+                  event.eventType == 'account_unlocked',
+            )
+            .toList(growable: false);
       case 'account':
-        return securityActivity.where((event) =>
-          event.eventType.startsWith('account_') ||
-          event.eventType == 'admin_password_reset' ||
-          event.eventType == 'session_revoked').toList(growable: false);
+        return securityActivity
+            .where(
+              (event) =>
+                  event.eventType.startsWith('account_') ||
+                  event.eventType == 'admin_password_reset' ||
+                  event.eventType == 'session_revoked',
+            )
+            .toList(growable: false);
       case 'today':
-        return securityActivity.where((event) =>
-          event.occurredAt.year == now.year &&
-          event.occurredAt.month == now.month &&
-          event.occurredAt.day == now.day).toList(growable: false);
+        return securityActivity
+            .where(
+              (event) =>
+                  event.occurredAt.year == now.year &&
+                  event.occurredAt.month == now.month &&
+                  event.occurredAt.day == now.day,
+            )
+            .toList(growable: false);
       default:
         return securityActivity;
     }
   }
 
-  int get failedSecurityEvents => securityActivity.where((event) =>
-    event.eventType == 'login_failed' ||
-    event.eventType == 'login_blocked' ||
-    event.eventType == 'reauthentication_failed' ||
-    event.eventType == 'password_change_failed').length;
+  int get failedSecurityEvents => securityActivity
+      .where(
+        (event) =>
+            event.eventType == 'login_failed' ||
+            event.eventType == 'login_blocked' ||
+            event.eventType == 'reauthentication_failed' ||
+            event.eventType == 'password_change_failed',
+      )
+      .length;
 
-  int get lockedAccountCount => accountSecurityStatuses.where((entry) =>
-    entry.lockedUntil != null && entry.lockedUntil!.isAfter(DateTime.now())).length;
+  int get lockedAccountCount => accountSecurityStatuses
+      .where(
+        (entry) =>
+            entry.lockedUntil != null &&
+            entry.lockedUntil!.isAfter(DateTime.now()),
+      )
+      .length;
 
   int get securityEventsToday => securityActivity.where((event) {
     final now = DateTime.now();
     return event.occurredAt.year == now.year &&
-      event.occurredAt.month == now.month &&
-      event.occurredAt.day == now.day;
+        event.occurredAt.month == now.month &&
+        event.occurredAt.day == now.day;
   }).length;
 
   void setSecurityEventFilter(String filter) {
@@ -182,8 +209,9 @@ class GymSettingsViewModel extends BaseViewModel {
     final actor = locator<AuthSessionService>().currentUser;
     if (actor == null || actor.role != UserRole.admin) return;
     try {
-      accountSecurityStatuses =
-          await _authRepository.listAccountSecurityStatus(actor: actor);
+      accountSecurityStatuses = await _authRepository.listAccountSecurityStatus(
+        actor: actor,
+      );
       securityActivityError = null;
     } catch (_) {
       securityActivityError = 'Account security status could not be loaded.';
@@ -204,17 +232,25 @@ class GymSettingsViewModel extends BaseViewModel {
     setBusy(true);
     try {
       final csv = await _authRepository.exportSecurityActivityCsv(actor: actor);
-      final stamp = DateTime.now().toUtc().toIso8601String().replaceAll(':', '-');
-      final file = File('${Directory.systemTemp.path}/gym_security_audit_$stamp.csv');
+      final stamp = DateTime.now().toUtc().toIso8601String().replaceAll(
+        ':',
+        '-',
+      );
+      final file = File(
+        '${Directory.systemTemp.path}/gym_security_audit_$stamp.csv',
+      );
       await file.writeAsString(csv, flush: true);
-      await SharePlus.instance.share(ShareParams(
-        files: [XFile(file.path, mimeType: 'text/csv')],
-        subject: 'Gym security audit log',
-        text: 'Security audit export. Keep this file private.',
-      ));
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'text/csv')],
+          subject: 'Gym security audit log',
+          text: 'Security audit export. Keep this file private.',
+        ),
+      );
       securityActivityError = null;
     } catch (error) {
-      securityActivityError = 'Security log export failed: ${error.toString().replaceFirst('Exception: ', '')}';
+      securityActivityError =
+          'Security log export failed: ${error.toString().replaceFirst('Exception: ', '')}';
     } finally {
       setBusy(false);
     }
@@ -232,7 +268,8 @@ class GymSettingsViewModel extends BaseViewModel {
       await loadSecurityActivity();
       return deleted;
     } catch (error) {
-      securityActivityError = 'Security log cleanup failed: ${error.toString()}';
+      securityActivityError =
+          'Security log cleanup failed: ${error.toString()}';
       return null;
     } finally {
       setBusy(false);
@@ -333,8 +370,6 @@ class GymSettingsViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-
-
   Future<void> createDatabaseBackup() async {
     if (!canManageSettings) {
       backupSaved = false;
@@ -384,7 +419,8 @@ class GymSettingsViewModel extends BaseViewModel {
         orElse: () => null,
       );
       if (databaseEntry == null) {
-        backupFeedbackMessage = 'Select both the .sqlite backup and its .sqlite.json manifest.';
+        backupFeedbackMessage =
+            'Select both the .sqlite backup and its .sqlite.json manifest.';
         return;
       }
       final manifestName = '${databaseEntry.name}.json'.toLowerCase();
@@ -393,7 +429,8 @@ class GymSettingsViewModel extends BaseViewModel {
         orElse: () => null,
       );
       if (manifestEntry == null) {
-        backupFeedbackMessage = 'The matching backup manifest is required. Share or copy both backup files.';
+        backupFeedbackMessage =
+            'The matching backup manifest is required. Share or copy both backup files.';
         return;
       }
       await _backupService.stageRestore(
@@ -426,10 +463,7 @@ class GymSettingsViewModel extends BaseViewModel {
       }
       await SharePlus.instance.share(
         ShareParams(
-          files: [
-            XFile(backup.file.path),
-            XFile(backup.manifestFile.path),
-          ],
+          files: [XFile(backup.file.path), XFile(backup.manifestFile.path)],
           subject: 'Gym database backup',
           text: 'Gym Management System database backup. Keep this file secure.',
         ),
@@ -461,11 +495,13 @@ class GymSettingsViewModel extends BaseViewModel {
         ShareParams(
           files: [XFile(encryptedFile.path)],
           subject: 'Encrypted Gym database backup',
-          text: 'Password-protected Gym Management System backup. Keep your password separately; it cannot be recovered.',
+          text:
+              'Password-protected Gym Management System backup. Keep your password separately; it cannot be recovered.',
         ),
       );
       backupSaved = true;
-      backupFeedbackMessage = 'Encrypted backup opened in the device share menu.';
+      backupFeedbackMessage =
+          'Encrypted backup opened in the device share menu.';
     } catch (error) {
       backupFeedbackMessage =
           'Encrypted export failed: ${error.toString().replaceFirst('Exception: ', '')}';

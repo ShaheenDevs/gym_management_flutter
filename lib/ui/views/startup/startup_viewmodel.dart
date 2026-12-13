@@ -6,13 +6,14 @@ import 'package:stacked/stacked.dart';
 
 class StartupViewModel extends BaseViewModel {
   StartupViewModel()
-      : _repository = AuthRepository(locator<AppDatabase>()),
-        _session = locator<AuthSessionService>();
+    : _repository = AuthRepository(locator<AppDatabase>()),
+      _session = locator<AuthSessionService>();
 
   final AuthRepository _repository;
   final AuthSessionService _session;
 
-  bool get mustChangePassword => _session.currentUser?.mustChangePassword ?? false;
+  bool get mustChangePassword =>
+      _session.currentUser?.mustChangePassword ?? false;
 
   bool ready = false;
   bool _redirected = false;

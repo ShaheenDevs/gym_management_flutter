@@ -68,12 +68,15 @@ class AttendanceDao extends DatabaseAccessor<AppDatabase>
     final query = select(attendanceRecords);
     query.where((row) {
       Expression<bool> predicate = const Constant(true);
-      if (from != null)
+      if (from != null) {
         predicate = predicate & row.checkInAt.isBiggerOrEqualValue(from);
-      if (to != null)
+      }
+      if (to != null) {
         predicate = predicate & row.checkInAt.isSmallerOrEqualValue(to);
-      if (memberId != null)
+      }
+      if (memberId != null) {
         predicate = predicate & row.memberId.equals(memberId);
+      }
       return predicate;
     });
     query.orderBy([(row) => OrderingTerm.desc(row.checkInAt)]);

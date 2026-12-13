@@ -236,7 +236,7 @@ class FitnessView extends StackedView<FitnessViewModel> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<int>(
-          value: vm.selectedMemberId,
+          initialValue: vm.selectedMemberId,
           decoration: const InputDecoration(labelText: 'Select member'),
           items: vm.members
               .where((m) => m.status == 'active')
@@ -496,7 +496,7 @@ class FitnessView extends StackedView<FitnessViewModel> {
                 decoration: const InputDecoration(labelText: 'Day (1–7)'),
               ),
               DropdownButtonFormField<String>(
-                value: type,
+                initialValue: type,
                 decoration: const InputDecoration(labelText: 'Meal type'),
                 items: const ['breakfast', 'lunch', 'dinner', 'snack']
                     .map((v) => DropdownMenuItem(value: v, child: Text(v)))
@@ -620,7 +620,7 @@ class FitnessView extends StackedView<FitnessViewModel> {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<int?>(
-                value: workoutId,
+                initialValue: workoutId,
                 decoration: const InputDecoration(labelText: 'Workout plan'),
                 items: [
                   const DropdownMenuItem<int?>(
@@ -637,7 +637,7 @@ class FitnessView extends StackedView<FitnessViewModel> {
                 onChanged: (value) => setState(() => workoutId = value),
               ),
               DropdownButtonFormField<int?>(
-                value: dietId,
+                initialValue: dietId,
                 decoration: const InputDecoration(labelText: 'Diet plan'),
                 items: [
                   const DropdownMenuItem<int?>(

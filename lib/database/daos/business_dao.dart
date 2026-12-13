@@ -132,8 +132,9 @@ class BusinessDao extends DatabaseAccessor<AppDatabase>
             t.movementType.equals('sale') &
             t.costOfGoodsSoldMinorUnits.isNotNull(),
       );
-    if (from != null)
+    if (from != null) {
       query.where((t) => t.occurredAt.isBiggerOrEqualValue(from));
+    }
     if (to != null) query.where((t) => t.occurredAt.isSmallerThanValue(to));
     final rows = await query.get();
     return rows.fold<int>(
@@ -171,8 +172,9 @@ class BusinessDao extends DatabaseAccessor<AppDatabase>
 
   Future<List<IncomeEntry>> getIncome({DateTime? from, DateTime? to}) {
     final query = select(incomeEntries);
-    if (from != null)
+    if (from != null) {
       query.where((t) => t.receivedAt.isBiggerOrEqualValue(from));
+    }
     if (to != null) query.where((t) => t.receivedAt.isSmallerThanValue(to));
     query.orderBy([(t) => OrderingTerm.desc(t.receivedAt)]);
     return query.get();
