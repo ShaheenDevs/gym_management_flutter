@@ -108,6 +108,7 @@ class AttendanceView extends StackedView<AttendanceViewModel> {
               ),
             ),
           ),
+          const SizedBox(height: 20),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -188,6 +189,7 @@ class AttendanceView extends StackedView<AttendanceViewModel> {
               ),
             ),
           ),
+          const SizedBox(height: 20),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -266,6 +268,7 @@ class AttendanceView extends StackedView<AttendanceViewModel> {
                 builder: (context, snapshot) {
                   final member = snapshot.data;
                   return Card(
+                    margin: const EdgeInsets.symmetric(vertical: 6),
                     child: ListTile(
                       leading: const CircleAvatar(
                         child: Icon(Icons.fitness_center_rounded),

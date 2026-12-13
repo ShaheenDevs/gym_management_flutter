@@ -34,7 +34,6 @@ class GymSettingsViewModel extends BaseViewModel {
   final currencyController = TextEditingController(text: 'PKR');
   int sessionTimeoutMinutes = 5;
   int securityLogRetentionDays = 365;
-  static const sessionTimeoutOptions = [1, 2, 5, 10, 15, 30, 60];
   static const securityLogRetentionOptions = [30, 90, 180, 365, 730];
 
   String? feedbackMessage;
@@ -87,7 +86,6 @@ class GymSettingsViewModel extends BaseViewModel {
             currencyController.text = settings.currencyCode;
             sessionTimeoutMinutes = settings.sessionTimeoutMinutes;
             securityLogRetentionDays = settings.securityLogRetentionDays;
-            locator<AuthSessionService>().setSessionTimeoutMinutes(sessionTimeoutMinutes);
           }
         } catch (_) {
           feedbackMessage =
@@ -268,12 +266,6 @@ class GymSettingsViewModel extends BaseViewModel {
     } finally {
       setBusy(false);
     }
-  }
-
-  void setSessionTimeout(int minutes) {
-    if (!sessionTimeoutOptions.contains(minutes)) return;
-    sessionTimeoutMinutes = minutes;
-    notifyListeners();
   }
 
   void toggleShortcut(String id, bool selected) {
@@ -518,7 +510,6 @@ class GymSettingsViewModel extends BaseViewModel {
         sessionTimeoutMinutes: sessionTimeoutMinutes,
         securityLogRetentionDays: securityLogRetentionDays,
       );
-      locator<AuthSessionService>().setSessionTimeoutMinutes(sessionTimeoutMinutes);
       saved = true;
       feedbackMessage = 'Gym settings saved on this device.';
     } catch (_) {

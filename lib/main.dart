@@ -10,7 +10,6 @@ import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:gym_management_flutter/database/app_database_connection.dart';
 import 'package:gym_management_flutter/database/database_encryption_bootstrap.dart';
 import 'package:gym_management_flutter/ui/common/app_theme.dart';
-import 'package:gym_management_flutter/ui/common/session_activity_guard.dart';
 import 'package:stacked_services/stacked_services.dart';
 
 Future<void> main() async {
@@ -56,9 +55,6 @@ class GymManagementApp extends StatelessWidget {
       onGenerateRoute: StackedRouter().onGenerateRoute,
       navigatorKey: StackedService.navigatorKey,
       navigatorObservers: [StackedService.routeObserver],
-      builder: (context, child) => SessionActivityGuard(
-        child: child ?? const SizedBox.shrink(),
-      ),
     );
   }
 }

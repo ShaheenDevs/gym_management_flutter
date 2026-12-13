@@ -32,7 +32,21 @@ class FinanceView extends StackedView<FinanceViewModel> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: vm.members.isEmpty || vm.plans.isEmpty
-            ? null
+            ? () => showDialog<void>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Cannot create subscription'),
+                  content: const Text(
+                    'You must have at least one member and one plan to create a subscription.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('OK'),
+                    ),
+                  ],
+                ),
+              )
             : () => _newSubscription(context, vm),
         icon: const Icon(Icons.add_rounded),
         label: const Text('New subscription'),
@@ -90,9 +104,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           subtitle: Text(
-                            'Subscription #${s.id} • ${s.status.toUpperCase()}\n${_date(s.startDate)} – ${_date(s.endDate)}${s.renewedFromSubscriptionId == null
-                                    ? ''
-                                    : '\nRenewal of #${s.renewedFromSubscriptionId}'}',
+                            'Subscription #${s.id} • ${s.status.toUpperCase()}\n${_date(s.startDate)} – ${_date(s.endDate)}${s.renewedFromSubscriptionId == null ? '' : '\nRenewal of #${s.renewedFromSubscriptionId}'}',
                           ),
                           isThreeLine: true,
                           trailing: PopupMenuButton<String>(
@@ -469,8 +481,9 @@ class FinanceView extends StackedView<FinanceViewModel> {
             ),
             FilledButton(
               onPressed: () {
-                if (form.currentState!.validate())
+                if (form.currentState!.validate()) {
                   Navigator.pop(dialogContext, true);
+                }
               },
               child: const Text('Create'),
             ),
@@ -482,8 +495,9 @@ class FinanceView extends StackedView<FinanceViewModel> {
       try {
         final discountMinor = (double.parse(discount.text) * 100).round();
         final plan = vm.plans.firstWhere((p) => p.id == planId);
-        if (discountMinor > plan.priceMinorUnits)
+        if (discountMinor > plan.priceMinorUnits) {
           throw ArgumentError('Discount cannot exceed plan price.');
+        }
         await vm.createSubscription(
           memberId: memberId!,
           planId: planId!,
@@ -491,14 +505,11 @@ class FinanceView extends StackedView<FinanceViewModel> {
           discountMinorUnits: discountMinor,
         );
       } catch (error) {
-        if (context.mounted)
+        if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Could not create subscription: $error',
-              ),
-            ),
+            SnackBar(content: Text('Could not create subscription: $error')),
           );
+        }
       }
     }
     discount.dispose();
@@ -537,10 +548,12 @@ class FinanceView extends StackedView<FinanceViewModel> {
                   ),
                   validator: (value) {
                     final parsed = double.tryParse(value ?? '');
-                    if (parsed == null || parsed <= 0)
+                    if (parsed == null || parsed <= 0) {
                       return 'Enter a positive amount';
-                    if ((parsed * 100).round() > refundable)
+                    }
+                    if ((parsed * 100).round() > refundable) {
                       return 'Exceeds refundable amount';
+                    }
                     return null;
                   },
                 ),
@@ -564,8 +577,9 @@ class FinanceView extends StackedView<FinanceViewModel> {
           ),
           FilledButton(
             onPressed: () {
-              if (form.currentState!.validate())
+              if (form.currentState!.validate()) {
                 Navigator.pop(dialogContext, true);
+              }
             },
             child: const Text('Confirm refund'),
           ),
@@ -582,9 +596,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
       } catch (error) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Could not record refund: $error'),
-            ),
+            SnackBar(content: Text('Could not record refund: $error')),
           );
         }
       }
@@ -628,8 +640,9 @@ class FinanceView extends StackedView<FinanceViewModel> {
                     validator: (v) {
                       final n = double.tryParse(v ?? '');
                       if (n == null || n <= 0) return 'Enter a positive amount';
-                      if ((n * 100).round() > balance)
+                      if ((n * 100).round() > balance) {
                         return 'Exceeds remaining balance';
+                      }
                       return null;
                     },
                   ),
@@ -667,8 +680,9 @@ class FinanceView extends StackedView<FinanceViewModel> {
             ),
             FilledButton(
               onPressed: () {
-                if (form.currentState!.validate())
+                if (form.currentState!.validate()) {
                   Navigator.pop(dialogContext, true);
+                }
               },
               child: const Text('Save payment'),
             ),
@@ -685,12 +699,11 @@ class FinanceView extends StackedView<FinanceViewModel> {
           reference: reference.text,
         );
       } catch (error) {
-        if (context.mounted)
+        if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Could not record payment: $error'),
-            ),
+            SnackBar(content: Text('Could not record payment: $error')),
           );
+        }
       }
     }
     amount.dispose();
@@ -722,7 +735,7 @@ class _EmptyPanel extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Card(
-    color: Colors.white.withValues(alpha: .60),
+    color: const Color(0xFF302B49).withValues(alpha: .84),
     child: Padding(
       padding: const EdgeInsets.all(18),
       child: Text(text, textAlign: TextAlign.center),
@@ -776,7 +789,7 @@ Widget _collectionSummary(FinanceViewModel vm) {
   }
   final net = collected - refunded;
   return Card(
-    color: Colors.white.withValues(alpha: .78),
+    color: const Color(0xFF302B49).withValues(alpha: .84),
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -876,7 +889,7 @@ class _CollectionReportState extends State<_CollectionReport> {
     final orderedMethods = methods.entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
     return Card(
-      color: Colors.white.withValues(alpha: .78),
+      color: const Color(0xFF302B49).withValues(alpha: .84),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

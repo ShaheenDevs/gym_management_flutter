@@ -201,28 +201,25 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
             required: true,
           ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<int>(
-            initialValue: viewModel.sessionTimeoutMinutes,
-            decoration: const InputDecoration(
-              labelText: 'Automatic session lock',
-              prefixIcon: Icon(Icons.lock_clock_rounded),
-              helperText:
-                  'Lock after inactivity or when the app goes to background.',
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Theme.of(
+                context,
+              ).colorScheme.surface.withValues(alpha: dark ? 0.22 : 0.65),
+              borderRadius: BorderRadius.circular(16),
             ),
-            items: [
-              for (final minutes in GymSettingsViewModel.sessionTimeoutOptions)
-                DropdownMenuItem(
-                  value: minutes,
-                  child: Text('$minutes minute${minutes == 1 ? '' : 's'}'),
+            child: const Row(
+              children: [
+                Icon(Icons.lock_open_rounded),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'You will stay signed in until you choose Sign out.',
+                  ),
                 ),
-            ],
-            onChanged: viewModel.isBusy
-                ? null
-                : (value) {
-                    if (value != null) {
-                      viewModel.setSessionTimeout(value);
-                    }
-                  },
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           if (viewModel.feedbackMessage != null) ...[
