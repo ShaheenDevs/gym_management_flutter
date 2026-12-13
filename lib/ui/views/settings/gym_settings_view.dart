@@ -133,6 +133,45 @@ class GymSettingsView extends StackedView<GymSettingsViewModel> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
+          'APPEARANCE',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: dark ? Colors.white70 : AppTheme.mutedInk,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<ThemeMode>(
+          key: ValueKey(viewModel.themeMode),
+          initialValue: viewModel.themeMode,
+          decoration: InputDecoration(
+            labelText: 'App theme',
+            prefixIcon: const Icon(Icons.palette_outlined),
+            helperText: 'Choose System, Light, or Dark for the whole app.',
+            errorText: viewModel.themePreferenceError,
+          ),
+          items: const [
+            DropdownMenuItem(
+              value: ThemeMode.system,
+              child: Text('System'),
+            ),
+            DropdownMenuItem(
+              value: ThemeMode.light,
+              child: Text('Light'),
+            ),
+            DropdownMenuItem(
+              value: ThemeMode.dark,
+              child: Text('Dark'),
+            ),
+          ],
+          onChanged: viewModel.isSavingThemeMode
+              ? null
+              : (mode) {
+                  if (mode != null) viewModel.setThemeMode(mode);
+                },
+        ),
+        const SizedBox(height: 24),
+        Text(
           'ACCOUNT SECURITY',
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: dark ? Colors.white70 : AppTheme.mutedInk,

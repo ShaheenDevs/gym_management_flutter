@@ -57,6 +57,23 @@ void main() {
     expect(settings?.currencyCode, 'USD');
   });
 
+  test('saves app theme without replacing the gym profile', () async {
+    await repository.saveSettings(
+      gymName: 'Fit Zone',
+      phone: '03001234567',
+      email: '',
+      address: '',
+      currencyCode: 'PKR',
+    );
+
+    await repository.saveThemeMode('dark');
+
+    final settings = await repository.getSettings();
+    expect(settings?.themeMode, 'dark');
+    expect(settings?.gymName, 'Fit Zone');
+    await expectLater(repository.saveThemeMode('sepia'), throwsArgumentError);
+  });
+
   test('persists and clamps security audit retention settings', () async {
     await repository.saveSettings(
       gymName: 'Fit Zone',

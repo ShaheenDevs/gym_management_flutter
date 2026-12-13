@@ -72,6 +72,8 @@ class GymSettings extends Table {
 
   TextColumn get currencyCode => text().withDefault(const Constant('PKR'))();
 
+  TextColumn get themeMode => text().withDefault(const Constant('system'))();
+
   IntColumn get sessionTimeoutMinutes => integer().withDefault(const Constant(5))();
 
   IntColumn get securityLogRetentionDays => integer().withDefault(const Constant(365))();
@@ -583,7 +585,7 @@ class LocalNotifications extends Table {
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  static const int currentSchemaVersion = 18;
+  static const int currentSchemaVersion = 19;
   static String? _configuredEncryptionKey;
 
   static void configureEncryptionKey(String key) {
@@ -687,6 +689,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 18) {
         await migrator.addColumn(gymSettings, gymSettings.securityLogRetentionDays);
+      }
+      if (from < 19) {
+        await migrator.addColumn(gymSettings, gymSettings.themeMode);
       }
     },
     beforeOpen: (OpeningDetails details) async {

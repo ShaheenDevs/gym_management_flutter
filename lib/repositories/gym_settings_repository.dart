@@ -13,6 +13,30 @@ class GymSettingsRepository {
     )..limit(1)).getSingleOrNull();
   }
 
+  Future<void> saveThemeMode(String themeMode) async {
+    const supportedModes = {'system', 'light', 'dark'};
+    if (!supportedModes.contains(themeMode)) {
+      throw ArgumentError.value(themeMode, 'themeMode');
+    }
+
+    final existing = await getSettings();
+    if (existing == null) {
+      await _database
+          .into(_database.gymSettings)
+          .insert(GymSettingsCompanion.insert(themeMode: Value(themeMode)));
+      return;
+    }
+
+    await (_database.update(
+      _database.gymSettings,
+    )..where((table) => table.id.equals(existing.id))).write(
+      GymSettingsCompanion(
+        themeMode: Value(themeMode),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
   Future<void> saveSettings({
     required String gymName,
     required String phone,

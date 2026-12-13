@@ -6,6 +6,7 @@ import 'package:gym_management_flutter/repositories/membership_plan_repository.d
 import 'package:gym_management_flutter/repositories/subscription_repository.dart';
 import 'package:gym_management_flutter/repositories/payment_repository.dart';
 import 'package:gym_management_flutter/services/local_notification_service.dart';
+import 'package:gym_management_flutter/services/app_theme_service.dart';
 import 'package:gym_management_flutter/database/app_database.dart';
 import 'package:gym_management_flutter/database/app_database_connection.dart';
 import 'package:gym_management_flutter/database/database_encryption_bootstrap.dart';
@@ -24,6 +25,7 @@ Future<void> main() async {
     debugPrint('Pending database restore was not applied: $error');
   }
   await setupLocator();
+  await locator<AppThemeService>().initialise();
   await locator<LocalNotificationService>().initialize();
   locator.registerLazySingleton<LocalMemberRepository>(
     () => LocalMemberRepository(locator<AppDatabase>()),
@@ -45,16 +47,20 @@ class GymManagementApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Gym Management System',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
-      initialRoute: Routes.startupView,
-      onGenerateRoute: StackedRouter().onGenerateRoute,
-      navigatorKey: StackedService.navigatorKey,
-      navigatorObservers: [StackedService.routeObserver],
+    final themeService = locator<AppThemeService>();
+    return AnimatedBuilder(
+      animation: themeService,
+      builder: (context, _) => MaterialApp(
+        title: 'Gym Management System',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: themeService.themeMode,
+        initialRoute: Routes.startupView,
+        onGenerateRoute: StackedRouter().onGenerateRoute,
+        navigatorKey: StackedService.navigatorKey,
+        navigatorObservers: [StackedService.routeObserver],
+      ),
     );
   }
 }

@@ -10,6 +10,7 @@ import 'package:gym_management_flutter/auth/role_permissions.dart';
 import 'package:gym_management_flutter/repositories/dashboard_shortcut_repository.dart';
 import 'package:gym_management_flutter/repositories/gym_settings_repository.dart';
 import 'package:gym_management_flutter/services/database_backup_service.dart';
+import 'package:gym_management_flutter/services/app_theme_service.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:stacked/stacked.dart';
 
@@ -26,6 +27,7 @@ class GymSettingsViewModel extends BaseViewModel {
 
   bool get canManageSettings =>
       locator<AuthSessionService>().can(AppPermission.manageGymSettings);
+  ThemeMode get themeMode => locator<AppThemeService>().themeMode;
   final formKey = GlobalKey<FormState>();
   final gymNameController = TextEditingController();
   final phoneController = TextEditingController();
@@ -37,6 +39,8 @@ class GymSettingsViewModel extends BaseViewModel {
   static const securityLogRetentionOptions = [30, 90, 180, 365, 730];
 
   String? feedbackMessage;
+  String? themePreferenceError;
+  bool isSavingThemeMode = false;
   bool saved = false;
   List<String> selectedShortcutIds =
       DashboardShortcutRepository.defaultShortcutIds;
@@ -94,6 +98,21 @@ class GymSettingsViewModel extends BaseViewModel {
       }
     } finally {
       setBusy(false);
+    }
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    if (isSavingThemeMode || mode == themeMode) return;
+    isSavingThemeMode = true;
+    themePreferenceError = null;
+    notifyListeners();
+    try {
+      await locator<AppThemeService>().setThemeMode(mode);
+    } catch (_) {
+      themePreferenceError = 'Theme preference could not be saved.';
+    } finally {
+      isSavingThemeMode = false;
+      notifyListeners();
     }
   }
 

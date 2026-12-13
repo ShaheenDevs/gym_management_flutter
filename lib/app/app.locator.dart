@@ -12,6 +12,7 @@ import 'package:stacked_shared/stacked_shared.dart';
 
 import '../auth/auth_session_service.dart';
 import '../database/app_database.dart';
+import '../services/app_theme_service.dart';
 import '../services/local_notification_service.dart';
 
 final locator = StackedLocator.instance;
@@ -31,4 +32,5 @@ Future<void> setupLocator({
   locator.registerLazySingleton(() => AppDatabase());
   locator.registerLazySingleton(() => AuthSessionService());
   locator.registerLazySingleton(() => LocalNotificationService());
+  locator.registerLazySingleton(() => AppThemeService.fromLocator());
 }

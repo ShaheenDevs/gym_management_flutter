@@ -78,7 +78,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                   children: [
                     _heading(context, 'COLLECTION SUMMARY'),
-                    _collectionSummary(vm),
+                    _collectionSummary(context, vm),
                     const SizedBox(height: 18),
                     _heading(context, 'DATE-RANGE COLLECTION REPORT'),
                     _CollectionReport(vm: vm),
@@ -88,9 +88,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
                       const _EmptyPanel('No subscriptions created yet.'),
                     ...vm.subscriptions.map(
                       (s) => Card(
-                        color: dark
-                            ? const Color(0xFF302B49).withValues(alpha: .84)
-                            : Colors.white.withValues(alpha: .82),
+                        color: _financeCardColor(context),
                         child: ListTile(
                           leading: const CircleAvatar(
                             backgroundColor: AppTheme.lavender,
@@ -187,9 +185,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
                           invoice.amountMinorUnits - invoice.discountMinorUnits;
                       final balance = total - paid;
                       return Card(
-                        color: dark
-                            ? const Color(0xFF302B49).withValues(alpha: .84)
-                            : Colors.white.withValues(alpha: .82),
+                        color: _financeCardColor(context),
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: Column(
@@ -274,9 +270,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
                       const _EmptyPanel('No payments recorded yet.'),
                     ...vm.payments.map(
                       (p) => Card(
-                        color: dark
-                            ? const Color(0xFF302B49).withValues(alpha: .84)
-                            : Colors.white.withValues(alpha: .82),
+                        color: _financeCardColor(context),
                         child: ListTile(
                           leading: const Icon(
                             Icons.receipt_long_rounded,
@@ -361,9 +355,7 @@ class FinanceView extends StackedView<FinanceViewModel> {
                           : (payment.first.receiptNumber ??
                                 'Payment #${refund.paymentId}');
                       return Card(
-                        color: dark
-                            ? const Color(0xFF302B49).withValues(alpha: .84)
-                            : Colors.white.withValues(alpha: .82),
+                        color: _financeCardColor(context),
                         child: ListTile(
                           leading: const Icon(
                             Icons.currency_exchange_rounded,
@@ -735,7 +727,7 @@ class _EmptyPanel extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Card(
-    color: const Color(0xFF302B49).withValues(alpha: .84),
+    color: _financeCardColor(context),
     child: Padding(
       padding: const EdgeInsets.all(18),
       child: Text(text, textAlign: TextAlign.center),
@@ -743,7 +735,7 @@ class _EmptyPanel extends StatelessWidget {
   );
 }
 
-Widget _collectionSummary(FinanceViewModel vm) {
+Widget _collectionSummary(BuildContext context, FinanceViewModel vm) {
   final now = DateTime.now();
   final monthPayments = vm.payments.where(
     (payment) =>
@@ -789,7 +781,7 @@ Widget _collectionSummary(FinanceViewModel vm) {
   }
   final net = collected - refunded;
   return Card(
-    color: const Color(0xFF302B49).withValues(alpha: .84),
+    color: _financeCardColor(context),
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -889,7 +881,7 @@ class _CollectionReportState extends State<_CollectionReport> {
     final orderedMethods = methods.entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
     return Card(
-      color: const Color(0xFF302B49).withValues(alpha: .84),
+      color: _financeCardColor(context),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -948,5 +940,11 @@ class _CollectionReportState extends State<_CollectionReport> {
 }
 
 String _money(int minor) => 'PKR ${(minor / 100).toStringAsFixed(2)}';
+
+Color _financeCardColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF302B49).withValues(alpha: .84)
+        : Colors.white.withValues(alpha: .82);
+
 String _date(DateTime value) =>
     '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
