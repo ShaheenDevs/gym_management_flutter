@@ -1,4 +1,4 @@
-package com.example.gym_management_flutter
+package com.freelince.gympromanager
 
 import io.flutter.embedding.android.FlutterActivity
 

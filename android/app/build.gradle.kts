@@ -1,11 +1,23 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (!keystorePropertiesFile.exists()) {
+    throw GradleException(
+        "Missing Android signing properties: ${keystorePropertiesFile.path}",
+    )
+}
+FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+
 android {
-    namespace = "com.example.gym_management_flutter"
+    namespace = "com.freelince.gympromanager"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -17,7 +29,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.gym_management_flutter"
+        applicationId = "com.freelince.gympromanager"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = maxOf(flutter.minSdkVersion, 23)
@@ -30,11 +42,25 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+                ?: throw GradleException("Missing keyAlias in android/key.properties")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+                ?: throw GradleException("Missing keyPassword in android/key.properties")
+            storeFile = file(
+                keystoreProperties.getProperty("storeFile")
+                    ?: throw GradleException("Missing storeFile in android/key.properties"),
+            )
+            storePassword = keystoreProperties.getProperty("storePassword")
+                ?: throw GradleException("Missing storePassword in android/key.properties")
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
